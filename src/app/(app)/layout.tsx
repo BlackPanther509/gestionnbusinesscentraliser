@@ -15,7 +15,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const user = await requireUser();
   const path = (await headers()).get("x-pathname") || "/";
   const now = new Date();
-  const [company, followUps, rdvTodo, requests, uncategorized, tasks, stale] = await Promise.all([
+  const [company, followUps, rdvTodo, requests, uncategorized, tasks, stale, toSort] = await Promise.all([
     db.setting.findUnique({ where: { key: "COMPANY_NAME" } }),
     db.lead.count({ where: { status: "FOLLOW_UP" } }),
     db.appointment.count({ where: { startAt: { lt: now }, OR: [{ status: "SCHEDULED" }, { status: "SHOWED", outcome: "PENDING" }] } }),
@@ -23,12 +23,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     db.transaction.count({ where: { category: null } }),
     db.task.count({ where: { assigneeId: user.id, status: { not: "DONE" } } }),
     db.lead.count({ where: { status: "NEW", createdAt: { lt: new Date(now.getTime() - 24 * 36e5) } } }),
+    db.conversation.count({ where: { status: "PENDING" } }),
   ]);
   const allowed = canAccess(user, sectionOf(path));
   after(() => maybeCheckAlerts());
   return (
     <Shell company={company?.value || "Ummiz Dashboard"} user={{ name: user.name, role: ROLE[user.role], avatarUrl: user.avatarUrl }}
-      counts={{ followUps, rdvTodo, requests, uncategorized, tasks, stale }} sections={allowedSections(user)} logout={logout}>
+      counts={{ followUps, rdvTodo, requests, uncategorized, tasks, stale, toSort }} sections={allowedSections(user)} logout={logout}>
       <LiveRefresh />
       {allowed ? children : (
         <div className="card mx-auto mt-10 max-w-lg text-center">

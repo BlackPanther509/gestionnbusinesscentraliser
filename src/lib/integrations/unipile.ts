@@ -14,7 +14,10 @@ async function uni(path: string, init: RequestInit = {}) {
   return r.json();
 }
 
-const toPlatform = (t?: string): Platform => (t?.toUpperCase().includes("LINKEDIN") ? "LINKEDIN" : t?.toUpperCase().includes("INSTAGRAM") ? "INSTAGRAM" : "OTHER");
+const toPlatform = (t?: string): Platform => {
+  const x = (t || "").toUpperCase();
+  return x.includes("LINKEDIN") ? "LINKEDIN" : x.includes("INSTAGRAM") ? "INSTAGRAM" : x.includes("MESSENGER") || x.includes("FACEBOOK") ? "FACEBOOK" : x.includes("TIKTOK") ? "TIKTOK" : "OTHER";
+};
 
 /** Applique un message (entrant ou sortant) sur le lead : statuts + délais de réponse calculés automatiquement. */
 export async function recordMessage(opts: {
@@ -22,6 +25,12 @@ export async function recordMessage(opts: {
   text: string; outgoing: boolean; externalId?: string | null; at: Date; authorId?: string | null;
 }) {
   let lead = await db.lead.findUnique({ where: { externalChatId: opts.chatId } });
+  // personne pas encore dans le CRM : le message attend dans « À trier », tu décides de l'envoyer dans le pipeline
+  if (!lead && !opts.authorId) {
+    const { storeConversationMessage } = await import("../conversations");
+    await storeConversationMessage({ chatId: opts.chatId, platform: opts.platform, name: opts.name, profileUrl: opts.profileUrl, handle: opts.handle, text: opts.text, outgoing: opts.outgoing, externalId: opts.externalId, at: opts.at });
+    return null;
+  }
   const created = !lead;
   if (!lead) {
     lead = await db.lead.create({

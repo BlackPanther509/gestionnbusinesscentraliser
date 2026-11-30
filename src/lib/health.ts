@@ -46,6 +46,11 @@ export async function runHealthChecks(): Promise<Check[]> {
   if (resend) await safe("RESEND_API_KEY", "Emails (invitations, alertes)", async () => {
     const from = (await c("EMAIL_FROM")) || "";
     const r = await get("https://api.resend.com/domains", { Authorization: `Bearer ${resend}` });
+    // clé « envoi seulement » : valide, mais elle ne peut pas lister les domaines
+    if (!r.ok && /restricted to only send/i.test(errOf(r.body))) {
+      if (!from || WEBMAIL.test(from)) return { ok: false, detail: "Clé d'envoi valide, mais l'expéditeur est une adresse Gmail/Hotmail : Resend n'enverra qu'à ta propre adresse.", fix: "resend.com → Domains → Add domain (ton nom de domaine), puis mets EMAIL_FROM = Ummiz <contact@tondomaine.com>." };
+      return { ok: true, detail: `Clé d'envoi valide · expéditeur ${from} (vérifie que ce domaine est validé dans Resend → Domains).` };
+    }
     if (!r.ok) return { ok: false, detail: `Clé Resend refusée (${r.status}) : ${errOf(r.body)}` };
     const domains = ((r.body?.data as { name: string; status: string }[]) || []);
     const verified = domains.filter((d) => d.status === "verified").map((d) => d.name);

@@ -86,11 +86,53 @@ export async function syncInboxAction() {
     const { unipileAccounts } = await import("@/lib/integrations/unipile");
     const accs = await unipileAccounts();
     if (!accs.length) throw new Error("Aucun compte Instagram/LinkedIn n'est connecté dans Unipile : dashboard.unipile.com → Accounts → Connect account.");
-    await runAgent("synchro-messagerie", async () => { n = await syncUnipile(); return `${n} messages · comptes : ${accs.map((a) => a.type).join(", ")}`; });
+    const { syncYouTubeComments } = await import("@/lib/conversations");
+    await runAgent("synchro-messagerie", async () => {
+      n = await syncUnipile();
+      const yt = await syncYouTubeComments().catch(() => 0);
+      n += yt;
+      return `${n} messages · comptes : ${accs.map((a) => a.type).join(", ")}${yt ? ` + ${yt} commentaires YouTube` : ""}`;
+    });
   }
   catch (e) { redirect(`/prospection/inbox?error=${encodeURIComponent(msg(e))}`); }
   revalidatePath("/prospection/inbox");
-  redirect(`/prospection/inbox?notice=${encodeURIComponent(`${n} messages importés. Les nouveaux messages arrivent maintenant en temps réel.`)}`);
+  redirect(`/prospection/inbox?vue=trier&notice=${encodeURIComponent(`${n} messages importés dans « À trier ». Choisis qui envoyer dans le pipeline ; les nouveaux messages arrivent en temps réel.`)}`);
+}
+
+/** Envoie une conversation « à trier » dans le pipeline. */
+export async function transferConversationAction(fd: FormData) {
+  const me = await requireSection("prospection");
+  const { transferConversation } = await import("@/lib/conversations");
+  const leadId = await transferConversation(s(fd, "id"), { setterId: so(fd, "setterId") ?? (me.role === "SETTER" ? me.id : null), status: so(fd, "status") });
+  revalidatePath("/prospection/pipeline");
+  redirect(`/prospection/inbox?lead=${leadId}&notice=${encodeURIComponent("Prospect ajouté au pipeline avec tout l'historique de la conversation")}`);
+}
+
+export async function ignoreConversation(id: string) {
+  await requireSection("prospection");
+  await db.conversation.update({ where: { id }, data: { status: "IGNORED", unread: 0 } });
+  redirect("/prospection/inbox?vue=trier");
+}
+
+export async function restoreConversation(id: string) {
+  await requireSection("prospection");
+  await db.conversation.update({ where: { id }, data: { status: "PENDING" } });
+  redirect(`/prospection/inbox?vue=trier&conv=${id}`);
+}
+
+/** Répondre depuis « À trier » sans ajouter la personne au CRM. */
+export async function replyConversation(fd: FormData) {
+  await requireSection("prospection");
+  const conv = await db.conversation.findUniqueOrThrow({ where: { id: s(fd, "id") } });
+  const text = s(fd, "text");
+  if (!text) redirect(`/prospection/inbox?vue=trier&conv=${conv.id}`);
+  if (conv.platform === "YOUTUBE") redirect(`/prospection/inbox?vue=trier&conv=${conv.id}&error=${encodeURIComponent("Les réponses aux commentaires YouTube se font depuis YouTube Studio.")}`);
+  try {
+    const r = await sendUnipileMessage(conv.externalChatId, text);
+    const { storeConversationMessage } = await import("@/lib/conversations");
+    await storeConversationMessage({ chatId: conv.externalChatId, platform: conv.platform, name: conv.name, text, outgoing: true, externalId: r.message_id || null, at: new Date() });
+  } catch (e) { redirect(`/prospection/inbox?vue=trier&conv=${conv.id}&error=${encodeURIComponent(msg(e))}`); }
+  redirect(`/prospection/inbox?vue=trier&conv=${conv.id}`);
 }
 
 export async function bookAppointment(fd: FormData) {

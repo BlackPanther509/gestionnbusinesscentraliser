@@ -9,7 +9,7 @@ import {
   LayoutDashboard, Megaphone, Target, Handshake, Briefcase, Wallet, BookOpen, Settings, Moon, Sun, LogOut, Search, Bell, Plus, Menu, X,
 } from "lucide-react";
 
-export type Counts = { followUps: number; rdvTodo: number; requests: number; uncategorized: number; tasks: number; stale: number };
+export type Counts = { followUps: number; rdvTodo: number; requests: number; uncategorized: number; tasks: number; stale: number; toSort: number };
 type Tab = { href: string; label: string; count?: keyof Counts };
 type Pole = { label: string; icon: typeof LayoutDashboard; tabs: Tab[] };
 
@@ -22,7 +22,7 @@ const POLES: Pole[] = [
     { href: "/marketing/formulaires", label: "Formulaires" }, { href: "/marketing/liens", label: "Liens" }, { href: "/marketing/sources", label: "Sources" }, { href: "/marketing/ads", label: "Ads" },
   ]},
   { label: "Prospection", icon: Target, tabs: [
-    { href: "/prospection", label: "Performance" }, { href: "/prospection/pipeline", label: "Pipeline", count: "followUps" }, { href: "/prospection/inbox", label: "Messagerie" }, { href: "/prospection/vitesse", label: "Vitesse", count: "stale" },
+    { href: "/prospection", label: "Performance" }, { href: "/prospection/pipeline", label: "Pipeline", count: "followUps" }, { href: "/prospection/inbox", label: "Messagerie", count: "toSort" }, { href: "/prospection/vitesse", label: "Vitesse", count: "stale" },
   ]},
   { label: "Sales", icon: Handshake, tabs: [
     { href: "/sales", label: "Closing" }, { href: "/sales/rdv", label: "Rendez-vous", count: "rdvTodo" }, { href: "/sales/paiements", label: "Paiements" },

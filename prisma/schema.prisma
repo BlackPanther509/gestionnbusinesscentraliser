@@ -669,3 +669,34 @@ model PaymentLink {
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
 }
+
+/** Conversation reçue sur un réseau (DM Instagram, LinkedIn, Messenger, commentaire YouTube…)
+ *  pas encore dans le CRM : elle attend que tu décides de l'envoyer dans le pipeline ou de l'ignorer. */
+model Conversation {
+  id             String        @id @default(cuid())
+  externalChatId String        @unique
+  platform       Platform
+  name           String
+  profileUrl     String?
+  handle         String?
+  context        String? // ex : titre de la vidéo YouTube commentée
+  status         String        @default("PENDING") // PENDING | IGNORED | TRANSFERRED
+  leadId         String?       @unique
+  lastMessageAt  DateTime?
+  lastText       String?
+  unread         Int           @default(0)
+  createdAt      DateTime      @default(now())
+  messages       ConvMessage[]
+
+  @@index([status, lastMessageAt])
+}
+
+model ConvMessage {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  direction      String // IN | OUT
+  text           String
+  externalId     String?      @unique
+  sentAt         DateTime     @default(now())
+}
