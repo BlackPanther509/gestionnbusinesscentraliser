@@ -17,12 +17,12 @@ Une seule app pour piloter les **6 pôles** de l'entreprise, avec des agents IA 
 
 ### Option recommandée : Vercel + Neon (Postgres)
 
-1. **Base de données** : crée un projet sur [neon.tech](https://neon.tech) (gratuit) → copie la *connection string* (pooled) dans `DATABASE_URL` et la non-pooled dans `DIRECT_URL`.
+1. **Base de données** : crée un projet sur [neon.tech](https://neon.tech) (gratuit) → copie la *connection string* (pooled) dans `DATABASE_URL` et la non-pooled dans `DATABASE_URL_UNPOOLED`.
 2. **Code** : pousse ce dossier sur un repo GitHub privé, puis *Import Project* sur [vercel.com](https://vercel.com).
 3. **Variables d'environnement** (Vercel → Settings → Environment Variables) :
    ```
    DATABASE_URL=…            # Neon pooled
-   DIRECT_URL=…              # Neon direct
+   DATABASE_URL_UNPOOLED=…    # Neon direct (ajouté auto par l'intégration Neon de Vercel)
    AUTH_SECRET=…             # openssl rand -hex 32
    APP_URL=https://ton-app.vercel.app   (ou ton domaine)
    CRON_SECRET=…             # openssl rand -hex 16
@@ -30,7 +30,7 @@ Une seule app pour piloter les **6 pôles** de l'entreprise, avec des agents IA 
 4. **Créer les tables** (une fois, depuis ton ordinateur) :
    ```bash
    npm install
-   DATABASE_URL="…" DIRECT_URL="…" npx prisma db push
+   DATABASE_URL="…" DATABASE_URL_UNPOOLED="…" npx prisma db push   # (inutile sur Vercel : fait au build)
    ```
 5. Ouvre l'URL → page **/setup** → crée ton compte admin. C'est prêt.
 
@@ -38,7 +38,7 @@ Une seule app pour piloter les **6 pôles** de l'entreprise, avec des agents IA 
 
 ### En local
 ```bash
-cp .env.example .env     # remplis DATABASE_URL / DIRECT_URL / AUTH_SECRET
+cp .env.example .env     # remplis DATABASE_URL / DATABASE_URL_UNPOOLED / AUTH_SECRET
 npm install
 npx prisma db push
 npm run dev              # http://localhost:3000
