@@ -191,3 +191,9 @@
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes pulse { 50% { transform: scale(1.04); } }
 @media (prefers-reduced-motion: reduce) { .reactor__ring, .reactor__core { animation: none; } }
+
+/* Cartes « blanches » : toujours la surface du thème (évite le blanc sur blanc en mode sombre,
+   même si le navigateur ignore la variable Tailwind). */
+.bg-white { background-color: var(--float) !important; color: var(--text); }
+:root[data-theme="dark"] .bg-zinc-50, :root[data-theme="dark"] .bg-zinc-100 { background-color: var(--well) !important; }
+:root[data-theme="dark"] .bg-amber-50 { background-color: color-mix(in srgb, var(--butter) 14%, transparent) !important; color: var(--text); }
