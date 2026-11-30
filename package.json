@@ -10,7 +10,7 @@
     "postinstall": "prisma generate",
     "db:push": "prisma db push",
     "seed:demo": "tsx prisma/seed-demo.ts",
-    "vercel-build": "prisma generate && prisma db push --skip-generate && next build"
+    "vercel-build": "prisma generate && node scripts/db-push.mjs && next build"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
