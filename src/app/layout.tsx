@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Meta Elite — Pilotage",
+  title: "Ummiz Dashboard",
   description: "Système de pilotage : marketing, prospection, sales, delivery, finance, savoir.",
 };
 

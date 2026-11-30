@@ -9,7 +9,7 @@ export default async function LoginPage() {
     <div className="flex min-h-screen items-center justify-center p-4">
       <div className="card w-full max-w-sm !p-7">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo.png" alt="Meta Elite" width={52} height={52} className="mb-5 rounded-xl" />
+        <img src="/logo.png" alt="Ummiz Dashboard" width={52} height={52} className="mb-5 rounded-xl" />
         <h1 className="mb-1 text-xl font-semibold tracking-tight">Connexion</h1>
         <p className="mb-5 text-sm text-zinc-500">Ton système de pilotage business</p>
         <LoginForm />

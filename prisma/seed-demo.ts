@@ -15,7 +15,7 @@ async function main() {
     (await db.user.create({ data: { name: "Admin Démo", email: "admin@demo.fr", passwordHash: pw, role: "ADMIN", closerRate: 0 } }));
   const karim = await db.user.upsert({ where: { email: "karim@demo.fr" }, update: {}, create: { name: "Karim", email: "karim@demo.fr", passwordHash: pw, role: "SETTER", setterRate: 5 } });
   const lea = await db.user.upsert({ where: { email: "lea@demo.fr" }, update: {}, create: { name: "Léa", email: "lea@demo.fr", passwordHash: pw, role: "CLOSER", closerRate: 10 } });
-  await db.setting.upsert({ where: { key: "COMPANY_NAME" }, update: {}, create: { key: "COMPANY_NAME", value: "Scale Studio" } });
+  await db.setting.upsert({ where: { key: "COMPANY_NAME" }, update: {}, create: { key: "COMPANY_NAME", value: "Ummiz Dashboard" } });
 
   const offer = await db.offer.create({ data: { name: "Accompagnement 90 jours", price: 3000, durationDays: 90, hoursIncluded: 30, description: "Structuration acquisition + closing" } });
   const offer2 = await db.offer.create({ data: { name: "Pilotage mensuel", price: 900, durationDays: 30, hoursIncluded: 6 } });

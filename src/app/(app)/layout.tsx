@@ -27,7 +27,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const allowed = canAccess(user, sectionOf(path));
   after(() => maybeCheckAlerts());
   return (
-    <Shell company={company?.value || "Pilotage"} user={{ name: user.name, role: ROLE[user.role], avatarUrl: user.avatarUrl }}
+    <Shell company={company?.value || "Ummiz Dashboard"} user={{ name: user.name, role: ROLE[user.role], avatarUrl: user.avatarUrl }}
       counts={{ followUps, rdvTodo, requests, uncategorized, tasks, stale }} sections={allowedSections(user)} logout={logout}>
       <LiveRefresh />
       {allowed ? children : (
