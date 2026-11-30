@@ -41,3 +41,10 @@ export function allowedSections(u: Pick<User, "role" | "permissions">): SectionK
 export function canAccess(u: Pick<User, "role" | "permissions">, section: SectionKey | null) {
   return section === null || allowedSections(u).includes(section);
 }
+
+/** Page d'arrivée d'un membre : la première section à laquelle il a accès. */
+const HOME: Record<SectionKey, string> = { apercu: "/", jarvis: "/jarvis", marketing: "/marketing", prospection: "/prospection/pipeline", sales: "/sales", delivery: "/delivery", finance: "/finance", savoir: "/savoir" };
+export function homeOf(u: Pick<User, "role" | "permissions">) {
+  const s = allowedSections(u);
+  return s.includes("apercu") ? "/" : s[0] ? HOME[s[0]] : "/reglages";
+}

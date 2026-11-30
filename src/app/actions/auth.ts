@@ -1,4 +1,5 @@
 "use server";
+import { homeOf } from "@/lib/permissions";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { createSession, destroySession, hashPassword, verifyPassword } from "@/lib/auth";
@@ -12,7 +13,7 @@ export async function login(_: unknown, fd: FormData) {
   await recordLogin(email, ok);
   if (!ok || !user) return { error: "Email ou mot de passe incorrect" };
   await createSession(user.id);
-  redirect("/");
+  redirect(homeOf(user));
 }
 
 export async function setupAdmin(_: unknown, fd: FormData) {

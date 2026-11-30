@@ -127,7 +127,7 @@ export async function inviteMember(fd: FormData) {
     },
   });
   const r = await sendInvite(u.id);
-  const note = r.ok ? `Invitation envoyée à ${email}` : `Membre créé, mais l'email n'est pas parti (${r.error}). Copie le lien d'invitation affiché dans sa fiche.`;
+  const note = r.ok ? `Invitation envoyée à ${email}` : `Membre créé ✔ L'email automatique n'est pas parti (${r.error}). Envoie-lui son lien d'invitation par WhatsApp, SMS ou depuis ta boîte mail avec les boutons de sa fiche ci-dessous.`;
   redirect(`/reglages?tab=equipe&${r.ok ? "notice" : "error"}=${encodeURIComponent(note)}`);
 }
 

@@ -172,6 +172,17 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                     <div className="mt-3 grid gap-2 border-t border-zinc-200 pt-3">
                       <div className="label">Lien d&apos;invitation (si l&apos;email n&apos;est pas arrivé)</div>
                       <CopyField value={`${base}/invitation/${u.inviteToken}`} />
+                      <div className="flex flex-wrap gap-2">
+                        {(() => {
+                          const link = `${base}/invitation/${u.inviteToken}`;
+                          const txt = `Salut ${u.name.split(" ")[0]} ! Voici ton accès à notre espace de travail. Clique sur ce lien pour créer ton mot de passe : ${link}`;
+                          return (<>
+                            <a href={`https://wa.me/?text=${encodeURIComponent(txt)}`} target="_blank" rel="noreferrer" className="btn-ghost btn-sm">Envoyer par WhatsApp</a>
+                            <a href={`sms:?&body=${encodeURIComponent(txt)}`} className="btn-ghost btn-sm">Par SMS</a>
+                            <a href={`mailto:${u.email}?subject=${encodeURIComponent("Ton accès à l'espace de travail")}&body=${encodeURIComponent(txt)}`} className="btn-ghost btn-sm">Depuis ma boîte mail</a>
+                          </>);
+                        })()}
+                      </div>
                       <button formAction={resendInvite.bind(null, u.id)} className="btn-ghost btn-sm w-fit">Renvoyer l&apos;email d&apos;invitation</button>
                     </div>
                   )}

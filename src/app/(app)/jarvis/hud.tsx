@@ -11,7 +11,9 @@ const RINGS = [{ rx: 175, ry: 120, speed: 0.06 }, { rx: 300, ry: 205, speed: -0.
  * et chaque connecteur. Les liaisons s'allument et transportent des paquets de données
  * quand l'agent tourne correctement, passent en rouge s'il est en erreur.
  */
-export function JarvisHud({ nodes, level, alerts, online }: { nodes: Node[]; level: "red" | "amber" | "green"; alerts: number; online: string }) {
+export type HudMode = "idle" | "listening" | "thinking" | "speaking";
+
+export function JarvisHud({ nodes, level, alerts, online, mode = "idle" }: { nodes: Node[]; level: "red" | "amber" | "green"; alerts: number; online: string; mode?: HudMode }) {
   const svg = useRef<SVGSVGElement>(null);
   const core = level === "red" ? "#ff7a59" : level === "amber" ? "#f2c94c" : "#6cc59a";
 
@@ -53,7 +55,7 @@ export function JarvisHud({ nodes, level, alerts, online }: { nodes: Node[]; lev
   }, [nodes]);
 
   return (
-    <div className="jarvis-hud relative overflow-hidden rounded-[26px]">
+    <div className="jarvis-hud relative overflow-hidden rounded-[26px]" data-mode={mode}>
       <svg ref={svg} viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={`Jarvis : ${alerts} alertes, ${online}`}>
         <defs>
           <radialGradient id="jh-bg" cx="50%" cy="50%" r="70%"><stop offset="0%" stopColor="#14302a" /><stop offset="60%" stopColor="#0c1614" /><stop offset="100%" stopColor="#070b0a" /></radialGradient>
@@ -64,6 +66,15 @@ export function JarvisHud({ nodes, level, alerts, online }: { nodes: Node[]; lev
         <rect width={W} height={H} fill="url(#jh-bg)" />
         <rect width={W} height={H} fill="url(#jh-grid)" />
         {RINGS.map((r, i) => <ellipse key={i} cx={CX} cy={CY} rx={r.rx} ry={r.ry} fill="none" stroke="#6cc59a" strokeOpacity=".16" strokeDasharray="2 7" />)}
+        <defs>
+          <linearGradient id="jh-sweep" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stopColor="#6cc59a" stopOpacity="0" /><stop offset="100%" stopColor="#6cc59a" stopOpacity=".22" /></linearGradient>
+        </defs>
+        <g className="jh-radar" style={{ transformOrigin: `${CX}px ${CY}px` }}>
+          <path d={`M${CX} ${CY} L${CX + 320} ${CY - 60} A325 325 0 0 1 ${CX + 325} ${CY} Z`} fill="url(#jh-sweep)" />
+        </g>
+        <g className="jh-waves" style={{ transformOrigin: `${CX}px ${CY}px` }}>
+          {[0, 1, 2].map((i) => <circle key={i} cx={CX} cy={CY} r={60} fill="none" stroke="#5ee7ff" strokeWidth="1.5" className="jh-wave" style={{ animationDelay: `${i * 0.45}s`, transformOrigin: `${CX}px ${CY}px` }} />)}
+        </g>
         <g className="jh-spin" style={{ transformOrigin: `${CX}px ${CY}px` }}>
           <circle cx={CX} cy={CY} r={92} fill="none" stroke={core} strokeOpacity=".5" strokeWidth="2" strokeDasharray="60 22 6 22" />
         </g>
@@ -76,8 +87,13 @@ export function JarvisHud({ nodes, level, alerts, online }: { nodes: Node[]; lev
         <g className="jh-pulse" style={{ transformOrigin: `${CX}px ${CY}px` }}>
           <circle cx={CX} cy={CY} r={56} fill="url(#jh-core)" filter="url(#jh-glow)" />
         </g>
-        <text x={CX} y={CY + 2} textAnchor="middle" fill="#0b1210" fontSize="34" fontWeight="700" style={{ fontVariantNumeric: "tabular-nums" }}>{alerts}</text>
-        <text x={CX} y={CY + 22} textAnchor="middle" fill="#0b1210" fontSize="9.5" fontWeight="700" letterSpacing="2">ALERTES</text>
+        <circle cx={CX} cy={CY} r={56} fill="#5ee7ff" className="jh-listen" filter="url(#jh-glow)" />
+        {mode === "idle" ? (<>
+          <text x={CX} y={CY + 2} textAnchor="middle" fill="#0b1210" fontSize="34" fontWeight="700" style={{ fontVariantNumeric: "tabular-nums" }}>{alerts}</text>
+          <text x={CX} y={CY + 22} textAnchor="middle" fill="#0b1210" fontSize="9.5" fontWeight="700" letterSpacing="2">ALERTES</text>
+        </>) : (
+          <text x={CX} y={CY + 5} textAnchor="middle" fill="#04161a" fontSize="12" fontWeight="800" letterSpacing="2.5">{{ listening: "J'ÉCOUTE", thinking: "ANALYSE…", speaking: "JARVIS" }[mode]}</text>
+        )}
         {nodes.map((n) => (
           <g key={n.id} data-node={n.id} transform={`translate(${CX} ${CY})`}>
             <title>{`${n.label} — ${n.detail || n.state}`}</title>

@@ -4,7 +4,8 @@ import { after } from "next/server";
 import { maybeCheckAlerts } from "@/lib/alerts";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { allowedSections, canAccess, sectionOf } from "@/lib/permissions";
+import { allowedSections, canAccess, sectionOf, homeOf } from "@/lib/permissions";
+import { redirect } from "next/navigation";
 import { Shell } from "@/components/shell";
 import { LiveRefresh } from "@/components/live";
 import { logout } from "../actions/auth";
@@ -26,6 +27,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     db.conversation.count({ where: { status: "PENDING" } }),
   ]);
   const allowed = canAccess(user, sectionOf(path));
+  // l'Aperçu n'est pas ouvert à ce membre : il arrive directement sur sa section
+  if (!allowed && path === "/" && homeOf(user) !== "/") redirect(homeOf(user));
   after(() => maybeCheckAlerts());
   return (
     <Shell company={company?.value || "Ummiz Dashboard"} user={{ name: user.name, role: ROLE[user.role], avatarUrl: user.avatarUrl }}

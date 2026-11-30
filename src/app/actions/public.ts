@@ -1,4 +1,5 @@
 "use server";
+import { homeOf } from "@/lib/permissions";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { hashPassword, createSession } from "@/lib/auth";
@@ -69,5 +70,5 @@ export async function acceptInvite(token: string, _: unknown, fd: FormData) {
   if (pw !== s(fd, "confirm")) return { error: "Les deux mots de passe ne correspondent pas" };
   await db.user.update({ where: { id: u.id }, data: { passwordHash: await hashPassword(pw), inviteToken: null, joinedAt: new Date(), name: s(fd, "name") || u.name } });
   await createSession(u.id);
-  redirect("/");
+  redirect(homeOf(u));
 }
