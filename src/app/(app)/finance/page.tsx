@@ -47,7 +47,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
         <Stat label="Prestataires & salaires" value={eur((byCat.get("Prestataires & freelances") || 0) + (byCat.get("Salaires & commissions") || 0))} />
       </Grid>
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Card title="Entrées, sorties, résultat (12 mois)" className="lg:col-span-2"><BarC data={months} x="mois" series={[{ key: "entrees", label: "Entrées", color: "#10b981" }, { key: "sorties", label: "Sorties", color: "#f87171" }, { key: "resultat", label: "Résultat", color: "#4f46e5" }]} /></Card>
+        <Card title="Entrées, sorties, résultat (12 mois)" className="lg:col-span-2"><BarC data={months} x="mois" series={[{ key: "entrees", label: "Entrées", color: "#2f7a52" }, { key: "sorties", label: "Sorties", color: "#c8431f" }, { key: "resultat", label: "Résultat", color: "#d7a91b" }]} /></Card>
         <Card title="Dépenses par catégorie">{byCat.size ? <PieC data={[...byCat].map(([name, value]) => ({ name, value: Math.round(value) }))} height={280} /> : <Empty>Aucune dépense</Empty>}</Card>
       </div>
       <Card title="Compte de résultat simplifié" className="mt-4">

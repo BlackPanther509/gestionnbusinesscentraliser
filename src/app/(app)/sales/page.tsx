@@ -58,7 +58,7 @@ export default async function ClosingPage({ searchParams }: { searchParams: Prom
         <Stat label="LTV moyenne client" value={eur(ltv)} hint={`sur ${paying.length} clients payants`} />
       </Grid>
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Card title="Contracté vs collecté (12 mois)" className="lg:col-span-2"><BarC data={months} x="mois" series={[{ key: "contracte", label: "Contracté" }, { key: "encaisse", label: "Collecté", color: "#10b981" }]} /></Card>
+        <Card title="Contracté vs collecté (12 mois)" className="lg:col-span-2"><BarC data={months} x="mois" series={[{ key: "contracte", label: "Contracté" }, { key: "encaisse", label: "Collecté", color: "#2f7a52" }]} /></Card>
         <Card title="Du RDV à la vente"><Funnel steps={[{ label: "Planifiés", value: appts.length }, { label: "Tenus", value: showed.length }, { label: "Qualifiés", value: qualified.length }, { label: "Signés", value: won.length }]} /></Card>
       </div>
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">

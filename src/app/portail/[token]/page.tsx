@@ -18,7 +18,7 @@ export default async function Portal({ params }: { params: Promise<{ token: stri
   const company = (await db.setting.findUnique({ where: { key: "COMPANY_NAME" } }))?.value;
   return (
     <div className="min-h-screen">
-      <header className="bg-navy px-4 py-6 text-white"><div className="mx-auto max-w-4xl"><div className="text-sm text-zinc-400">{company}, ton espace client</div><h1 className="mt-1 text-2xl font-semibold tracking-tight">Bonjour {c.name.split(" ")[0]} 👋</h1><p className="text-sm text-zinc-400">{c.offer?.name} · du {dateFr(c.startDate)} au {dateFr(c.endDate)}</p></div></header>
+      <header className="px-4 pb-2 pt-8"><div className="mx-auto max-w-4xl"><div className="text-sm text-muted">{company}, ton espace client</div><h1 className="head__title mt-1">Bonjour {c.name.split(" ")[0]} 👋</h1><p className="text-sm text-zinc-400">{c.offer?.name} · du {dateFr(c.startDate)} au {dateFr(c.endDate)}</p></div></header>
       <main className="mx-auto max-w-4xl space-y-4 p-4">
         {!c.contractSignedAt && <Link href={`/contrat/${token}`} className="block rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">✍️ <b>Onboarding :</b> signe ton contrat pour démarrer → cliquer ici</Link>}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -28,7 +28,7 @@ export default async function Portal({ params }: { params: Promise<{ token: stri
         </div>
         {c.objectives && <div className="card"><h2 className="mb-2 font-semibold">🎯 Tes objectifs</h2><p className="whitespace-pre-line text-sm text-zinc-700">{c.objectives}</p></div>}
         <div className="card"><h2 className="mb-3 font-semibold">🗺 Ton parcours</h2>
-          <ol className="space-y-2">{c.milestones.map((m, i) => <li key={m.id} className="flex items-center gap-3 text-sm"><span className={m.done ? "flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-xs text-white" : "flex h-6 w-6 items-center justify-center rounded-full border border-zinc-300 text-xs text-zinc-400"}>{m.done ? "✓" : i + 1}</span><span className={m.done ? "text-zinc-500" : "font-medium"}>{m.title}</span></li>)}</ol>
+          <ol className="space-y-2">{c.milestones.map((m, i) => <li key={m.id} className="flex items-center gap-3 text-sm"><span className={m.done ? "flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-xs text-on-ink" : "flex h-6 w-6 items-center justify-center rounded-full border border-zinc-300 text-xs text-zinc-400"}>{m.done ? "✓" : i + 1}</span><span className={m.done ? "text-zinc-500" : "font-medium"}>{m.title}</span></li>)}</ol>
         </div>
         <div className="card"><h2 className="mb-3 font-semibold">📒 Ce qu&apos;on a fait ensemble</h2>
           {c.sessions.length ? <ul className="divide-y divide-zinc-100">{c.sessions.map((s) => <li key={s.id} className="py-3 text-sm"><div className="font-medium">{s.title} <span className="font-normal text-zinc-400">· {dateTimeFr(s.date)} · {s.durationMin} min</span></div>{s.notes && <p className="mt-1 whitespace-pre-line text-zinc-600">{s.notes}</p>}</li>)}</ul> : <Empty>Les comptes-rendus de séance apparaîtront ici.</Empty>}

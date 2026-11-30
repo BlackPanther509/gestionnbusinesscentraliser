@@ -146,9 +146,11 @@ export function clientHealth(c: Prisma.ClientGetPayload<{ include: { sessions: t
   const end = c.endDate?.getTime() ?? start + 90 * 864e5;
   const timeRatio = Math.min(1, Math.max(0, (now - start) / (end - start)));
   const progress = c.milestones.length ? c.milestones.filter((m) => m.done).length / c.milestones.length : 0;
-  const hoursUsed = c.sessions.reduce((s, x) => s + x.durationMin, 0) / 60;
-  const lastTouch = Math.max(start, ...c.sessions.map((s) => s.date.getTime()), ...c.calls.map((x) => x.startedAt.getTime()));
-  const daysSilent = (now - lastTouch) / 864e5;
+  const hoursUsed = c.sessions.filter((x) => x.date.getTime() <= now).reduce((s, x) => s + x.durationMin, 0) / 60;
+  // seuls les échanges déjà passés comptent (une séance planifiée n'est pas encore un échange)
+  const past = [start, ...c.sessions.map((s) => s.date.getTime()), ...c.calls.map((x) => x.startedAt.getTime())].filter((t) => t <= now);
+  const lastTouch = past.length ? Math.max(...past) : now;
+  const daysSilent = Math.max(0, (now - lastTouch) / 864e5);
   const openReq = c.requests.filter((r) => r.status === "OPEN").length;
 
   let score = 100;

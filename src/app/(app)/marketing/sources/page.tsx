@@ -26,7 +26,7 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
         <RangePicker base="/marketing/sources" current={range || "90"} />
       </PageHeader>
       <Card title="Cash encaissé par canal" className="mb-4">
-        <BarC data={a.bySource.map((r) => ({ canal: PLATFORM_LABEL[r.key] || r.key, cash: r.cash, contracte: r.contracted }))} x="canal" series={[{ key: "contracte", label: "Contracté" }, { key: "cash", label: "Encaissé", color: "#10b981" }]} />
+        <BarC data={a.bySource.map((r) => ({ canal: PLATFORM_LABEL[r.key] || r.key, cash: r.cash, contracte: r.contracted }))} x="canal" series={[{ key: "contracte", label: "Contracté" }, { key: "cash", label: "Encaissé", color: "#2f7a52" }]} />
       </Card>
       <Card title="Par canal" className="mb-4"><T rows={a.bySource} label={(k) => PLATFORM_LABEL[k] || k} /></Card>
       <Card title="Par canal × emplacement (bio, setting, post, formulaire…)" className="mb-4"><T rows={a.byMedium} label={(k) => { const [c, m] = k.split(" · "); return `${PLATFORM_LABEL[c] || c} · ${m}`; }} /></Card>

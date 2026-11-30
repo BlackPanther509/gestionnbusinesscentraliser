@@ -23,6 +23,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     db.agentRun.findMany({ orderBy: { startedAt: "desc" }, take: 6 }),
     db.setting.count(),
   ]);
+  const now = new Date();
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const goalTarget = Number((await db.setting.findUnique({ where: { key: "MONTHLY_GOAL" } }))?.value || 0);
+  const monthCash = payYear.filter((p) => p.paidAt >= monthStart).reduce((s, p) => s + p.amount, 0);
+  const goalPct = goalTarget ? Math.min(100, Math.round((monthCash / goalTarget) * 100)) : 0;
+  const daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate();
+  const R = 66, C = 2 * Math.PI * R;
   const cash = payments.reduce((s, p) => s + p.amount, 0);
   const contracted = deals.reduce((s, d) => s + d.amountContracted, 0);
   const expenses = txYear.filter((t) => t.date >= from && t.amount < 0 && t.category !== "Transfert interne").reduce((s, t) => s - t.amount, 0);
@@ -48,16 +55,36 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </div>
       )}
       <Grid cols={4}>
-        <Stat highlight label="Cash encaissé" value={eur(cash)} hint={`${eur(contracted)} contractés`} />
+        <Stat label="Cash encaissé" value={eur(cash)} hint={`${eur(contracted)} contractés`} />
         <Stat label="Résultat (encaissé − dépenses)" value={eur(cash - expenses)} hint={`${eur(expenses)} de dépenses`} tone={cash - expenses >= 0 ? "good" : "bad"} />
         <Stat label="Leads" value={num(leads.length)} hint={`${appts.length} RDV planifiés`} />
         <Stat label="Taux de closing" value={fmtPct(won, showed)} hint={`${won} ventes / ${showed} RDV tenus · présence ${fmtPct(appts.filter((a) => a.startAt < new Date() && a.status === "SHOWED").length, appts.filter((a) => a.startAt < new Date() && a.status !== "CANCELED").length)}`} />
       </Grid>
-      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Card title="Encaissements vs dépenses (12 mois)" className="lg:col-span-2">
-          <BarC data={months} x="mois" series={[{ key: "encaisse", label: "Encaissé", color: "#10b981" }, { key: "depenses", label: "Dépenses", color: "#f87171" }]} />
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <section className="card flex flex-col !border-transparent lg:col-span-3" style={{ background: "var(--pine)", color: "var(--on-pine)" }}>
+          <div className="card__head"><h2 className="card__title">Objectif de {now.toLocaleDateString("fr-FR", { month: "long" })}</h2></div>
+          {goalTarget ? (
+            <div className="grid flex-1 content-center justify-items-center gap-3">
+              <div className="relative aspect-square w-full max-w-[168px]">
+                <svg viewBox="0 0 160 160" className="h-full w-full -rotate-90" aria-hidden="true">
+                  <circle cx="80" cy="80" r={R} fill="none" stroke="currentColor" strokeOpacity=".13" strokeWidth="15" />
+                  <circle cx="80" cy="80" r={R} fill="none" stroke="var(--butter)" strokeWidth="15" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - goalPct / 100)} />
+                </svg>
+                <div className="absolute inset-0 grid place-content-center text-center"><b className="text-[38px] font-semibold leading-none tracking-[-0.03em]">{goalPct}%</b><span className="mt-1 text-xs opacity-70">atteint</span></div>
+              </div>
+              <p className="text-center text-[13px] opacity-85">{eur(monthCash)} encaissés sur {eur(goalTarget)}<br />{daysLeft} jour{daysLeft > 1 ? "s" : ""} restant{daysLeft > 1 ? "s" : ""}</p>
+            </div>
+          ) : (
+            <div className="grid flex-1 content-center gap-3 text-[13px] opacity-90">
+              <p>Fixe ton objectif d&apos;encaissement mensuel pour suivre ta progression ici.</p>
+              <Link href="/reglages?tab=general" className="btn w-fit !bg-[var(--cream)] !text-[#17191a]">Définir l&apos;objectif</Link>
+            </div>
+          )}
+        </section>
+        <Card title="Encaissements vs dépenses (12 mois)" className="lg:col-span-6">
+          <BarC data={months} x="mois" series={[{ key: "encaisse", label: "Encaissé", color: "#2f7a52" }, { key: "depenses", label: "Dépenses", color: "#c8431f" }]} />
         </Card>
-        <Card title="Entonnoir global">
+        <Card title="Entonnoir global" className="lg:col-span-3">
           <Funnel steps={[{ label: "Leads", value: f.total }, { label: "Contactés", value: f.contacted }, { label: "Réponses", value: f.replied }, { label: "RDV pris", value: f.booked }, { label: "RDV tenus", value: f.showed }, { label: "Signés", value: f.won }]} />
         </Card>
       </div>

@@ -66,8 +66,8 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
             </div>
             <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto bg-zinc-50 p-4"><div className="space-y-2">
               {current.messages.map((m) => (
-                <div key={m.id} className={cn("max-w-[75%] rounded-2xl px-3 py-2 text-sm whitespace-pre-line", m.direction === "OUT" ? "ml-auto bg-indigo-600 text-white" : "border border-zinc-200 bg-white")}>
-                  {m.text}<div className={cn("mt-1 text-[10px]", m.direction === "OUT" ? "text-white/70" : "text-zinc-400")}>{dateTimeFr(m.sentAt)}{m.author ? ` · ${m.author.name}` : ""}</div>
+                <div key={m.id} className={cn("max-w-[75%] rounded-2xl px-3 py-2 text-sm whitespace-pre-line", m.direction === "OUT" ? "tile tile--pine ml-auto !shadow-none" : "card !rounded-2xl !p-0 !px-3 !py-2 !shadow-none")}>
+                  {m.text}<div className={cn("mt-1 text-[10px]", m.direction === "OUT" ? "opacity-70" : "text-zinc-400")}>{dateTimeFr(m.sentAt)}{m.author ? ` · ${m.author.name}` : ""}</div>
                 </div>
               ))}
             </div></div>

@@ -1,0 +1,118 @@
+"use client";
+import Link from "next/link";
+import Image from "next/image";
+import { usePathname } from "next/navigation";
+import {
+  LayoutDashboard, Megaphone, Target, Handshake, Briefcase, Wallet, BookOpen, Settings, Moon, Sun, LogOut, Search, Bell, Plus,
+} from "lucide-react";
+
+export type Counts = { followUps: number; rdvTodo: number; requests: number; uncategorized: number; tasks: number };
+type Tab = { href: string; label: string; count?: keyof Counts };
+type Pole = { label: string; icon: typeof LayoutDashboard; tabs: Tab[] };
+
+const POLES: Pole[] = [
+  { label: "Aperçu", icon: LayoutDashboard, tabs: [
+    { href: "/", label: "Aperçu" }, { href: "/assistant", label: "Copilote IA" }, { href: "/perso", label: "Tâches & habitudes", count: "tasks" },
+  ]},
+  { label: "Marketing", icon: Megaphone, tabs: [
+    { href: "/marketing", label: "Réseaux" }, { href: "/marketing/idees", label: "Idées" }, { href: "/marketing/veille", label: "Veille" },
+    { href: "/marketing/formulaires", label: "Formulaires" }, { href: "/marketing/liens", label: "Liens" }, { href: "/marketing/sources", label: "Sources" },
+  ]},
+  { label: "Prospection", icon: Target, tabs: [
+    { href: "/prospection", label: "Performance" }, { href: "/prospection/pipeline", label: "Pipeline", count: "followUps" }, { href: "/prospection/inbox", label: "Messagerie" },
+  ]},
+  { label: "Sales", icon: Handshake, tabs: [
+    { href: "/sales", label: "Closing" }, { href: "/sales/rdv", label: "Rendez-vous", count: "rdvTodo" }, { href: "/sales/paiements", label: "Paiements" },
+    { href: "/sales/commissions", label: "Commissions" }, { href: "/sales/appels", label: "Appels" },
+  ]},
+  { label: "Delivery", icon: Briefcase, tabs: [{ href: "/delivery", label: "Clients", count: "requests" }] },
+  { label: "Finance", icon: Wallet, tabs: [
+    { href: "/finance", label: "Rentabilité" }, { href: "/finance/transactions", label: "Transactions", count: "uncategorized" }, { href: "/finance/banque", label: "Banque" },
+  ]},
+  { label: "Savoir", icon: BookOpen, tabs: [{ href: "/savoir", label: "Base de connaissances" }, { href: "/savoir/carte", label: "Carte du système" }] },
+];
+const SETTINGS: Pole = { label: "Réglages", icon: Settings, tabs: [{ href: "/reglages", label: "Réglages" }] };
+// pages de détail sans onglet propre → onglet parent
+const ALIAS: [string, string][] = [["/prospection/leads", "/prospection/pipeline"]];
+
+function locate(path: string) {
+  let p = path;
+  for (const [from, to] of ALIAS) if (p.startsWith(from)) p = to;
+  let best: { pole: Pole; tab: Tab } | null = null;
+  for (const pole of [...POLES, SETTINGS]) for (const tab of pole.tabs) {
+    const hit = tab.href === "/" ? p === "/" : p === tab.href || p.startsWith(tab.href + "/");
+    if (hit && (!best || tab.href.length > best.tab.href.length)) best = { pole, tab };
+  }
+  return best ?? { pole: POLES[0], tab: POLES[0].tabs[0] };
+}
+
+export function Shell({ company, user, counts, logout, children }: {
+  company: string; user: { name: string; role: string }; counts: Counts; logout: () => Promise<void>; children: React.ReactNode;
+}) {
+  const path = usePathname();
+  const { pole, tab } = locate(path);
+  // les deux icônes sont rendues, le CSS du template montre la bonne selon html[data-theme]
+  const toggleTheme = () => {
+    const d = document.documentElement;
+    const next = d.dataset.theme === "dark" ? "light" : "dark";
+    d.dataset.theme = next;
+    try { localStorage.setItem("pilotage:theme", next); } catch {}
+  };
+  const alerts = counts.followUps + counts.rdvTodo + counts.requests;
+  const initials = user.name.split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase();
+
+  return (
+    <div className="app">
+      <a className="skip" href="#main">Aller au contenu</a>
+      <header className="top">
+        <Link className="brand" href="/" aria-label={`${company}, aperçu`}>
+          <Image src="/logo.png" alt="" width={38} height={38} className="rounded-xl" priority />
+          <span className="brand__name">{company}</span>
+        </Link>
+        <nav className="tabs" aria-label={pole.label}>
+          <div className="tabs__track">
+            {pole.tabs.map((t) => (
+              <Link key={t.href} className="tab" href={t.href} aria-current={t.href === tab.href ? "page" : undefined}>
+                {t.label}{t.count && counts[t.count] > 0 && <span className="tab__count">{counts[t.count]}</span>}
+              </Link>
+            ))}
+          </div>
+        </nav>
+        <div className="top__tools">
+          <form action="/prospection/pipeline" className="search hidden h-11 w-64 xl:inline-flex" role="search">
+            <Search size={16} aria-hidden="true" />
+            <input name="q" placeholder="Rechercher un lead…" aria-label="Rechercher un lead" />
+          </form>
+          <Link href="/" className="ibtn ibtn--glass" aria-label={`${alerts} éléments à traiter`} title={`${alerts} éléments à traiter`}>
+            <Bell size={18} aria-hidden="true" />{alerts > 0 && <span className="dot-badge" />}
+          </Link>
+          <Link href="/prospection/pipeline#nouveau" className="btn btn--ink hidden sm:inline-flex"><Plus size={17} aria-hidden="true" /> Nouveau lead</Link>
+          <Link href="/reglages" className="me grid place-items-center" title={`${user.name} · ${user.role} — réglages`} aria-label={`${user.name}, réglages`}>
+            <span className="av av--md av--t3">{initials}</span>
+          </Link>
+        </div>
+      </header>
+
+      <nav className="dock" aria-label="Pôles">
+        {POLES.map((p) => (
+          <Link key={p.label} href={p.tabs[0].href} className="dock__btn" aria-label={p.label} aria-current={p === pole ? "page" : undefined}>
+            <p.icon size={18} aria-hidden="true" /><span className="dock__tip">{p.label}</span>
+          </Link>
+        ))}
+        <span className="dock__sep dock__extra" aria-hidden="true" />
+        <Link href="/reglages" className="dock__btn dock__extra" aria-label="Réglages" aria-current={pole === SETTINGS ? "page" : undefined}>
+          <Settings size={18} aria-hidden="true" /><span className="dock__tip">Réglages</span>
+        </Link>
+        <button type="button" className="dock__btn dock__theme dock__extra" onClick={toggleTheme} aria-label="Changer de thème (clair / sombre)">
+          <Moon size={18} className="ico--moon" aria-hidden="true" /><Sun size={18} className="ico--sun" aria-hidden="true" />
+          <span className="dock__tip">Thème clair / sombre</span>
+        </button>
+        <form action={logout} className="contents">
+          <button type="submit" className="dock__btn dock__extra" aria-label="Se déconnecter"><LogOut size={18} aria-hidden="true" /><span className="dock__tip">Se déconnecter</span></button>
+        </form>
+      </nav>
+
+      <main id="main" className="main">{children}</main>
+    </div>
+  );
+}

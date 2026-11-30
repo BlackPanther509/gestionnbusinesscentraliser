@@ -1,13 +1,16 @@
 import Link from "next/link";
+import { MessageCircle } from "lucide-react";
 import { db } from "@/lib/db";
-import { PageHeader, Card, Badge, Avatar } from "@/components/ui";
+import { PageHeader, Card, Avatar } from "@/components/ui";
 import { Submit, AutoForm } from "@/components/forms";
 import { saveLead, changeLeadStatus } from "@/app/actions/prospection";
 import { LEAD_STATUS_LABEL, PLATFORM_LABEL, dateFr, cn } from "@/lib/utils";
 import type { LeadStatus, Platform, Prisma } from "@prisma/client";
 
 const COLS: LeadStatus[] = ["NEW", "CONTACTED", "FOLLOW_UP", "REPLIED", "CONVERSATION", "BOOKED", "WON", "LOST"];
-const DOT: Record<string, string> = { NEW: "bg-zinc-400", CONTACTED: "bg-sky-500", FOLLOW_UP: "bg-amber-500", REPLIED: "bg-indigo-500", CONVERSATION: "bg-violet-500", BOOKED: "bg-blue", WON: "bg-emerald-500", LOST: "bg-red-400" };
+// couleur = étape (comme les deals du template) : on voit d'un coup d'œil où en est chaque lead
+const DOT: Record<string, string> = { NEW: "var(--faint)", CONTACTED: "var(--faint)", FOLLOW_UP: "var(--butter)", REPLIED: "var(--pine)", CONVERSATION: "var(--pine)", BOOKED: "var(--tomato)", WON: "var(--good)", LOST: "var(--faint)" };
+const TILE: Record<string, string> = { NEW: "", CONTACTED: "", FOLLOW_UP: "tile--butter", REPLIED: "tile--pine", CONVERSATION: "tile--pine", BOOKED: "tile--tomato", WON: "tile--good", LOST: "opacity-70" };
 
 export default async function Pipeline({ searchParams }: { searchParams: Promise<{ q?: string; setter?: string; channel?: string }> }) {
   const sp = await searchParams;
@@ -49,23 +52,31 @@ export default async function Pipeline({ searchParams }: { searchParams: Promise
         {COLS.map((c) => {
           const list = leads.filter((l) => l.status === c || (c === "LOST" && l.status === "NO_FIT"));
           return (
-            <div key={c} className="w-72 shrink-0 rounded-2xl border border-zinc-200/80 bg-zinc-100/60 p-2.5">
-              <div className="mb-2.5 flex items-center gap-2 px-1.5 pt-1 text-[13px] font-semibold"><span className={cn("h-2 w-2 rounded-full", DOT[c])} />{LEAD_STATUS_LABEL[c]}<span className="ml-auto rounded-md bg-white px-1.5 text-xs text-zinc-500">{list.length}</span></div>
-              <div className="max-h-[70vh] space-y-2 overflow-y-auto">
+            <div key={c} className="card flex w-[290px] shrink-0 flex-col !p-3">
+              <div className="flex min-h-10 items-center gap-2 px-1.5 pb-2.5">
+                <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: DOT[c], boxShadow: `0 0 0 3px color-mix(in srgb, ${DOT[c]} 22%, transparent)` }} />
+                <span className="truncate text-[14.5px] font-bold tracking-tight">{LEAD_STATUS_LABEL[c]}</span>
+                <span className="ml-auto inline-grid h-[22px] min-w-6 place-items-center rounded-full bg-zinc-100 px-1.5 text-[11.5px] font-bold">{list.length}</span>
+              </div>
+              <div className="flex max-h-[70vh] flex-col gap-2.5 overflow-y-auto">
+                {list.length === 0 && <div className="rounded-[18px] border border-dashed border-zinc-300 p-4 text-center text-xs text-zinc-500">Aucun lead</div>}
                 {list.slice(0, 100).map((l) => (
-                  <div key={l.id} className={cn("rounded-xl border bg-white p-3 text-sm shadow-[0_1px_2px_rgba(15,18,32,0.04)]", l.nextFollowUpAt && l.nextFollowUpAt < new Date() ? "border-amber-300" : "border-zinc-200/80")}>
+                  <div key={l.id} className={cn("tile p-3.5 text-sm", TILE[c], l.nextFollowUpAt && l.nextFollowUpAt < new Date() && "ring-2 ring-amber-400")}>
                     <div className="flex items-start gap-2.5">
                       <Avatar name={l.name} size={30} />
-                      <div className="min-w-0 flex-1"><Link href={`/prospection/leads/${l.id}`} className="block truncate font-semibold hover:underline">{l.name}</Link><div className="truncate text-xs text-zinc-500">{l.handle || l.email || PLATFORM_LABEL[l.channel]}</div></div>
-                      <Badge>{PLATFORM_LABEL[l.channel]}</Badge>
+                      <div className="min-w-0 flex-1">
+                        <Link href={`/prospection/leads/${l.id}`} className="block truncate text-[15px] font-semibold leading-tight hover:underline">{l.name}</Link>
+                        <div className="muted truncate text-xs">{l.handle || l.email || PLATFORM_LABEL[l.channel]}</div>
+                      </div>
+                      <span className="text-[11px] font-semibold opacity-75">{PLATFORM_LABEL[l.channel]}</span>
                     </div>
-                    <div className="mt-2 flex items-center justify-between text-xs text-zinc-500"><span>{l.setter?.name || "Non assigné"} · {l._count.messages} msg</span><span>{dateFr(l.lastMessageAt || l.createdAt)}</span></div>
-                    {l.followUpCount > 0 && <div className="text-xs text-amber-600">{l.followUpCount} relance(s)</div>}
-                    <div className="mt-2 flex items-center gap-1">
+                    <div className="muted mt-3 flex items-center justify-between text-xs font-semibold"><span>{l.setter?.name || "Non assigné"} · {l._count.messages} msg</span><span>{dateFr(l.lastMessageAt || l.createdAt)}</span></div>
+                    {l.followUpCount > 0 && <div className="muted text-xs font-semibold">{l.followUpCount} relance(s)</div>}
+                    <div className="mt-2.5 flex items-center gap-1.5">
                       <AutoForm action={changeLeadStatus} className="flex-1"><input type="hidden" name="id" value={l.id} />
-                        <select name="status" defaultValue={l.status} className="input !py-1 !text-xs">{Object.entries(LEAD_STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+                        <select name="status" defaultValue={l.status} aria-label={`Étape de ${l.name}`}>{Object.entries(LEAD_STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
                       </AutoForm>
-                      <Link href={`/prospection/inbox?lead=${l.id}`} className="btn-ghost btn-sm" title="Conversation">💬</Link>
+                      <Link href={`/prospection/inbox?lead=${l.id}`} className="inline-grid h-8 w-8 shrink-0 place-items-center rounded-full border border-current/30 hover:bg-current/10" title="Ouvrir la conversation" aria-label={`Conversation avec ${l.name}`}><MessageCircle size={15} /></Link>
                     </div>
                   </div>
                 ))}

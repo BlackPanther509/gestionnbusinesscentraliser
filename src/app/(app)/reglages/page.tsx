@@ -4,6 +4,7 @@ import { PageHeader, Card, Badge, Empty, Notice, Tabs } from "@/components/ui";
 import { Submit, CopyField } from "@/components/forms";
 import { saveSettings, saveUser, saveOffer, runJob } from "@/app/actions/settings";
 import { setupCalendlyAction } from "@/app/actions/sales";
+import { logout } from "@/app/actions/auth";
 import { INTEGRATIONS, appUrl, webhookToken } from "@/lib/config";
 import { DEFAULT_CONTRACT } from "@/lib/business";
 import { dateTimeFr, eur } from "@/lib/utils";
@@ -22,7 +23,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const tabs = [["general", "Général"], ["integrations", "Intégrations"], ["equipe", "Équipe"], ["offres", "Offres"], ["agents", "Agents & automatisations"]].map(([k, l]) => ({ href: `/reglages?tab=${k}`, label: l }));
   return (
     <>
-      <PageHeader title="Réglages" subtitle={`Connecté en tant que ${me.name}`} />
+      <PageHeader title="Réglages" subtitle={`Connecté en tant que ${me.name}`}>
+        <form action={logout}><Submit className="btn-ghost">Se déconnecter</Submit></form>
+      </PageHeader>
       {sp.welcome && <Notice tone="blue">🎉 Ton espace est créé ! Connecte maintenant tes outils. Chaque intégration est indépendante : tu peux commencer par Claude + Stripe + Calendly.</Notice>}
       {sp.notice && <Notice tone="green">{sp.notice}</Notice>}
       {sp.error && <Notice tone="red">{sp.error}</Notice>}
