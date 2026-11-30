@@ -2,8 +2,9 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import {
-  LayoutDashboard, Megaphone, Target, Handshake, Briefcase, Wallet, BookOpen, Settings, Moon, Sun, LogOut, Search, Bell, Plus,
+  LayoutDashboard, Megaphone, Target, Handshake, Briefcase, Wallet, BookOpen, Settings, Moon, Sun, LogOut, Search, Bell, Plus, Menu, X,
 } from "lucide-react";
 
 export type Counts = { followUps: number; rdvTodo: number; requests: number; uncategorized: number; tasks: number };
@@ -60,6 +61,8 @@ export function Shell({ company, user, counts, logout, children }: {
   };
   const alerts = counts.followUps + counts.rdvTodo + counts.requests;
   const initials = user.name.split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const close = () => setMenuOpen(false);
 
   return (
     <div className="app">
@@ -79,6 +82,9 @@ export function Shell({ company, user, counts, logout, children }: {
           </div>
         </nav>
         <div className="top__tools">
+          <button type="button" className="ibtn ibtn--glass nav-toggle" onClick={() => setMenuOpen(true)} aria-label="Ouvrir le menu complet" aria-expanded={menuOpen}>
+            <Menu size={18} aria-hidden="true" />
+          </button>
           <form action="/prospection/pipeline" className="search hidden h-11 w-64 xl:inline-flex" role="search">
             <Search size={16} aria-hidden="true" />
             <input name="q" placeholder="Rechercher un lead…" aria-label="Rechercher un lead" />
@@ -92,6 +98,39 @@ export function Shell({ company, user, counts, logout, children }: {
           </Link>
         </div>
       </header>
+
+      {/* Menu complet : toutes les pages avec leur libellé (toujours visible sur grand écran) */}
+      {menuOpen && <div className="nav-scrim" onClick={close} aria-hidden="true" />}
+      <aside className="nav" data-open={menuOpen} aria-label="Menu principal">
+        <div className="nav__head">
+          <Link href="/" onClick={close} className="flex min-w-0 items-center gap-2.5">
+            <Image src="/logo.png" alt="" width={34} height={34} className="rounded-[10px]" />
+            <span className="truncate text-[15px] font-bold">{company}</span>
+          </Link>
+          <button type="button" className="nav__close" onClick={close} aria-label="Fermer le menu"><X size={18} aria-hidden="true" /></button>
+        </div>
+        <div className="nav__scroll">
+          {POLES.map((p) => (
+            <div key={p.label} className="nav__group">
+              <div className="nav__label"><p.icon size={14} aria-hidden="true" />{p.label}</div>
+              {p.tabs.map((t) => (
+                <Link key={t.href} href={t.href} onClick={close} className="nav__link" aria-current={t.href === tab.href ? "page" : undefined}>
+                  <span className="truncate">{t.label}</span>
+                  {t.count && counts[t.count] > 0 && <span className="nav__count">{counts[t.count]}</span>}
+                </Link>
+              ))}
+            </div>
+          ))}
+        </div>
+        <div className="nav__foot">
+          <Link href="/reglages" onClick={close} className="nav__link" aria-current={pole === SETTINGS ? "page" : undefined}><Settings size={16} aria-hidden="true" /> Réglages</Link>
+          <button type="button" className="nav__link dock__theme w-full" onClick={toggleTheme}>
+            <Moon size={16} className="ico--moon" aria-hidden="true" /><Sun size={16} className="ico--sun" aria-hidden="true" /> Thème clair / sombre
+          </button>
+          <form action={logout}><button type="submit" className="nav__link w-full"><LogOut size={16} aria-hidden="true" /> Se déconnecter</button></form>
+          <div className="nav__me"><span className="av av--sm av--t3">{initials}</span><span className="min-w-0"><b className="block truncate text-[13px]">{user.name}</b><small className="block truncate text-[11px] opacity-60">{user.role}</small></span></div>
+        </div>
+      </aside>
 
       <nav className="dock" aria-label="Pôles">
         {POLES.map((p) => (
