@@ -6,7 +6,7 @@ import { syncFathom } from "@/lib/integrations/fathom";
 import { db } from "@/lib/db";
 import { getConfig } from "@/lib/config";
 
-export const maxDuration = 800;
+export const maxDuration = 300;
 
 async function authorized(req: Request) {
   const secret = process.env.CRON_SECRET || (await getConfig("CRON_SECRET"));
