@@ -9,7 +9,7 @@ import { syncAllSocial } from "@/lib/integrations/social";
 import { s, n, msg } from "./_h";
 import type { Role } from "@prisma/client";
 
-const GENERAL = ["COMPANY_NAME", "BUSINESS_NICHE", "FOLLOWUP_DAYS", "AUTO_IDEAS", "CRON_SECRET"];
+const GENERAL = ["MONTHLY_GOAL", "COMPANY_NAME", "BUSINESS_NICHE", "FOLLOWUP_DAYS", "AUTO_IDEAS", "CRON_SECRET"];
 
 export async function saveSettings(fd: FormData) {
   await requireUser(["ADMIN"]);

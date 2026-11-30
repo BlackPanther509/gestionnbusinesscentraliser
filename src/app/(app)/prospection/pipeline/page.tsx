@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { PageHeader, Card, Badge } from "@/components/ui";
+import { PageHeader, Card, Badge, Avatar } from "@/components/ui";
 import { Submit, AutoForm } from "@/components/forms";
 import { saveLead, changeLeadStatus } from "@/app/actions/prospection";
 import { LEAD_STATUS_LABEL, PLATFORM_LABEL, dateFr, cn } from "@/lib/utils";
 import type { LeadStatus, Platform, Prisma } from "@prisma/client";
 
 const COLS: LeadStatus[] = ["NEW", "CONTACTED", "FOLLOW_UP", "REPLIED", "CONVERSATION", "BOOKED", "WON", "LOST"];
+const DOT: Record<string, string> = { NEW: "bg-zinc-400", CONTACTED: "bg-sky-500", FOLLOW_UP: "bg-amber-500", REPLIED: "bg-indigo-500", CONVERSATION: "bg-violet-500", BOOKED: "bg-blue", WON: "bg-emerald-500", LOST: "bg-red-400" };
 
 export default async function Pipeline({ searchParams }: { searchParams: Promise<{ q?: string; setter?: string; channel?: string }> }) {
   const sp = await searchParams;
@@ -28,6 +29,7 @@ export default async function Pipeline({ searchParams }: { searchParams: Promise
           <button className="btn-ghost">Filtrer</button>
         </form>
       </PageHeader>
+      <div id="nouveau" className="scroll-mt-4" />
       <Card title="Ajouter un lead" className="mb-4">
         <form action={saveLead} className="grid grid-cols-2 gap-2 md:grid-cols-8">
           <input name="name" placeholder="Nom *" required className="input md:col-span-2" />
@@ -47,13 +49,17 @@ export default async function Pipeline({ searchParams }: { searchParams: Promise
         {COLS.map((c) => {
           const list = leads.filter((l) => l.status === c || (c === "LOST" && l.status === "NO_FIT"));
           return (
-            <div key={c} className="w-64 shrink-0 rounded-xl bg-zinc-100/70 p-2.5">
-              <div className="mb-2 px-1 text-sm font-semibold">{LEAD_STATUS_LABEL[c]} <span className="text-zinc-400">{list.length}</span></div>
+            <div key={c} className="w-72 shrink-0 rounded-2xl border border-zinc-200/80 bg-zinc-100/60 p-2.5">
+              <div className="mb-2.5 flex items-center gap-2 px-1.5 pt-1 text-[13px] font-semibold"><span className={cn("h-2 w-2 rounded-full", DOT[c])} />{LEAD_STATUS_LABEL[c]}<span className="ml-auto rounded-md bg-white px-1.5 text-xs text-zinc-500">{list.length}</span></div>
               <div className="max-h-[70vh] space-y-2 overflow-y-auto">
                 {list.slice(0, 100).map((l) => (
-                  <div key={l.id} className={cn("rounded-lg border bg-white/[0.05] p-2.5 text-sm shadow-sm", l.nextFollowUpAt && l.nextFollowUpAt < new Date() ? "border-amber-300" : "border-zinc-200")}>
-                    <div className="flex items-start justify-between gap-1"><Link href={`/prospection/leads/${l.id}`} className="font-medium hover:underline">{l.name}</Link><Badge>{PLATFORM_LABEL[l.channel]}</Badge></div>
-                    <div className="mt-0.5 text-xs text-zinc-500">{l.setter?.name || "—"} · {l._count.messages} msg · {dateFr(l.lastMessageAt || l.createdAt)}</div>
+                  <div key={l.id} className={cn("rounded-xl border bg-white p-3 text-sm shadow-[0_1px_2px_rgba(15,18,32,0.04)]", l.nextFollowUpAt && l.nextFollowUpAt < new Date() ? "border-amber-300" : "border-zinc-200/80")}>
+                    <div className="flex items-start gap-2.5">
+                      <Avatar name={l.name} size={30} />
+                      <div className="min-w-0 flex-1"><Link href={`/prospection/leads/${l.id}`} className="block truncate font-semibold hover:underline">{l.name}</Link><div className="truncate text-xs text-zinc-500">{l.handle || l.email || PLATFORM_LABEL[l.channel]}</div></div>
+                      <Badge>{PLATFORM_LABEL[l.channel]}</Badge>
+                    </div>
+                    <div className="mt-2 flex items-center justify-between text-xs text-zinc-500"><span>{l.setter?.name || "Non assigné"} · {l._count.messages} msg</span><span>{dateFr(l.lastMessageAt || l.createdAt)}</span></div>
                     {l.followUpCount > 0 && <div className="text-xs text-amber-600">{l.followUpCount} relance(s)</div>}
                     <div className="mt-2 flex items-center gap-1">
                       <AutoForm action={changeLeadStatus} className="flex-1"><input type="hidden" name="id" value={l.id} />

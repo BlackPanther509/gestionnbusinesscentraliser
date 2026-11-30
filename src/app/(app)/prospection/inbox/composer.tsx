@@ -19,7 +19,7 @@ export function Composer({ leadId, connected }: { leadId: string; connected: boo
       {sugg && (
         <div className="mb-2 rounded-lg bg-indigo-50 p-2 text-xs">
           <div className="mb-1 text-indigo-900">🧠 {sugg.analysis}</div>
-          <div className="space-y-1">{sugg.replies.map((r, i) => <button key={i} type="button" onClick={() => { if (ref.current) ref.current.value = r; }} className="block w-full rounded bg-white/[0.05] p-2 text-left text-zinc-700 hover:ring-2 hover:ring-indigo-200">{r}</button>)}</div>
+          <div className="space-y-1">{sugg.replies.map((r, i) => <button key={i} type="button" onClick={() => { if (ref.current) ref.current.value = r; }} className="block w-full rounded bg-white p-2 text-left text-zinc-700 hover:ring-2 hover:ring-indigo-200">{r}</button>)}</div>
         </div>
       )}
       {err && <div className="mb-2 text-xs text-red-600">{err}</div>}

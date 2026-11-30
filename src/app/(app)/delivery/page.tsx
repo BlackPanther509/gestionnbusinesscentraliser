@@ -42,7 +42,7 @@ export default async function DeliveryPage() {
               <div className="mb-2 px-1 text-sm font-semibold">{st} <span className="text-zinc-400">{list.length}</span></div>
               <div className="space-y-2">
                 {list.map(({ c, h }) => (
-                  <div key={c.id} className="rounded-lg border border-zinc-200 bg-white/[0.05] p-3 text-sm shadow-sm">
+                  <div key={c.id} className="rounded-lg border border-zinc-200 bg-white p-3 text-sm shadow-sm">
                     <div className="flex items-start justify-between gap-1"><Link href={`/delivery/${c.id}`} className="font-medium hover:underline">{c.name}</Link><Health score={h.score} /></div>
                     <div className="text-xs text-zinc-500">{c.offer?.name || "—"} · {c.owner?.name || "sans responsable"}</div>
                     <div className="mt-2"><div className="mb-0.5 flex justify-between text-[11px] text-zinc-500"><span>Avancement {Math.round(h.progress * 100)} %</span><span>temps {Math.round(h.timeRatio * 100)} %</span></div><Bar value={h.progress} max={1} tone={h.level === "good" ? "green" : h.level === "warn" ? "amber" : "red"} /></div>

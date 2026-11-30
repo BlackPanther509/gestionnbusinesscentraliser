@@ -16,7 +16,7 @@ export default async function FormPage({ params, searchParams }: { params: Promi
     <div className="flex min-h-screen items-center justify-center p-4">
       <div className="card w-full max-w-lg !p-8">
         {company && <div className="mb-4 text-sm font-semibold text-indigo-600">{company}</div>}
-        <h1 className="mb-2 font-display text-2xl font-medium">{form.title}</h1>
+        <h1 className="mb-2 text-2xl font-semibold tracking-tight">{form.title}</h1>
         {form.description && <p className="mb-6 whitespace-pre-line text-zinc-600">{form.description}</p>}
         <PublicForm slug={slug} fields={form.fields as Field[]} utm={utm} />
       </div>

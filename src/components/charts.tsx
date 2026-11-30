@@ -1,10 +1,10 @@
 "use client";
 import { ResponsiveContainer, LineChart, Line, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Legend, PieChart, Pie, Cell } from "recharts";
 
-const COLORS = ["#9e6aff", "#34d399", "#fbbf24", "#f87171", "#38bdf8", "#e879f9", "#cbb2ff", "#a3e635", "#8f7ebb"];
-const TICK = { fontSize: 11, fill: "#a99bd0" };
-const GRID = "rgba(247,243,254,0.08)";
-const TIP = { contentStyle: { background: "rgba(20,6,64,0.92)", border: "1px solid rgba(247,243,254,0.14)", borderRadius: 10, color: "#f7f3fe" }, itemStyle: { color: "#f7f3fe" }, labelStyle: { color: "#a99bd0" }, cursor: { fill: "rgba(158,106,255,0.08)" } };
+const COLORS = ["#2f54eb", "#f59e0b", "#10b981", "#ef4444", "#a5b4fc", "#06b6d4", "#8b5cf6", "#84cc16", "#94a3b8"];
+const TICK = { fontSize: 11, fill: "#8a8fa3" };
+const GRID = "#eef0f4";
+const TIP = { contentStyle: { background: "#fff", border: "1px solid #e4e6ec", borderRadius: 10, boxShadow: "0 8px 24px rgba(15,18,32,.08)" }, labelStyle: { color: "#6b7085" }, cursor: { fill: "rgba(47,84,235,0.06)" } };
 const fmt = (v: unknown) => (typeof v === "number" ? new Intl.NumberFormat("fr-FR").format(Math.round(v)) : String(v));
 
 type Row = Record<string, string | number>;
@@ -67,7 +67,7 @@ export function Funnel({ steps }: { steps: { label: string; value: number }[] })
               <span className="font-medium text-zinc-800">{s.label}</span>
               <span className="tabular-nums text-zinc-500">{fmt(s.value)}{rate !== null && <span className={rate < 30 ? " text-red-500" : " text-zinc-400"}> · {rate} %</span>}</span>
             </div>
-            <div className="h-6 rounded-sm bg-zinc-100"><div className="chamfer-sm h-6 rounded-sm bg-gradient-to-r from-brand via-indigo-700 to-violet" style={{ width: `${(s.value / max) * 100}%` }} /></div>
+            <div className="h-2.5 rounded-full bg-zinc-100"><div className="h-2.5 rounded-full bg-indigo-600" style={{ width: `${(s.value / max) * 100}%` }} /></div>
           </div>
         );
       })}

@@ -5,7 +5,7 @@ export function PageHeader({ title, subtitle, children }: { title: string; subti
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="font-display text-[1.65rem] font-medium leading-tight tracking-[-0.01em] text-zinc-900">{title}</h1>
+        <h1 className="text-[2rem] font-semibold leading-tight tracking-[-0.025em] text-ink">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-zinc-500">{subtitle}</p>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
@@ -27,13 +27,18 @@ export function Card({ title, action, children, className }: { title?: React.Rea
   );
 }
 
-export function Stat({ label, value, hint, tone }: { label: string; value: React.ReactNode; hint?: React.ReactNode; tone?: "good" | "bad" | "warn" }) {
+export function Stat({ label, value, hint, tone, highlight }: { label: string; value: React.ReactNode; hint?: React.ReactNode; tone?: "good" | "bad" | "warn"; highlight?: boolean }) {
+  if (highlight) return (
+    <div className="rounded-2xl bg-blue p-4 text-white shadow-lg shadow-indigo-600/20">
+      <div className="text-xs font-medium text-white/80">{label}</div>
+      <div className="mt-1.5 text-[1.6rem] font-bold tabular-nums tracking-tight">{value}</div>
+      {hint && <div className="mt-1 text-xs text-white/75">{hint}</div>}
+    </div>
+  );
   return (
-    <div className="card chamfer relative !rounded-none !p-4">
-      <span aria-hidden className="absolute left-0 top-0 h-px w-12 bg-violet" />
-      <span aria-hidden className="absolute -right-[3.75px] top-[8.5px] h-px w-[25.5px] rotate-45 bg-white/[0.14]" />
+    <div className="card !p-4">
       <div className="text-xs font-medium text-zinc-500">{label}</div>
-      <div className={cn("mt-1.5 font-display text-[1.45rem] font-medium tabular-nums tracking-tight text-zinc-900", tone === "good" && "!text-emerald-600", tone === "bad" && "!text-red-600", tone === "warn" && "!text-amber-600")}>{value}</div>
+      <div className={cn("mt-1.5 text-[1.6rem] font-bold tabular-nums tracking-tight text-ink", tone === "good" && "!text-emerald-600", tone === "bad" && "!text-red-600", tone === "warn" && "!text-amber-600")}>{value}</div>
       {hint && <div className="mt-1 text-xs text-zinc-400">{hint}</div>}
     </div>
   );
@@ -58,9 +63,9 @@ export function Empty({ children }: { children: React.ReactNode }) {
 
 export function Tabs({ items, current }: { items: { href: string; label: string }[]; current: string }) {
   return (
-    <div className="mb-5 flex flex-wrap gap-1 rounded-lg bg-zinc-100 p-1 text-sm w-fit">
+    <div className="mb-5 flex w-fit flex-wrap gap-1 rounded-xl border border-zinc-200 bg-white p-1 text-sm">
       {items.map((i) => (
-        <Link key={i.href} href={i.href} className={cn("rounded-md px-3 py-1.5", current === i.href ? "bg-violet/20 font-medium text-zinc-900" : "text-zinc-600 hover:text-zinc-900")}>{i.label}</Link>
+        <Link key={i.href} href={i.href} className={cn("rounded-md px-3 py-1.5", current === i.href ? "bg-ink font-medium text-white" : "text-zinc-600 hover:text-zinc-900")}>{i.label}</Link>
       ))}
     </div>
   );
@@ -69,9 +74,9 @@ export function Tabs({ items, current }: { items: { href: string; label: string 
 export function RangePicker({ base, current, extra = "" }: { base: string; current?: string; extra?: string }) {
   const opts = [["7", "7 j"], ["30", "30 j"], ["90", "90 j"], ["365", "12 mois"], ["all", "Tout"]];
   return (
-    <div className="flex gap-1 rounded-lg bg-zinc-100 p-1 text-xs">
+    <div className="flex gap-1 rounded-xl border border-zinc-200 bg-white p-1 text-xs">
       {opts.map(([v, l]) => (
-        <Link key={v} href={`${base}?range=${v}${extra}`} className={cn("rounded-md px-2.5 py-1", (current || "30") === v ? "bg-violet/20 font-medium text-zinc-900" : "text-zinc-600")}>{l}</Link>
+        <Link key={v} href={`${base}?range=${v}${extra}`} className={cn("rounded-md px-2.5 py-1", (current || "30") === v ? "bg-ink font-medium text-white" : "text-zinc-600")}>{l}</Link>
       ))}
     </div>
   );
@@ -110,4 +115,13 @@ export function Markdown({ text }: { text: string }) {
   }
   if (inList) html.push("</ul>");
   return <div className="prose-sm text-sm leading-relaxed text-zinc-700" dangerouslySetInnerHTML={{ __html: html.join("") }} />;
+}
+
+const AVATAR_TONES = ["bg-amber-100 text-amber-800", "bg-indigo-100 text-indigo-700", "bg-rose-100 text-rose-700", "bg-emerald-100 text-emerald-800", "bg-sky-100 text-sky-800", "bg-violet-100 text-violet-700", "bg-orange-100 text-orange-800", "bg-teal-100 text-teal-800"];
+
+/** Avatar à initiales, couleur stable par nom. */
+export function Avatar({ name, size = 34 }: { name: string; size?: number }) {
+  const initials = name.split(/\s+/).filter(Boolean).map((p) => p[0]).join("").slice(0, 2).toUpperCase() || "?";
+  let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return <span aria-hidden className={cn("inline-flex shrink-0 items-center justify-center rounded-full font-bold", AVATAR_TONES[h % AVATAR_TONES.length])} style={{ width: size, height: size, fontSize: size * 0.32 }}>{initials}</span>;
 }

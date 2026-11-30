@@ -34,6 +34,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <input type="hidden" name="__tab" value="general" />
             <div><label className="label">Nom de l&apos;entreprise</label><input name="COMPANY_NAME" defaultValue={val("COMPANY_NAME")} className="input" /></div>
             <div><label className="label">Ta niche / ton activité (contexte pour l&apos;IA)</label><textarea name="BUSINESS_NICHE" defaultValue={val("BUSINESS_NICHE")} rows={3} className="input" placeholder="Ex : accompagnement de coachs business à structurer leur acquisition LinkedIn, offre 90 jours à 3 000 €" /></div>
+            <div><label className="label">Objectif d&apos;encaissement mensuel (€) — affiché en bas du menu</label><input name="MONTHLY_GOAL" type="number" defaultValue={val("MONTHLY_GOAL")} className="input !w-48" placeholder="ex : 20000" /></div>
             <div><label className="label">Délai avant relance automatique d&apos;un prospect sans réponse (jours)</label><input name="FOLLOWUP_DAYS" type="number" defaultValue={val("FOLLOWUP_DAYS") || "3"} className="input !w-32" /></div>
             <div><label className="label">Génération quotidienne d&apos;idées de contenu par l&apos;IA</label><select name="AUTO_IDEAS" defaultValue={val("AUTO_IDEAS") || "on"} className="input !w-40"><option value="on">Activée</option><option value="off">Désactivée</option></select></div>
             <div><Submit>Enregistrer</Submit></div>

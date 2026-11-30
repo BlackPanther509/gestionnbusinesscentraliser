@@ -18,7 +18,7 @@ export default async function Portal({ params }: { params: Promise<{ token: stri
   const company = (await db.setting.findUnique({ where: { key: "COMPANY_NAME" } }))?.value;
   return (
     <div className="min-h-screen">
-      <header className="border-b border-white/[0.08] bg-[rgb(14_3_48/0.6)] px-4 py-6 text-white backdrop-blur-xl"><div className="mx-auto max-w-4xl"><div className="text-sm text-zinc-400">{company}, ton espace client</div><h1 className="mt-1 font-display text-2xl font-medium">Bonjour {c.name.split(" ")[0]} 👋</h1><p className="text-sm text-zinc-400">{c.offer?.name} · du {dateFr(c.startDate)} au {dateFr(c.endDate)}</p></div></header>
+      <header className="bg-navy px-4 py-6 text-white"><div className="mx-auto max-w-4xl"><div className="text-sm text-zinc-400">{company}, ton espace client</div><h1 className="mt-1 text-2xl font-semibold tracking-tight">Bonjour {c.name.split(" ")[0]} 👋</h1><p className="text-sm text-zinc-400">{c.offer?.name} · du {dateFr(c.startDate)} au {dateFr(c.endDate)}</p></div></header>
       <main className="mx-auto max-w-4xl space-y-4 p-4">
         {!c.contractSignedAt && <Link href={`/contrat/${token}`} className="block rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">✍️ <b>Onboarding :</b> signe ton contrat pour démarrer → cliquer ici</Link>}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">

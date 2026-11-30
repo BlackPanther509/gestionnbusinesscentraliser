@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { PageHeader, Stat, Grid, Card, Badge, Empty, RangePicker, Health } from "@/components/ui";
+import { PageHeader, Stat, Grid, Card, Badge, Empty, RangePicker, Health, Avatar } from "@/components/ui";
 import { BarC, Funnel } from "@/components/charts";
 import { eur, num, fmtPct, rangeFrom, dateTimeFr, LEAD_STATUS_LABEL, startOfDay } from "@/lib/utils";
 import { lastMonths, monthKey, monthLabel, funnelOf } from "@/lib/metrics";
@@ -39,7 +39,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader title="Vue d'ensemble" subtitle={label}>
+      <PageHeader title="Aperçu" subtitle={label}>
         <RangePicker base="/" current={range} />
       </PageHeader>
       {settingsCount <= 1 && (
@@ -48,7 +48,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </div>
       )}
       <Grid cols={4}>
-        <Stat label="Cash encaissé" value={eur(cash)} hint={`${eur(contracted)} contractés`} tone="good" />
+        <Stat highlight label="Cash encaissé" value={eur(cash)} hint={`${eur(contracted)} contractés`} />
         <Stat label="Résultat (encaissé − dépenses)" value={eur(cash - expenses)} hint={`${eur(expenses)} de dépenses`} tone={cash - expenses >= 0 ? "good" : "bad"} />
         <Stat label="Leads" value={num(leads.length)} hint={`${appts.length} RDV planifiés`} />
         <Stat label="Taux de closing" value={fmtPct(won, showed)} hint={`${won} ventes / ${showed} RDV tenus · présence ${fmtPct(appts.filter((a) => a.startAt < new Date() && a.status === "SHOWED").length, appts.filter((a) => a.startAt < new Date() && a.status !== "CANCELED").length)}`} />
@@ -64,17 +64,17 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card title="Prochains rendez-vous" action={<Link href="/sales/rdv" className="text-xs text-indigo-600">Tout voir</Link>}>
           {upcoming.length ? <ul className="space-y-2 text-sm">{upcoming.map((a) => (
-            <li key={a.id} className="flex justify-between gap-2"><Link href={`/prospection/leads/${a.leadId}`} className="font-medium hover:underline">{a.lead.name}</Link><span className="text-zinc-500">{dateTimeFr(a.startAt)}{a.closer ? ` · ${a.closer.name}` : ""}</span></li>
+            <li key={a.id} className="flex items-center justify-between gap-2"><span className="flex items-center gap-2.5"><Avatar name={a.lead.name} size={28} /><Link href={`/prospection/leads/${a.leadId}`} className="font-medium hover:underline">{a.lead.name}</Link></span><span className="text-zinc-500">{dateTimeFr(a.startAt)}{a.closer ? ` · ${a.closer.name}` : ""}</span></li>
           ))}</ul> : <Empty>Aucun RDV à venir</Empty>}
         </Card>
         <Card title="Leads à relancer" action={<Link href="/prospection/pipeline" className="text-xs text-indigo-600">Pipeline</Link>}>
           {followUps.length ? <ul className="space-y-2 text-sm">{followUps.map((l) => (
-            <li key={l.id} className="flex justify-between gap-2"><Link href={`/prospection/inbox?lead=${l.id}`} className="font-medium hover:underline">{l.name}</Link><Badge tone="amber">relance {l.followUpCount + 1}</Badge></li>
+            <li key={l.id} className="flex items-center justify-between gap-2"><span className="flex items-center gap-2.5"><Avatar name={l.name} size={28} /><Link href={`/prospection/inbox?lead=${l.id}`} className="font-medium hover:underline">{l.name}</Link></span><Badge tone="amber">relance {l.followUpCount + 1}</Badge></li>
           ))}</ul> : <Empty>Rien à relancer 🎉</Empty>}
         </Card>
         <Card title="Santé clients" action={<Link href="/delivery" className="text-xs text-indigo-600">Delivery</Link>}>
           {health.length ? <ul className="space-y-2 text-sm">{health.slice(0, 6).map(({ c, h }) => (
-            <li key={c.id} className="flex justify-between gap-2"><Link href={`/delivery/${c.id}`} className="font-medium hover:underline">{c.name}</Link><Health score={h.score} /></li>
+            <li key={c.id} className="flex items-center justify-between gap-2"><span className="flex items-center gap-2.5"><Avatar name={c.name} size={28} /><Link href={`/delivery/${c.id}`} className="font-medium hover:underline">{c.name}</Link></span><Health score={h.score} /></li>
           ))}</ul> : <Empty>Aucun client actif</Empty>}
         </Card>
       </div>

@@ -50,7 +50,7 @@ export default async function ClosingPage({ searchParams }: { searchParams: Prom
       <Grid cols={4}>
         <Stat label="RDV planifiés" value={appts.length} hint={`${appts.filter((a) => a.status === "CANCELED").length} annulés`} />
         <Stat label="Taux de présence" value={fmtPct(showedPast, past.length)} hint={`${showedPast} tenus / ${past.length} passés`} tone={pct(showedPast, past.length) < 60 ? "warn" : "good"} />
-        <Stat label="Taux de closing" value={fmtPct(won.length, showed.length)} hint={`${won.length} ventes · ${fmtPct(qualified.length, showed.length)} qualifiés`} />
+        <Stat highlight label="Taux de closing" value={fmtPct(won.length, showed.length)} hint={`${won.length} ventes · ${fmtPct(qualified.length, showed.length)} qualifiés`} />
         <Stat label="Panier moyen" value={eur(deals.length ? contracted / deals.length : 0)} />
         <Stat label="Cash contracté" value={eur(contracted)} hint={`${deals.length} ventes`} />
         <Stat label="Cash collecté (période)" value={eur(collected)} tone="good" />
