@@ -23,7 +23,6 @@ export default async function WatchPage({ searchParams }: { searchParams: Promis
               <input name="name" placeholder="Nom *" required className="input" />
               <input name="website" placeholder="Site web" className="input" />
               <input name="instagram" placeholder="Instagram (@…)" className="input" />
-              <input name="linkedin" placeholder="LinkedIn (URL)" className="input" />
               <input name="youtube" placeholder="YouTube (URL / @)" className="input" />
               <input name="tiktok" placeholder="TikTok (@…)" className="input" />
               <textarea name="notes" placeholder="Notes (positionnement, offre…)" rows={2} className="input" />

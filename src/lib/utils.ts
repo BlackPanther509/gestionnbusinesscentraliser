@@ -48,3 +48,6 @@ export function groupCount<T>(arr: T[], key: (t: T) => string | null | undefined
   return [...m.entries()].sort((a, b) => b[1] - a[1]);
 }
 export const STAGES = ["Onboarding", "Audit", "Mise en place", "Optimisation", "Renouvellement", "Terminé"];
+
+/** Canaux proposés dans les formulaires (LinkedIn n'est pas utilisé). */
+export const CHANNEL_OPTIONS = Object.keys(PLATFORM_LABEL).filter((k) => k !== "LINKEDIN");

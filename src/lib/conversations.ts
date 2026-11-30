@@ -31,20 +31,16 @@ export async function transferConversation(id: string, opts: { setterId?: string
   const firstOut = conv.messages.find((m) => m.direction === "OUT");
   const firstIn = conv.messages.find((m) => m.direction === "IN");
   const weStarted = !!firstOut && (!firstIn || firstOut.sentAt < firstIn.sentAt);
-  const replyAfterIn = firstIn ? conv.messages.find((m) => m.direction === "OUT" && m.sentAt > firstIn.sentAt) : undefined;
-  const auto = !firstOut ? "NEW" : !firstIn ? "CONTACTED" : conv.messages.filter((m) => m.direction === "IN").length > 1 && firstOut ? "CONVERSATION" : "REPLIED";
   const lead = await db.lead.create({
     data: {
       name: conv.name, channel: conv.platform, externalChatId: conv.externalChatId, profileUrl: conv.profileUrl, handle: conv.handle,
       medium: weStarted ? "SETTING" : "INBOUND",
-      status: (opts.status || auto) as never,
+      // une personne transférée depuis la messagerie arrive toujours dans la première étape
+      status: "NEW",
       setterId: opts.setterId || null,
-      contactedAt: firstOut?.sentAt ?? null, repliedAt: weStarted ? firstIn?.sentAt ?? null : null,
-      respondedAt: weStarted ? (firstIn && replyAfterIn ? replyAfterIn.sentAt : null) : null,
+      contactedAt: null, repliedAt: null, respondedAt: null,
       hook: weStarted ? firstOut?.text.slice(0, 280) : null,
       lastMessageAt: conv.lastMessageAt, notes: conv.context ? `Origine : ${conv.context}` : null,
-      // le prospect est entré en contact au premier message, pas au moment du transfert
-      createdAt: conv.messages[0]?.sentAt ?? conv.createdAt,
     },
   });
   if (conv.messages.length) {
@@ -68,8 +64,11 @@ export async function syncYouTubeComments() {
   const j = (await r.json()) as { items?: YtThread[]; error?: { message?: string } };
   if (!r.ok) throw new Error(`YouTube : ${j.error?.message || r.status}`);
   let n = 0;
+  const { messagesSince } = await import("./integrations/unipile");
+  const since = await messagesSince();
   for (const t of j.items || []) {
     const top = t.snippet.topLevelComment.snippet;
+    if (new Date(top.publishedAt) < since) continue; // seulement les nouveaux commentaires
     const author = top.authorChannelId?.value;
     if (!author || author === channel) continue;
     const base = { chatId: `yt:${author}`, platform: "YOUTUBE" as Platform, name: top.authorDisplayName, profileUrl: top.authorChannelUrl, context: `Commentaire YouTube https://youtu.be/${top.videoId}` };

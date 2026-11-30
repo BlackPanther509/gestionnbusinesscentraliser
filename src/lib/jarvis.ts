@@ -59,7 +59,8 @@ export async function diagnostics(): Promise<Alert[]> {
     db.transaction.count({ where: { category: null } }),
     db.task.count({ where: { status: { not: "DONE" }, dueDate: { lt: startOfDay() } } }),
     acquisition(d30),
-    db.agentRun.findMany({ where: { status: "ERROR", startedAt: { gte: daysAgo(1) } }, distinct: ["job"] }),
+    // dernière exécution de chaque agent : une erreur corrigée depuis (exécution réussie) ne compte plus
+    db.agentRun.findMany({ where: { startedAt: { gte: daysAgo(2) } }, orderBy: { startedAt: "desc" }, distinct: ["job"] }).then((r) => r.filter((x) => x.status === "ERROR")),
     db.deal.findMany({ include: { payments: true } }),
     db.lead.findMany({ where: { createdAt: { gte: d30 } }, select: { contactedAt: true, createdAt: true, appointments: { select: { status: true } } } }),
   ]);
@@ -94,6 +95,10 @@ export async function diagnostics(): Promise<Alert[]> {
   if (overdueTasks) push({ level: "amber", area: "Organisation", title: `${overdueTasks} tâche(s) en retard`, detail: "Replanifie ou délègue.", href: "/perso" });
   for (const f of failed) push({ level: "red", area: "Agents", title: `L'agent « ${AGENTS.find((a) => a.job === f.job)?.label || f.job} » a échoué`, detail: f.message?.slice(0, 160) || "Erreur inconnue", href: "/reglages?tab=agents" });
   if (todayAppts) push({ level: "green", area: "Sales", title: `${todayAppts} RDV aujourd'hui`, detail: "Prépare chaque appel avec la fiche du prospect.", href: "/sales/rdv" });
+
+  const { lastHealth } = await import("./health");
+  const health = await lastHealth();
+  for (const c of (health?.checks || []).filter((x) => !x.ok && x.key !== "UNIPILE_SYNC")) push({ level: "amber", area: "Connexions", title: `${c.label} : connexion en échec`, detail: c.fix || c.detail, href: "/reglages?tab=integrations" });
 
   const order = { red: 0, amber: 1, green: 2 };
   return out.sort((a, b) => order[a.level] - order[b.level]);

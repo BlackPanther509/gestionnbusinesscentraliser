@@ -61,6 +61,8 @@ export async function saveSettings(fd: FormData) {
     if (v !== "" || GENERAL.includes(k)) { await setConfig(k, v); saved++; }
   }
   const tab = s(fd, "__tab") || "general";
+  // les connexions sont re-testées aussitôt : Jarvis et les alertes reflètent la nouvelle clé
+  if (tab === "integrations" && saved) { const { runHealthChecks } = await import("@/lib/health"); await runHealthChecks().catch(() => {}); }
   if (warnings.length) redirect(`/reglages?tab=${tab}&notice=${encodeURIComponent(`${saved} réglage(s) enregistré(s)`)}&error=${encodeURIComponent(`À vérifier : ${warnings.join(" ")} Clique sur « Tester toutes les connexions » pour savoir si la clé fonctionne.`)}`);
   redirect(`/reglages?tab=${tab}&notice=${encodeURIComponent(`${saved} réglage(s) enregistré(s)`)}`);
 }

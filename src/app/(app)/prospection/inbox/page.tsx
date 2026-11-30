@@ -9,8 +9,8 @@ import { LEAD_STATUS_LABEL, PLATFORM_LABEL, dateTimeFr, cn } from "@/lib/utils";
 import { Composer } from "./composer";
 import type { Platform, Prisma } from "@prisma/client";
 
-const NETWORKS: Platform[] = ["INSTAGRAM", "LINKEDIN", "FACEBOOK", "YOUTUBE", "TIKTOK"];
-const SHORT: Record<string, string> = { INSTAGRAM: "Insta", LINKEDIN: "LinkedIn", FACEBOOK: "Facebook", YOUTUBE: "YouTube", TIKTOK: "TikTok" };
+const NETWORKS: Platform[] = ["INSTAGRAM", "FACEBOOK", "YOUTUBE", "TIKTOK"];
+const SHORT: Record<string, string> = { INSTAGRAM: "Insta", FACEBOOK: "Facebook", YOUTUBE: "YouTube", TIKTOK: "TikTok" };
 
 export default async function Inbox({ searchParams }: { searchParams: Promise<{ lead?: string; conv?: string; q?: string; channel?: string; filter?: string; vue?: string; error?: string; notice?: string }> }) {
   const sp = await searchParams;
@@ -44,8 +44,8 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <>
-      <PageHeader title="Messagerie unifiée" subtitle="Tous tes messages Instagram, LinkedIn, Facebook et commentaires YouTube arrivent dans « À trier ». Rien n'entre dans le pipeline sans ton accord.">
-        {unipile && <form action={syncInboxAction}><Submit className="btn" pendingText="Import en cours…">Importer mes messages</Submit></form>}
+      <PageHeader title="Messagerie unifiée" subtitle="Tous tes messages Instagram, Facebook et commentaires YouTube arrivent dans « À trier ». Rien n'entre dans le pipeline sans ton accord.">
+        {unipile && <form action={syncInboxAction}><Submit className="btn" pendingText="Activation…">Activer la réception des messages</Submit></form>}
       </PageHeader>
       {sp.error && <Notice tone="red">{sp.error}</Notice>}
       {sp.notice && <Notice tone="green">{sp.notice}</Notice>}
@@ -87,7 +87,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
                   <div className="mt-1 flex gap-1"><Badge>{PLATFORM_LABEL[c.platform]}</Badge>{c.unread > 0 && <Badge tone="green">{c.unread} nouveau{c.unread > 1 ? "x" : ""}</Badge>}</div>
                 </div></div>
               </Link>
-            )) : <div className="p-4"><Empty>{vue === "ignorees" ? "Aucune conversation ignorée." : unipile ? "Rien à trier. Clique sur « Importer mes messages » pour récupérer tes conversations." : "Connecte Unipile dans Réglages → Intégrations pour recevoir tes DM Instagram, LinkedIn et Facebook."}</Empty></div>)}
+            )) : <div className="p-4"><Empty>{vue === "ignorees" ? "Aucune conversation ignorée." : unipile ? "Rien à trier pour l'instant. Les nouveaux messages Instagram et Facebook arriveront ici automatiquement." : "Connecte Unipile dans Réglages → Intégrations pour recevoir tes DM Instagram et Facebook."}</Empty></div>)}
           </div>
         </div>
 
@@ -119,9 +119,8 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
               {conv.status === "PENDING" ? (
                 <form action={transferConversationAction} className="mt-3 flex flex-wrap items-end gap-2 rounded-[16px] border border-zinc-200 p-2.5">
                   <input type="hidden" name="id" value={conv.id} />
-                  <div className="text-[13px] font-semibold">Envoyer cette personne dans le pipeline ?</div>
+                  <div className="text-[13px] font-semibold">Envoyer cette personne dans le pipeline (étape « {LEAD_STATUS_LABEL.NEW} ») ?</div>
                   <select name="setterId" defaultValue={me.role === "SETTER" ? me.id : ""} className="input !w-auto !py-1.5 !text-xs" aria-label="Setter"><option value="">Setter : personne</option>{users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>
-                  <select name="status" defaultValue="" className="input !w-auto !py-1.5 !text-xs" aria-label="Étape"><option value="">Étape : automatique</option>{["NEW", "CONTACTED", "REPLIED", "CONVERSATION", "BOOKED"].map((k) => <option key={k} value={k}>{LEAD_STATUS_LABEL[k]}</option>)}</select>
                   <Submit className="btn btn--primary btn-sm" pendingText="Ajout…">Oui, l&apos;ajouter au pipeline</Submit>
                   <Submit formAction={ignoreConversation.bind(null, conv.id)} className="btn-ghost btn-sm">Non, ignorer</Submit>
                 </form>

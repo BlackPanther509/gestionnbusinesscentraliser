@@ -171,7 +171,7 @@ export async function publishIdea(id: string) {
   const errors: string[] = [];
   for (const p of idea.platforms) {
     try {
-      if (p === "LINKEDIN") urls.LINKEDIN = await publishLinkedIn(text);
+      if (p === "LINKEDIN") continue; // LinkedIn n'est plus utilisé
       else if (p === "INSTAGRAM") {
         if (!idea.mediaUrl) throw new Error("un média (URL publique image/vidéo) est requis");
         urls.INSTAGRAM = await publishInstagram(text, idea.mediaUrl);

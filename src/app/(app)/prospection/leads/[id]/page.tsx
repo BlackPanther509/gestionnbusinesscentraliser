@@ -6,7 +6,7 @@ import { Since } from "@/components/since";
 import { fmtDuration } from "@/lib/duration";
 import { Submit } from "@/components/forms";
 import { saveLead, deleteLead, bookAppointment } from "@/app/actions/prospection";
-import { LEAD_STATUS_LABEL, PLATFORM_LABEL, dateTimeFr, dateFr, eur } from "@/lib/utils";
+import { LEAD_STATUS_LABEL, PLATFORM_LABEL, dateTimeFr, dateFr, eur, CHANNEL_OPTIONS } from "@/lib/utils";
 
 export default async function LeadPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -44,7 +44,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
             <div><label className="label">Téléphone</label><input name="phone" defaultValue={lead.phone || ""} className="input" /></div>
             <div><label className="label">Pseudo</label><input name="handle" defaultValue={lead.handle || ""} className="input" /></div>
             <div className="md:col-span-2"><label className="label">URL profil</label><input name="profileUrl" defaultValue={lead.profileUrl || ""} className="input" /></div>
-            <div><label className="label">Canal</label><select name="channel" defaultValue={lead.channel} className="input">{Object.keys(PLATFORM_LABEL).map((p) => <option key={p} value={p}>{PLATFORM_LABEL[p]}</option>)}</select></div>
+            <div><label className="label">Canal</label><select name="channel" defaultValue={lead.channel} className="input">{[...CHANNEL_OPTIONS, ...(lead.channel === "LINKEDIN" ? ["LINKEDIN"] : [])].map((p) => <option key={p} value={p}>{PLATFORM_LABEL[p]}</option>)}</select></div>
             <div><label className="label">Emplacement</label><input name="medium" defaultValue={lead.medium} className="input" /></div>
             <div><label className="label">Statut</label><select name="status" defaultValue={lead.status} className="input">{Object.entries(LEAD_STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
             <div><label className="label">Setter</label><select name="setterId" defaultValue={lead.setterId || ""} className="input"><option value="">—</option>{users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></div>

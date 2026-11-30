@@ -58,7 +58,7 @@ export default async function ProspectionPage({ searchParams }: { searchParams: 
       </PageHeader>
       <div className="mb-4 flex flex-wrap gap-1 text-xs">
         <Link href={q({ channel: undefined })} className={cn("btn-ghost btn-sm", !sp.channel && "is-on")}>Tous canaux</Link>
-        {["INSTAGRAM", "LINKEDIN", "TIKTOK", "YOUTUBE", "EMAIL", "WEBSITE"].map((c) => <Link key={c} href={q({ channel: c })} className={cn("btn-ghost btn-sm", sp.channel === c && "is-on")}>{PLATFORM_LABEL[c]}</Link>)}
+        {["INSTAGRAM", "FACEBOOK", "TIKTOK", "YOUTUBE", "EMAIL", "WEBSITE"].map((c) => <Link key={c} href={q({ channel: c })} className={cn("btn-ghost btn-sm", sp.channel === c && "is-on")}>{PLATFORM_LABEL[c]}</Link>)}
         <span className="mx-2 text-zinc-300">|</span>
         <Link href={q({ setter: undefined })} className={cn("btn-ghost btn-sm", !sp.setter && "is-on")}>Toute l&apos;équipe</Link>
         {users.filter((u) => u.role !== "DELIVERY").map((u) => <Link key={u.id} href={q({ setter: u.id })} className={cn("btn-ghost btn-sm", sp.setter === u.id && "is-on")}>{u.name}</Link>)}

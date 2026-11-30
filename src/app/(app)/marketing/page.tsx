@@ -8,7 +8,7 @@ import { num, dateFr, rangeFrom, PLATFORM_LABEL, cn } from "@/lib/utils";
 import { dayKeys } from "@/lib/metrics";
 import type { Platform } from "@prisma/client";
 
-const PLATFORMS: Platform[] = ["INSTAGRAM", "LINKEDIN", "YOUTUBE", "TIKTOK"];
+const PLATFORMS: Platform[] = ["INSTAGRAM", "YOUTUBE", "TIKTOK", "FACEBOOK"];
 
 export default async function MarketingPage({ searchParams }: { searchParams: Promise<{ range?: string; platform?: string; sort?: string }> }) {
   const sp = await searchParams;
@@ -87,7 +87,7 @@ export default async function MarketingPage({ searchParams }: { searchParams: Pr
         ) : <Empty>Aucun contenu sur la période.</Empty>}
       </Card>
 
-      <Card title="Ajouter un contenu manuellement (ex. post LinkedIn)" className="mt-4">
+      <Card title="Ajouter un contenu manuellement (ex. post Facebook)" className="mt-4">
         <form action={addManualPost} className="grid grid-cols-2 gap-3 md:grid-cols-6">
           <div><label className="label">Plateforme</label><select name="platform" className="input">{PLATFORMS.map((p) => <option key={p} value={p}>{PLATFORM_LABEL[p]}</option>)}</select></div>
           <div><label className="label">Compte</label><input name="handle" className="input" placeholder="ton-profil" required /></div>

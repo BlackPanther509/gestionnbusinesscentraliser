@@ -61,4 +61,7 @@ export async function maybeCheckAlerts() {
   // clés encore stockées en clair (anciennes saisies) : chiffrées automatiquement
   const { encryptStoredSecrets } = await import("./config");
   await encryptStoredSecrets().catch(() => {});
+  const { lastHealth, runHealthChecks } = await import("./health");
+  const h = await lastHealth();
+  if (!h || Date.now() - new Date(h.at).getTime() > 30 * 60e3) await runHealthChecks().catch(() => {});
 }

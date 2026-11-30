@@ -35,14 +35,10 @@ export const INTEGRATIONS = [
     { key: "YOUTUBE_API_KEY", label: "Clé API YouTube Data v3", secret: true, help: "console.cloud.google.com → API YouTube Data v3 → Identifiants" },
     { key: "YOUTUBE_CHANNEL_ID", label: "ID de la chaîne (UC…)", secret: false, help: "youtube.com/account_advanced" },
   ]},
-  { group: "LinkedIn", keys: [
-    { key: "LINKEDIN_ACCESS_TOKEN", label: "Token OAuth LinkedIn (w_member_social)", secret: true, help: "App LinkedIn avec 'Share on LinkedIn' — sert à la publication auto" },
-    { key: "LINKEDIN_AUTHOR_URN", label: "URN auteur (urn:li:person:xxx)", secret: false, help: "GET https://api.linkedin.com/v2/userinfo → sub" },
-  ]},
   { group: "TikTok", keys: [
     { key: "TIKTOK_ACCESS_TOKEN", label: "Token TikTok (Display API)", secret: true, help: "developers.tiktok.com → scopes user.info.stats, video.list" },
   ]},
-  { group: "Messagerie unifiée (Unipile — LinkedIn + Instagram DM)", keys: [
+  { group: "Messagerie unifiée (Unipile — Instagram & Facebook)", keys: [
     { key: "UNIPILE_DSN", label: "DSN Unipile (ex : api8.unipile.com:13851)", secret: false, help: "dashboard.unipile.com" },
     { key: "UNIPILE_API_KEY", label: "Clé API Unipile", secret: true, help: "Webhook messages : {APP_URL}/api/webhooks/unipile?token={WEBHOOK_TOKEN}" },
   ]},

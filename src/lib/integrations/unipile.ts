@@ -72,8 +72,17 @@ type UnipileWebhook = {
   is_sender?: boolean;
 };
 
+/** Date à partir de laquelle les messages sont pris en compte (aucun historique importé). */
+export async function messagesSince() {
+  let v = await getConfig("MESSAGES_SINCE");
+  if (!v) { v = new Date().toISOString(); await setConfig("MESSAGES_SINCE", v); }
+  return new Date(v);
+}
+
 export async function handleUnipileWebhook(p: UnipileWebhook) {
   if (!p.chat_id || !p.message) return;
+  if (p.timestamp && new Date(p.timestamp) < (await messagesSince())) return; // ancien message : ignoré
+  if (/LINKEDIN/i.test(p.account_type || "")) return; // LinkedIn n'est pas utilisé
   const outgoing = Boolean(p.is_sender) || (p.account_info?.user_id && p.sender?.attendee_provider_id === p.account_info.user_id) || false;
   const other = outgoing ? p.attendees?.[0] : p.sender;
   await recordMessage({
@@ -102,7 +111,7 @@ export async function ensureUnipileWebhook() {
   return exists ? "déjà actif" : "créé";
 }
 
-/** Comptes connectés dans Unipile (Instagram, LinkedIn, WhatsApp…). */
+/** Comptes connectés dans Unipile (Instagram, Messenger, WhatsApp…). */
 export async function unipileAccounts() {
   const r = await uni("/accounts");
   return (r.items || []) as { id: string; type?: string; name?: string }[];
@@ -111,14 +120,16 @@ export async function unipileAccounts() {
 /** Rattrapage : importe les dernières conversations de chaque compte et leurs messages. */
 export async function syncUnipile() {
   await ensureUnipileWebhook().catch(() => {});
-  const chats = await uni("/chats?limit=100");
+  const since = await messagesSince();
+  const chats = await uni(`/chats?limit=100&after=${encodeURIComponent(since.toISOString())}`);
   let n = 0;
   for (const c of chats.items || []) {
+    if (/LINKEDIN/i.test(c.account_type || "")) continue; // LinkedIn n'est pas utilisé
     const atts = await uni(`/chats/${c.id}/attendees`).catch(() => ({ items: [] }));
     const other = (atts.items || []).find((a: { is_self?: number | boolean }) => !a.is_self) || {};
     const msgs = await uni(`/chats/${c.id}/messages?limit=30`);
     for (const m of [...(msgs.items || [])].reverse()) {
-      if (!m.text) continue;
+      if (!m.text || new Date(m.timestamp) < since) continue; // seulement les messages reçus depuis l'activation
       await recordMessage({
         chatId: c.id, platform: toPlatform(c.account_type), name: other.name || c.name || "Inconnu", profileUrl: other.profile_url,
         text: m.text, outgoing: Boolean(m.is_sender), externalId: m.id, at: new Date(m.timestamp),

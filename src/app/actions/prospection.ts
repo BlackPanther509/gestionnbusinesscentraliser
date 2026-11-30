@@ -84,19 +84,21 @@ export async function syncInboxAction() {
   let n = 0;
   try {
     const { unipileAccounts } = await import("@/lib/integrations/unipile");
-    const accs = await unipileAccounts();
-    if (!accs.length) throw new Error("Aucun compte Instagram/LinkedIn n'est connecté dans Unipile : dashboard.unipile.com → Accounts → Connect account.");
+    const accs = (await unipileAccounts()).filter((a) => !/LINKEDIN/i.test(a.type || ""));
+    if (!accs.length) throw new Error("Aucun compte Instagram ou Facebook n'est connecté dans Unipile : dashboard.unipile.com → Accounts → Connect account.");
     const { syncYouTubeComments } = await import("@/lib/conversations");
+    const { ensureUnipileWebhook, messagesSince } = await import("@/lib/integrations/unipile");
     await runAgent("synchro-messagerie", async () => {
+      await ensureUnipileWebhook();
+      await messagesSince();
       n = await syncUnipile();
-      const yt = await syncYouTubeComments().catch(() => 0);
-      n += yt;
-      return `${n} messages · comptes : ${accs.map((a) => a.type).join(", ")}${yt ? ` + ${yt} commentaires YouTube` : ""}`;
+      n += await syncYouTubeComments().catch(() => 0);
+      return `réception active · ${n} nouveau(x) message(s) · comptes : ${accs.map((a) => a.type).join(", ")}`;
     });
   }
   catch (e) { redirect(`/prospection/inbox?error=${encodeURIComponent(msg(e))}`); }
   revalidatePath("/prospection/inbox");
-  redirect(`/prospection/inbox?vue=trier&notice=${encodeURIComponent(`${n} messages importés dans « À trier ». Choisis qui envoyer dans le pipeline ; les nouveaux messages arrivent en temps réel.`)}`);
+  redirect(`/prospection/inbox?vue=trier&notice=${encodeURIComponent(`Réception active : chaque nouveau message Instagram ou Facebook arrive dans « À trier » en temps réel (l'historique n'est pas importé).${n ? ` ${n} nouveau(x) message(s) récupéré(s).` : ""}`)}`);
 }
 
 /** Envoie une conversation « à trier » dans le pipeline. */

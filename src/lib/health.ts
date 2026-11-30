@@ -102,12 +102,6 @@ export async function runHealthChecks(): Promise<Check[]> {
     return r.ok && item ? { ok: true, detail: `Chaîne : ${item.snippet?.title}` } : { ok: false, detail: r.ok ? "ID de chaîne introuvable (doit commencer par UC…)." : `Refusé : ${errOf(r.body)}` };
   });
 
-  const li = await c("LINKEDIN_ACCESS_TOKEN");
-  if (li) await safe("LINKEDIN_ACCESS_TOKEN", "LinkedIn (publication)", async () => {
-    const r = await get("https://api.linkedin.com/v2/userinfo", { Authorization: `Bearer ${li}` });
-    return r.ok ? { ok: true, detail: `Connecté : ${r.body?.name || "profil"}${(await c("LINKEDIN_AUTHOR_URN")) ? "" : " — URN auteur manquant pour publier"}` } : { ok: false, detail: `Refusé (${r.status}) : ${errOf(r.body)}`, fix: "Les tokens LinkedIn expirent après 60 jours : régénère-le." };
-  });
-
   const tt = await c("TIKTOK_ACCESS_TOKEN");
   if (tt) await safe("TIKTOK_ACCESS_TOKEN", "TikTok", async () => {
     const r = await get("https://open.tiktokapis.com/v2/user/info/?fields=display_name", { Authorization: `Bearer ${tt}` });
@@ -116,13 +110,15 @@ export async function runHealthChecks(): Promise<Check[]> {
   });
 
   const uniKey = await c("UNIPILE_API_KEY"), dsn = (await c("UNIPILE_DSN")).replace(/^https?:\/\//, "").replace(/\/$/, "");
-  if (uniKey) await safe("UNIPILE_API_KEY", "Messagerie (Instagram, LinkedIn, WhatsApp)", async () => {
+  if (uniKey) await safe("UNIPILE_API_KEY", "Messagerie (Instagram, Facebook)", async () => {
     if (!dsn) return { ok: false, detail: "DSN Unipile manquant." };
     const r = await get(`https://${dsn}/api/v1/accounts`, { "X-API-KEY": uniKey });
     if (!r.ok) return { ok: false, detail: `Refusé par Unipile (${r.status}) : ${errOf(r.body)}` };
     const accs = ((r.body?.items as { type?: string; name?: string; sources?: { status?: string }[] }[]) || []);
-    if (!accs.length) return { ok: false, detail: "Clé valide mais aucun compte (Instagram, LinkedIn…) n'est connecté dans Unipile.", fix: "dashboard.unipile.com → Accounts → Connect account → Instagram / LinkedIn." };
-    return { ok: true, detail: `Comptes : ${accs.map((a) => `${a.type}${a.name ? ` (${a.name})` : ""}${a.sources?.some((s) => s.status && s.status !== "OK") ? " ⚠ à reconnecter" : ""}`).join(", ")}` };
+    if (!accs.length) return { ok: false, detail: "Clé valide mais aucun compte (Instagram, Facebook…) n'est connecté dans Unipile.", fix: "dashboard.unipile.com → Accounts → Connect account → Instagram / Messenger." };
+    const used = accs.filter((a) => !/LINKEDIN/i.test(a.type || ""));
+    if (!used.length) return { ok: false, detail: "Aucun compte Instagram ou Facebook n'est connecté dans Unipile.", fix: "dashboard.unipile.com → Accounts → Connect account → Instagram / Messenger." };
+    return { ok: true, detail: `Comptes : ${used.map((a) => `${a.type}${a.name ? ` (${a.name})` : ""}${a.sources?.some((s) => s.status && s.status !== "OK") ? " ⚠ à reconnecter" : ""}`).join(", ")}` };
   });
 
   const msgs = await db.message.count().catch(() => 0);

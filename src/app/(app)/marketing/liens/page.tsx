@@ -3,7 +3,7 @@ import { PageHeader, Card, Badge, Empty } from "@/components/ui";
 import { Submit, CopyField } from "@/components/forms";
 import { saveLink, deleteLink } from "@/app/actions/marketing";
 import { appUrl } from "@/lib/config";
-import { eur, fmtPct, PLATFORM_LABEL } from "@/lib/utils";
+import { eur, fmtPct, PLATFORM_LABEL, CHANNEL_OPTIONS } from "@/lib/utils";
 
 const MEDIUMS = ["BIO", "SETTING", "POST", "STORY", "ADS", "EMAIL", "PARTENAIRE", "OTHER"];
 
@@ -20,7 +20,7 @@ export default async function LinksPage() {
         <form action={saveLink} className="grid grid-cols-2 gap-3 md:grid-cols-6">
           <div className="col-span-2"><label className="label">Nom</label><input name="name" required placeholder="Lien bio Instagram" className="input" /></div>
           <div className="col-span-2"><label className="label">Destination (ton Calendly, formulaire, page de vente…)</label><input name="destination" required placeholder="https://calendly.com/toi/appel" className="input" /></div>
-          <div><label className="label">Source</label><select name="source" className="input">{Object.keys(PLATFORM_LABEL).map((p) => <option key={p} value={p}>{PLATFORM_LABEL[p]}</option>)}</select></div>
+          <div><label className="label">Source</label><select name="source" className="input">{CHANNEL_OPTIONS.map((p) => <option key={p} value={p}>{PLATFORM_LABEL[p]}</option>)}</select></div>
           <div><label className="label">Emplacement</label><select name="medium" className="input">{MEDIUMS.map((m) => <option key={m}>{m}</option>)}</select></div>
           <div><label className="label">Slug (optionnel)</label><input name="slug" className="input" placeholder="ig-bio" /></div>
           <div><label className="label">Setter / propriétaire</label><select name="ownerId" className="input"><option value="">—</option>{users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></div>

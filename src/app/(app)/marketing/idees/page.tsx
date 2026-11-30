@@ -10,7 +10,7 @@ import type { ContentIdea } from "@prisma/client";
 const COLS = [
   { s: "IDEA", l: "💡 Idées" }, { s: "DRAFT", l: "✍️ Brouillons" }, { s: "SCHEDULED", l: "🗓 Programmé" }, { s: "PUBLISHED", l: "✅ Publié" }, { s: "FAILED", l: "⚠️ Échec" },
 ] as const;
-const PL = ["LINKEDIN", "INSTAGRAM", "YOUTUBE", "TIKTOK"];
+const PL = ["INSTAGRAM", "YOUTUBE", "TIKTOK"];
 
 function IdeaForm({ idea }: { idea?: ContentIdea }) {
   const local = (d?: Date | null) => (d ? new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : "");
@@ -36,7 +36,7 @@ export default async function IdeasPage({ searchParams }: { searchParams: Promis
   const editing = sp.edit ? ideas.find((i) => i.id === sp.edit) : undefined;
   return (
     <>
-      <PageHeader title="Idées & publication" subtitle="Ajoute tes idées, programme-les : elles sont publiées automatiquement (LinkedIn, Instagram) à l'heure prévue.">
+      <PageHeader title="Idées & publication" subtitle="Ajoute tes idées, programme-les : elles sont publiées automatiquement sur Instagram à l'heure prévue.">
         <form action={generateIdeasAction}><Submit pendingText="Claude réfléchit…">✨ Générer 5 idées avec l&apos;IA</Submit></form>
       </PageHeader>
       {sp.error && <Notice tone="red">{sp.error}</Notice>}

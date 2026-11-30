@@ -73,7 +73,7 @@ export async function runCompetitorWatch() {
     const txt = await ask(
       `Tu es un analyste de veille concurrentielle${niche ? ` dans la niche : ${niche}` : ""}. Nous sommes le ${dateFr(new Date())}.
 Concurrent : ${c.name} (${handles}). ${c.notes ? `Notes : ${c.notes}` : ""}
-Utilise la recherche web pour trouver ce que ce concurrent a publié ou lancé ces 7 à 14 derniers jours : contenus qui performent (posts LinkedIn, vidéos YouTube, reels), nouvelles offres, prix, lancements, partenariats, actualités.
+Utilise la recherche web pour trouver ce que ce concurrent a publié ou lancé ces 7 à 14 derniers jours : contenus qui performent (vidéos YouTube, reels, posts Instagram), nouvelles offres, prix, lancements, partenariats, actualités.
 Pour chaque élément, propose un angle de contenu réplicable pour nous.
 Réponds UNIQUEMENT en JSON :
 {"report":"synthèse en 5 lignes max","items":[{"kind":"POST|NEWS|OFFER|TREND","platform":"…","title":"…","summary":"…","url":"…","angle":"…","score":1-10}]}`,
@@ -108,12 +108,12 @@ VEILLE CONCURRENTS :
 ${insights.map((i) => `- ${i.competitor?.name || ""} : ${i.title} — angle : ${i.angle || ""}`).join("\n") || "(aucune)"}
 CONTEXTE ENTREPRISE :
 ${kb}
-Pour chaque idée : un titre (hook), le post rédigé complet prêt à publier, et les plateformes adaptées (LINKEDIN, INSTAGRAM, YOUTUBE, TIKTOK).
-Réponds UNIQUEMENT en JSON : {"ideas":[{"title":"…","body":"…","platforms":["LINKEDIN"]}]}`,
+Pour chaque idée : un titre (hook), le post rédigé complet prêt à publier, et les plateformes adaptées (INSTAGRAM, YOUTUBE, TIKTOK).
+Réponds UNIQUEMENT en JSON : {"ideas":[{"title":"…","body":"…","platforms":["INSTAGRAM"]}]}`,
     { effort: "medium" },
   );
   const { ideas } = parseJson<{ ideas: { title: string; body: string; platforms: string[] }[] }>(txt);
-  const valid = ["LINKEDIN", "INSTAGRAM", "YOUTUBE", "TIKTOK"];
+  const valid = ["INSTAGRAM", "YOUTUBE", "TIKTOK"];
   for (const i of ideas) {
     await db.contentIdea.create({ data: { title: i.title, body: i.body, platforms: i.platforms.filter((p) => valid.includes(p)) as never, status: "DRAFT", source: "ia" } });
   }

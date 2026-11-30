@@ -163,9 +163,9 @@ export default async function AdsPage({ searchParams }: { searchParams: Promise<
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <Card title="Ajouter une dépense">
-          <p className="mb-3 text-[12.5px] text-muted">Pour Google, TikTok, LinkedIn Ads ou un partenariat : la dépense entre dans le coût par lead, le CAC et le ROAS.</p>
+          <p className="mb-3 text-[12.5px] text-muted">Pour Google, TikTok Ads ou un partenariat : la dépense entre dans le coût par lead, le CAC et le ROAS.</p>
           <form action={addManualSpendAction} className="grid grid-cols-2 gap-3">
-            <div><label className="label">Régie</label><select name="platform" className="input">{["GOOGLE", "TIKTOK", "LINKEDIN", "META", "OTHER"].map((p) => <option key={p} value={p}>{p === "OTHER" ? "Autre" : p.charAt(0) + p.slice(1).toLowerCase()}</option>)}</select></div>
+            <div><label className="label">Régie</label><select name="platform" className="input">{["GOOGLE", "TIKTOK", "META", "OTHER"].map((p) => <option key={p} value={p}>{p === "OTHER" ? "Autre" : p.charAt(0) + p.slice(1).toLowerCase()}</option>)}</select></div>
             <div><label className="label">Date</label><input type="date" name="date" className="input" defaultValue={new Date().toISOString().slice(0, 10)} /></div>
             <div className="col-span-2"><label className="label">Campagne</label><input name="campaign" required className="input" placeholder="Google · Recherche marque" /></div>
             <div><label className="label">Montant (€)</label><input name="spend" required inputMode="decimal" className="input" placeholder="250" /></div>

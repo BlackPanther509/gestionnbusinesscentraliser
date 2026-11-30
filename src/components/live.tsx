@@ -4,7 +4,7 @@ import { useEffect } from "react";
 
 /** Temps réel : les données de la page se rechargent toutes les 30 s quand l'onglet est visible
  *  (pas pendant une saisie, pour ne jamais gêner l'utilisateur). */
-export function LiveRefresh({ every = 30000 }: { every?: number }) {
+export function LiveRefresh({ every = 15000 }: { every?: number }) {
   const router = useRouter();
   useEffect(() => {
     const tick = () => {

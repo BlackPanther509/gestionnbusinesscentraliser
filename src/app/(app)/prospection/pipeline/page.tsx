@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { PageHeader, Card, Avatar } from "@/components/ui";
 import { Submit, AutoForm } from "@/components/forms";
 import { saveLead, changeLeadStatus, setLeadStatus } from "@/app/actions/prospection";
-import { LEAD_STATUS_LABEL, PLATFORM_LABEL, dateFr, cn, eur } from "@/lib/utils";
+import { LEAD_STATUS_LABEL, PLATFORM_LABEL, dateFr, cn, eur, CHANNEL_OPTIONS } from "@/lib/utils";
 import type { LeadStatus, Platform, Prisma } from "@prisma/client";
 
 const COLS: LeadStatus[] = ["NEW", "CONTACTED", "FOLLOW_UP", "REPLIED", "CONVERSATION", "BOOKED", "WON", "LOST"];
@@ -29,7 +29,7 @@ export default async function Pipeline({ searchParams }: { searchParams: Promise
       <PageHeader title="Pipeline de prospection" subtitle={`${leads.length} leads`}>
         <form className="flex gap-2">
           <input name="q" defaultValue={sp.q} placeholder="Rechercher…" className="input !w-44" />
-          <select name="channel" defaultValue={sp.channel} className="input !w-36"><option value="">Canal</option>{Object.keys(PLATFORM_LABEL).map((p) => <option key={p} value={p}>{PLATFORM_LABEL[p]}</option>)}</select>
+          <select name="channel" defaultValue={sp.channel} className="input !w-36"><option value="">Canal</option>{CHANNEL_OPTIONS.map((p) => <option key={p} value={p}>{PLATFORM_LABEL[p]}</option>)}</select>
           <select name="setter" defaultValue={sp.setter} className="input !w-36"><option value="">Setter</option>{users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>
           <button className="btn-ghost">Filtrer</button>
         </form>
@@ -40,7 +40,7 @@ export default async function Pipeline({ searchParams }: { searchParams: Promise
           <input name="name" placeholder="Nom *" required className="input md:col-span-2" />
           <input name="handle" placeholder="@pseudo" className="input" />
           <input name="email" placeholder="Email" className="input" />
-          <select name="channel" className="input">{Object.keys(PLATFORM_LABEL).map((p) => <option key={p} value={p}>{PLATFORM_LABEL[p]}</option>)}</select>
+          <select name="channel" className="input">{CHANNEL_OPTIONS.map((p) => <option key={p} value={p}>{PLATFORM_LABEL[p]}</option>)}</select>
           <select name="medium" className="input"><option value="SETTING">Prospection</option><option value="INBOUND">Inbound</option><option value="BIO">Lien bio</option><option value="REFERRAL">Recommandation</option><option value="ADS">Pub</option></select>
           <select name="setterId" className="input"><option value="">Setter</option>{users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>
           <select name="trackingLinkId" className="input"><option value="">Lien</option>{links.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select>
