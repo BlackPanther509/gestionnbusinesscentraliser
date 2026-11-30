@@ -1,0 +1,158 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { db } from "@/lib/db";
+import { requireUser } from "@/lib/auth";
+import { syncAllSocial, publishIdea } from "@/lib/integrations/social";
+import { runAgent, runCompetitorWatch, generateContentIdeas } from "@/lib/agents";
+import { slugify } from "@/lib/utils";
+import { s, so, n, d, msg } from "./_h";
+import type { Platform, IdeaStatus } from "@prisma/client";
+
+export async function syncSocialAction() {
+  await requireUser();
+  const r = await runAgent("synchro-reseaux", syncAllSocial);
+  revalidatePath("/marketing");
+  return r;
+}
+
+export async function addManualPost(fd: FormData) {
+  await requireUser();
+  const platform = s(fd, "platform") as Platform;
+  const handle = s(fd, "handle") || "moi";
+  const acc = await db.socialAccount.upsert({ where: { platform_handle: { platform, handle } }, create: { platform, handle }, update: {} });
+  await db.post.create({
+    data: {
+      accountId: acc.id, url: so(fd, "url"), caption: s(fd, "caption"), format: so(fd, "format"), publishedAt: d(fd, "publishedAt") || new Date(),
+      views: n(fd, "views"), likes: n(fd, "likes"), comments: n(fd, "comments"), shares: n(fd, "shares"), saves: n(fd, "saves"),
+    },
+  });
+  if (n(fd, "followers")) {
+    const date = new Date(); date.setHours(0, 0, 0, 0);
+    await db.socialAccount.update({ where: { id: acc.id }, data: { followers: n(fd, "followers") } });
+    await db.socialSnapshot.upsert({ where: { accountId_date: { accountId: acc.id, date } }, create: { accountId: acc.id, date, followers: n(fd, "followers") }, update: { followers: n(fd, "followers") } });
+  }
+  revalidatePath("/marketing");
+}
+
+export async function updatePostStats(fd: FormData) {
+  await requireUser();
+  await db.post.update({ where: { id: s(fd, "id") }, data: { views: n(fd, "views"), likes: n(fd, "likes"), comments: n(fd, "comments"), shares: n(fd, "shares"), saves: n(fd, "saves") } });
+  revalidatePath("/marketing");
+}
+
+export async function deletePost(id: string) {
+  await requireUser();
+  await db.post.delete({ where: { id } });
+  revalidatePath("/marketing");
+}
+
+// Idées
+export async function saveIdea(fd: FormData) {
+  await requireUser();
+  const id = s(fd, "id");
+  const data = {
+    title: s(fd, "title"), body: s(fd, "body"), platforms: fd.getAll("platforms").map(String) as Platform[],
+    mediaUrl: so(fd, "mediaUrl"), scheduledAt: d(fd, "scheduledAt"), status: (s(fd, "status") || "IDEA") as IdeaStatus,
+  };
+  if (data.scheduledAt && data.status !== "PUBLISHED") data.status = "SCHEDULED";
+  if (id) await db.contentIdea.update({ where: { id }, data });
+  else await db.contentIdea.create({ data: { ...data, source: "manuel" } });
+  revalidatePath("/marketing/idees");
+}
+
+export async function deleteIdea(id: string) {
+  await requireUser();
+  await db.contentIdea.delete({ where: { id } });
+  revalidatePath("/marketing/idees");
+}
+
+export async function publishIdeaNow(id: string) {
+  await requireUser();
+  await publishIdea(id);
+  revalidatePath("/marketing/idees");
+}
+
+export async function generateIdeasAction() {
+  await requireUser();
+  try { await runAgent("idees-contenu", () => generateContentIdeas(5)); } catch (e) { redirect(`/marketing/idees?error=${encodeURIComponent(msg(e))}`); }
+  revalidatePath("/marketing/idees");
+}
+
+export async function ideaFromInsight(id: string) {
+  await requireUser();
+  const i = await db.competitorInsight.findUniqueOrThrow({ where: { id }, include: { competitor: true } });
+  await db.contentIdea.create({ data: { title: i.angle || i.title, body: `Inspiré de ${i.competitor?.name || "la veille"} : ${i.title}\n${i.summary}\n${i.url || ""}`, platforms: [], source: "veille" } });
+  redirect("/marketing/idees");
+}
+
+// Veille
+export async function saveCompetitor(fd: FormData) {
+  await requireUser();
+  const data = { name: s(fd, "name"), website: so(fd, "website"), instagram: so(fd, "instagram"), linkedin: so(fd, "linkedin"), youtube: so(fd, "youtube"), tiktok: so(fd, "tiktok"), notes: so(fd, "notes") };
+  const id = s(fd, "id");
+  if (id) await db.competitor.update({ where: { id }, data }); else await db.competitor.create({ data });
+  revalidatePath("/marketing/veille");
+}
+export async function deleteCompetitor(id: string) {
+  await requireUser();
+  await db.competitor.delete({ where: { id } });
+  revalidatePath("/marketing/veille");
+}
+export async function runWatchNow() {
+  await requireUser();
+  try { await runAgent("veille-concurrentielle", runCompetitorWatch); } catch (e) { redirect(`/marketing/veille?error=${encodeURIComponent(msg(e))}`); }
+  revalidatePath("/marketing/veille");
+}
+export async function deleteInsight(id: string) {
+  await requireUser();
+  await db.competitorInsight.delete({ where: { id } });
+  revalidatePath("/marketing/veille");
+}
+
+// Formulaires
+function parseFields(txt: string) {
+  return txt.split("\n").map((l) => l.trim()).filter(Boolean).map((l, i) => {
+    const [label, type = "text", req = "", opts = ""] = l.split("|").map((x) => x.trim());
+    return { id: `f${i}_${slugify(label).slice(0, 20)}`, label, type: type || "text", required: req === "*" || req.toLowerCase() === "oui", options: opts ? opts.split(",").map((o) => o.trim()) : [] };
+  });
+}
+export async function saveForm(fd: FormData) {
+  await requireUser();
+  const id = s(fd, "id");
+  const data = {
+    title: s(fd, "title"), description: s(fd, "description"), resourceUrl: so(fd, "resourceUrl"), thankYou: s(fd, "thankYou") || "Merci ! Voici ta ressource.",
+    fields: parseFields(s(fd, "fields")), active: fd.get("active") !== null,
+  };
+  if (id) await db.form.update({ where: { id }, data });
+  else {
+    let slug = slugify(s(fd, "slug") || data.title) || "formulaire";
+    if (await db.form.findUnique({ where: { slug } })) slug += "-" + Math.random().toString(36).slice(2, 6);
+    const f = await db.form.create({ data: { ...data, slug, active: true } });
+    redirect(`/marketing/formulaires/${f.id}`);
+  }
+  revalidatePath("/marketing/formulaires");
+}
+export async function deleteForm(id: string) {
+  await requireUser();
+  await db.form.delete({ where: { id } });
+  redirect("/marketing/formulaires");
+}
+
+// Liens
+export async function saveLink(fd: FormData) {
+  await requireUser();
+  let slug = slugify(s(fd, "slug") || s(fd, "name"));
+  if (await db.trackingLink.findUnique({ where: { slug } })) slug += "-" + Math.random().toString(36).slice(2, 5);
+  let destination = s(fd, "destination");
+  if (!/^https?:\/\//.test(destination)) destination = "https://" + destination;
+  await db.trackingLink.create({
+    data: { slug, name: s(fd, "name"), destination, source: s(fd, "source") as Platform, medium: s(fd, "medium") || "BIO", campaign: so(fd, "campaign"), ownerId: so(fd, "ownerId") },
+  });
+  revalidatePath("/marketing/liens");
+}
+export async function deleteLink(id: string) {
+  await requireUser();
+  await db.trackingLink.delete({ where: { id } });
+  revalidatePath("/marketing/liens");
+}

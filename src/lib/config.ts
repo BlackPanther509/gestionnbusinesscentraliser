@@ -1,0 +1,92 @@
+import { db } from "./db";
+
+/** Toutes les clés d'intégration : modifiables depuis Réglages > Intégrations (stockées en base)
+ *  ou via variables d'environnement (prioritaires si définies côté hébergeur). */
+export const INTEGRATIONS = [
+  { group: "IA", keys: [
+    { key: "ANTHROPIC_API_KEY", label: "Clé API Anthropic (Claude)", secret: true, help: "console.anthropic.com → API Keys" },
+  ]},
+  { group: "Paiements (Stripe)", keys: [
+    { key: "STRIPE_SECRET_KEY", label: "Clé secrète Stripe (sk_live_…)", secret: true, help: "dashboard.stripe.com → Développeurs → Clés API" },
+    { key: "STRIPE_WEBHOOK_SECRET", label: "Secret de signature webhook (whsec_…)", secret: true, help: "Webhook vers {APP_URL}/api/webhooks/stripe — événements : checkout.session.completed, invoice.paid, charge.succeeded, charge.refunded" },
+  ]},
+  { group: "Rendez-vous (Calendly)", keys: [
+    { key: "CALENDLY_TOKEN", label: "Personal Access Token Calendly", secret: true, help: "calendly.com → Integrations → API & Webhooks. Le webhook est créé automatiquement via le bouton ci-dessous." },
+    { key: "CALENDLY_WEBHOOK_SIGNING_KEY", label: "Clé de signature webhook (auto)", secret: true, help: "Remplie automatiquement à la création du webhook" },
+  ]},
+  { group: "Appels (Fathom)", keys: [
+    { key: "FATHOM_API_KEY", label: "Clé API Fathom", secret: true, help: "fathom.video → Settings → API Access. Webhook : {APP_URL}/api/webhooks/fathom" },
+    { key: "FATHOM_WEBHOOK_SECRET", label: "Secret webhook Fathom (whsec_…)", secret: true, help: "Affiché à la création du webhook dans Fathom" },
+  ]},
+  { group: "Emails (Resend)", keys: [
+    { key: "RESEND_API_KEY", label: "Clé API Resend", secret: true, help: "resend.com → API Keys (domaine vérifié requis)" },
+    { key: "EMAIL_FROM", label: "Expéditeur", secret: false, help: "ex : Ton Nom <contact@tondomaine.com>" },
+  ]},
+  { group: "Instagram / Facebook (Meta Graph API)", keys: [
+    { key: "META_ACCESS_TOKEN", label: "Token d'accès long (Page/Instagram)", secret: true, help: "developers.facebook.com → app Business → instagram_basic, instagram_manage_insights, instagram_content_publish, pages_read_engagement" },
+    { key: "INSTAGRAM_BUSINESS_ID", label: "ID du compte Instagram Business", secret: false, help: "Graph API Explorer : me/accounts?fields=instagram_business_account" },
+  ]},
+  { group: "YouTube", keys: [
+    { key: "YOUTUBE_API_KEY", label: "Clé API YouTube Data v3", secret: true, help: "console.cloud.google.com → API YouTube Data v3 → Identifiants" },
+    { key: "YOUTUBE_CHANNEL_ID", label: "ID de la chaîne (UC…)", secret: false, help: "youtube.com/account_advanced" },
+  ]},
+  { group: "LinkedIn", keys: [
+    { key: "LINKEDIN_ACCESS_TOKEN", label: "Token OAuth LinkedIn (w_member_social)", secret: true, help: "App LinkedIn avec 'Share on LinkedIn' — sert à la publication auto" },
+    { key: "LINKEDIN_AUTHOR_URN", label: "URN auteur (urn:li:person:xxx)", secret: false, help: "GET https://api.linkedin.com/v2/userinfo → sub" },
+  ]},
+  { group: "TikTok", keys: [
+    { key: "TIKTOK_ACCESS_TOKEN", label: "Token TikTok (Display API)", secret: true, help: "developers.tiktok.com → scopes user.info.stats, video.list" },
+  ]},
+  { group: "Messagerie unifiée (Unipile — LinkedIn + Instagram DM)", keys: [
+    { key: "UNIPILE_DSN", label: "DSN Unipile (ex : api8.unipile.com:13851)", secret: false, help: "dashboard.unipile.com" },
+    { key: "UNIPILE_API_KEY", label: "Clé API Unipile", secret: true, help: "Webhook messages : {APP_URL}/api/webhooks/unipile?token={WEBHOOK_TOKEN}" },
+  ]},
+  { group: "Banque (GoCardless Bank Account Data)", keys: [
+    { key: "GOCARDLESS_SECRET_ID", label: "Secret ID", secret: true, help: "bankaccountdata.gocardless.com → User secrets (gratuit, banques UE dont Qonto, Shine, BNP…)" },
+    { key: "GOCARDLESS_SECRET_KEY", label: "Secret Key", secret: true, help: "" },
+  ]},
+  { group: "Sécurité", keys: [
+    { key: "WEBHOOK_TOKEN", label: "Jeton webhooks génériques", secret: true, help: "Généré automatiquement — à mettre dans les URLs Unipile / Zapier / Make" },
+  ]},
+] as const;
+
+const cache = new Map<string, { v: string | null; t: number }>();
+
+export async function getConfig(key: string): Promise<string | null> {
+  const env = process.env[key];
+  if (env) return env;
+  const c = cache.get(key);
+  if (c && Date.now() - c.t < 10_000) return c.v;
+  const row = await db.setting.findUnique({ where: { key } });
+  const v = row?.value || null;
+  cache.set(key, { v, t: Date.now() });
+  return v;
+}
+
+export async function requireConfig(key: string): Promise<string> {
+  const v = await getConfig(key);
+  if (!v) throw new Error(`Intégration non configurée : ${key} (Réglages → Intégrations)`);
+  return v;
+}
+
+export async function setConfig(key: string, value: string) {
+  cache.delete(key);
+  if (!value) {
+    await db.setting.deleteMany({ where: { key } });
+    return;
+  }
+  await db.setting.upsert({ where: { key }, create: { key, value }, update: { value } });
+}
+
+export function appUrl() {
+  return (process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000")).replace(/\/$/, "");
+}
+
+export async function webhookToken() {
+  let t = await getConfig("WEBHOOK_TOKEN");
+  if (!t) {
+    t = crypto.randomUUID().replace(/-/g, "");
+    await setConfig("WEBHOOK_TOKEN", t);
+  }
+  return t;
+}

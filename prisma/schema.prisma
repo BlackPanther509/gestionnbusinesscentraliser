@@ -1,0 +1,593 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ─────────────────────────── ÉQUIPE & RÉGLAGES ───────────────────────────
+
+enum Role {
+  ADMIN
+  SETTER
+  CLOSER
+  DELIVERY
+}
+
+model User {
+  id               String   @id @default(cuid())
+  name             String
+  email            String   @unique
+  passwordHash     String
+  role             Role     @default(ADMIN)
+  setterRate       Float    @default(0) // % commission en tant que setter
+  closerRate       Float    @default(0) // % commission en tant que closer
+  active           Boolean  @default(true)
+  createdAt        DateTime @default(now())
+
+  leadsSet         Lead[]        @relation("LeadSetter")
+  appointmentsCl   Appointment[] @relation("ApptCloser")
+  appointmentsSet  Appointment[] @relation("ApptSetter")
+  dealsClosed      Deal[]        @relation("DealCloser")
+  dealsSet         Deal[]        @relation("DealSetter")
+  clientsOwned     Client[]
+  commissions      Commission[]
+  tasks            Task[]
+  habits           Habit[]
+  messages         Message[]
+  trackingLinks    TrackingLink[]
+  sessions         CoachingSession[]
+}
+
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+model AgentRun {
+  id         String    @id @default(cuid())
+  job        String
+  status     String    @default("RUNNING") // RUNNING | OK | ERROR
+  message    String?
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  @@index([job, startedAt])
+}
+
+// ─────────────────────────── 1. MARKETING ───────────────────────────
+
+enum Platform {
+  INSTAGRAM
+  LINKEDIN
+  YOUTUBE
+  TIKTOK
+  FACEBOOK
+  EMAIL
+  WEBSITE
+  OTHER
+}
+
+model SocialAccount {
+  id          String           @id @default(cuid())
+  platform    Platform
+  handle      String
+  externalId  String?
+  followers   Int              @default(0)
+  lastSyncAt  DateTime?
+  syncError   String?
+  createdAt   DateTime         @default(now())
+  snapshots   SocialSnapshot[]
+  posts       Post[]
+
+  @@unique([platform, handle])
+}
+
+model SocialSnapshot {
+  id          String        @id @default(cuid())
+  accountId   String
+  account     SocialAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  date        DateTime      @db.Date
+  followers   Int           @default(0)
+  impressions Int           @default(0)
+  reach       Int           @default(0)
+  engagement  Int           @default(0)
+
+  @@unique([accountId, date])
+}
+
+model Post {
+  id          String        @id @default(cuid())
+  accountId   String
+  account     SocialAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  externalId  String?
+  url         String?
+  caption     String?
+  format      String? // reel, carousel, video, text...
+  publishedAt DateTime
+  views       Int           @default(0)
+  likes       Int           @default(0)
+  comments    Int           @default(0)
+  shares      Int           @default(0)
+  saves       Int           @default(0)
+  leads       Lead[]
+  updatedAt   DateTime      @updatedAt
+
+  @@unique([accountId, externalId])
+}
+
+enum IdeaStatus {
+  IDEA
+  DRAFT
+  SCHEDULED
+  PUBLISHED
+  FAILED
+}
+
+model ContentIdea {
+  id            String     @id @default(cuid())
+  title         String
+  body          String     @default("")
+  platforms     Platform[]
+  status        IdeaStatus @default(IDEA)
+  mediaUrl      String?
+  scheduledAt   DateTime?
+  publishedAt   DateTime?
+  publishedUrls Json?
+  error         String?
+  source        String? // "manuel" | "veille" | "ia"
+  createdAt     DateTime   @default(now())
+}
+
+model Competitor {
+  id            String              @id @default(cuid())
+  name          String
+  website       String?
+  instagram     String?
+  linkedin      String?
+  youtube       String?
+  tiktok        String?
+  notes         String?
+  lastReport    String?
+  lastCheckedAt DateTime?
+  createdAt     DateTime            @default(now())
+  insights      CompetitorInsight[]
+}
+
+model CompetitorInsight {
+  id           String      @id @default(cuid())
+  competitorId String?
+  competitor   Competitor? @relation(fields: [competitorId], references: [id], onDelete: Cascade)
+  kind         String      @default("POST") // POST | NEWS | OFFER | TREND
+  platform     String?
+  title        String
+  summary      String
+  url          String?
+  angle        String? // angle réplicable proposé par l'IA
+  score        Int         @default(0)
+  createdAt    DateTime    @default(now())
+}
+
+model Form {
+  id             String           @id @default(cuid())
+  slug           String           @unique
+  title          String
+  description    String           @default("")
+  fields         Json // [{id,label,type,required,options}]
+  resourceUrl    String?
+  thankYou       String           @default("Merci ! Voici ta ressource.")
+  active         Boolean          @default(true)
+  views          Int              @default(0)
+  createdAt      DateTime         @default(now())
+  submissions    FormSubmission[]
+}
+
+model FormSubmission {
+  id        String   @id @default(cuid())
+  formId    String
+  form      Form     @relation(fields: [formId], references: [id], onDelete: Cascade)
+  data      Json
+  email     String?
+  name      String?
+  leadId    String?
+  lead      Lead?    @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  utm       Json?
+  createdAt DateTime @default(now())
+}
+
+model TrackingLink {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  destination String
+  source      Platform
+  medium      String   @default("BIO") // BIO | SETTING | POST | ADS | STORY | EMAIL | OTHER
+  campaign    String?
+  ownerId     String?
+  owner       User?    @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  clicks      Int      @default(0)
+  createdAt   DateTime @default(now())
+  clickLogs   Click[]
+  leads       Lead[]
+}
+
+model Click {
+  id        String       @id @default(cuid())
+  linkId    String
+  link      TrackingLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  referrer  String?
+  userAgent String?
+  createdAt DateTime     @default(now())
+}
+
+// ─────────────────────────── 2. PROSPECTION ───────────────────────────
+
+enum LeadStatus {
+  NEW // à contacter
+  CONTACTED // message envoyé
+  REPLIED // a répondu
+  CONVERSATION
+  FOLLOW_UP // à relancer
+  BOOKED // RDV pris
+  WON
+  LOST
+  NO_FIT
+}
+
+model Lead {
+  id              String       @id @default(cuid())
+  name            String
+  email           String?
+  phone           String?
+  handle          String?
+  profileUrl      String?
+  channel         Platform     @default(INSTAGRAM)
+  medium          String       @default("SETTING") // SETTING | INBOUND | BIO | FORM | ADS | REFERRAL
+  status          LeadStatus   @default(NEW)
+  hook            String? // accroche utilisée
+  followUpCount   Int          @default(0)
+  nextFollowUpAt  DateTime?
+  contactedAt     DateTime?
+  repliedAt       DateTime?
+  respondedAt     DateTime? // 1ère réponse de l'équipe après la réponse du prospect
+  lastMessageAt   DateTime?
+  externalChatId  String?      @unique
+  lostReason      String?
+  notes           String?
+  setterId        String?
+  setter          User?        @relation("LeadSetter", fields: [setterId], references: [id], onDelete: SetNull)
+  trackingLinkId  String?
+  trackingLink    TrackingLink? @relation(fields: [trackingLinkId], references: [id], onDelete: SetNull)
+  postId          String?
+  post            Post?        @relation(fields: [postId], references: [id], onDelete: SetNull)
+  utm             Json?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  messages        Message[]
+  appointments    Appointment[]
+  deals           Deal[]
+  submissions     FormSubmission[]
+  client          Client?
+  calls           Call[]
+
+  @@index([status])
+  @@index([email])
+}
+
+model Message {
+  id         String   @id @default(cuid())
+  leadId     String
+  lead       Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  direction  String // IN | OUT
+  text       String
+  externalId String?  @unique
+  authorId   String?
+  author     User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  sentAt     DateTime @default(now())
+}
+
+// ─────────────────────────── 3. SALES ───────────────────────────
+
+enum ApptStatus {
+  SCHEDULED
+  SHOWED
+  NO_SHOW
+  CANCELED
+}
+
+enum Outcome {
+  PENDING
+  WON
+  LOST
+}
+
+model Appointment {
+  id            String     @id @default(cuid())
+  leadId        String
+  lead          Lead       @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  closerId      String?
+  closer        User?      @relation("ApptCloser", fields: [closerId], references: [id], onDelete: SetNull)
+  setterId      String?
+  setter        User?      @relation("ApptSetter", fields: [setterId], references: [id], onDelete: SetNull)
+  startAt       DateTime
+  endAt         DateTime?
+  status        ApptStatus @default(SCHEDULED)
+  qualified     Boolean?
+  outcome       Outcome    @default(PENDING)
+  objection     String?
+  lostReason    String?
+  notes         String?
+  meetingUrl    String?
+  externalUri   String?    @unique // URI Calendly
+  createdAt     DateTime   @default(now())
+  deal          Deal?
+  calls         Call[]
+}
+
+model Offer {
+  id               String   @id @default(cuid())
+  name             String
+  price            Float
+  durationDays     Int      @default(90)
+  hoursIncluded    Float    @default(0)
+  description      String   @default("")
+  contractTemplate String   @default("")
+  stripePriceId    String?
+  active           Boolean  @default(true)
+  deals            Deal[]
+  clients          Client[]
+}
+
+model Deal {
+  id               String       @id @default(cuid())
+  leadId           String
+  lead             Lead         @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  appointmentId    String?      @unique
+  appointment      Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  offerId          String?
+  offer            Offer?       @relation(fields: [offerId], references: [id], onDelete: SetNull)
+  amountContracted Float
+  installments     Int          @default(1)
+  closerId         String?
+  closer           User?        @relation("DealCloser", fields: [closerId], references: [id], onDelete: SetNull)
+  setterId         String?
+  setter           User?        @relation("DealSetter", fields: [setterId], references: [id], onDelete: SetNull)
+  signedAt         DateTime     @default(now())
+  clientId         String?      @unique
+  client           Client?      @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  payments         Payment[]
+}
+
+model Payment {
+  id          String       @id @default(cuid())
+  externalId  String?      @unique
+  source      String       @default("MANUAL") // STRIPE | MANUAL | BANK
+  amount      Float
+  currency    String       @default("eur")
+  status      String       @default("succeeded")
+  email       String?
+  description String?
+  paidAt      DateTime     @default(now())
+  dealId      String?
+  deal        Deal?        @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  clientId    String?
+  client      Client?      @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  commissions Commission[]
+}
+
+model Commission {
+  id        String    @id @default(cuid())
+  paymentId String
+  payment   Payment   @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      String // SETTER | CLOSER
+  rate      Float
+  amount    Float
+  status    String    @default("DUE") // DUE | PAID
+  paidAt    DateTime?
+
+  @@unique([paymentId, userId, role])
+}
+
+model Call {
+  id           String       @id @default(cuid())
+  externalId   String?      @unique
+  provider     String       @default("FATHOM")
+  title        String
+  startedAt    DateTime
+  durationMin  Float        @default(0)
+  recordingUrl String?
+  summary      String?
+  transcript   String?
+  attendees    Json?
+  aiAnalysis   String?
+  aiScore      Int?
+  leadId       String?
+  lead         Lead?        @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  clientId     String?
+  client       Client?      @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  appointmentId String?
+  appointment  Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  createdAt    DateTime     @default(now())
+}
+
+// ─────────────────────────── 4. DELIVERY ───────────────────────────
+
+enum ClientStatus {
+  ONBOARDING
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CHURNED
+}
+
+model Client {
+  id                 String            @id @default(cuid())
+  name               String
+  email              String
+  phone              String?
+  company            String?
+  leadId             String?           @unique
+  lead               Lead?             @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  offerId            String?
+  offer              Offer?            @relation(fields: [offerId], references: [id], onDelete: SetNull)
+  ownerId            String?
+  owner              User?             @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  status             ClientStatus      @default(ONBOARDING)
+  stage              String            @default("Onboarding") // colonne kanban
+  startDate          DateTime          @default(now())
+  endDate            DateTime?
+  hoursIncluded      Float             @default(0)
+  objectives         String            @default("")
+  portalToken        String            @unique @default(cuid())
+  contractBody       String?
+  contractSentAt     DateTime?
+  contractSignedAt   DateTime?
+  contractSignerName String?
+  contractSignerIp   String?
+  welcomeSentAt      DateTime?
+  createdAt          DateTime          @default(now())
+
+  deal               Deal?
+  payments           Payment[]
+  sessions           CoachingSession[]
+  milestones         Milestone[]
+  requests           ClientRequest[]
+  documents          ClientDocument[]
+  tasks              Task[]
+  calls              Call[]
+}
+
+model CoachingSession {
+  id          String   @id @default(cuid())
+  clientId    String
+  client      Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  title       String
+  date        DateTime
+  durationMin Int      @default(60)
+  notes       String   @default("")
+  visibleToClient Boolean @default(true)
+}
+
+model Milestone {
+  id       String    @id @default(cuid())
+  clientId String
+  client   Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  title    String
+  order    Int       @default(0)
+  done     Boolean   @default(false)
+  doneAt   DateTime?
+  dueDate  DateTime?
+}
+
+model ClientRequest {
+  id        String   @id @default(cuid())
+  clientId  String
+  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  message   String
+  status    String   @default("OPEN") // OPEN | DONE
+  response  String?
+  createdAt DateTime @default(now())
+}
+
+model ClientDocument {
+  id        String   @id @default(cuid())
+  clientId  String
+  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  title     String
+  url       String
+  createdAt DateTime @default(now())
+}
+
+// ─────────────────────────── 5. FINANCE ───────────────────────────
+
+model BankAccount {
+  id            String        @id @default(cuid())
+  provider      String        @default("GOCARDLESS") // GOCARDLESS | CSV | MANUAL
+  externalId    String?       @unique
+  requisitionId String?
+  name          String
+  iban          String?
+  currency      String        @default("EUR")
+  balance       Float?
+  lastSyncAt    DateTime?
+  syncError     String?
+  transactions  Transaction[]
+}
+
+model Transaction {
+  id            String       @id @default(cuid())
+  accountId     String?
+  account       BankAccount? @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  externalId    String?      @unique
+  date          DateTime
+  amount        Float // négatif = dépense
+  label         String
+  counterparty  String?
+  category      String? // Publicité, Logiciels & abonnements, Prestataires, Salaires, Impôts & charges, Frais bancaires, Revenus clients, Transfert interne, Autre
+  categorizedBy String? // AI | MANUAL | RULE
+  invoiceUrl    String?
+  note          String?
+  createdAt     DateTime     @default(now())
+
+  @@index([date])
+}
+
+model CategoryRule {
+  id       String @id @default(cuid())
+  contains String // motif (insensible à la casse) dans le libellé
+  category String
+}
+
+// ─────────────────────────── 6. SAVOIR & PERSO ───────────────────────────
+
+model KnowledgeDoc {
+  id        String   @id @default(cuid())
+  folder    String // Closing, Setting, Delivery, Offres, Contenu, Prospection, Process...
+  title     String
+  content   String   @default("")
+  tags      String[]
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+}
+
+model Task {
+  id          String    @id @default(cuid())
+  title       String
+  description String    @default("")
+  status      String    @default("TODO") // TODO | DOING | DONE
+  priority    Int       @default(2) // 1 haute, 2 normale, 3 basse
+  dueDate     DateTime?
+  assigneeId  String?
+  assignee    User?     @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
+  clientId    String?
+  client      Client?   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+  doneAt      DateTime?
+}
+
+model Habit {
+  id     String     @id @default(cuid())
+  userId String
+  user   User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name   String
+  active Boolean    @default(true)
+  logs   HabitLog[]
+}
+
+model HabitLog {
+  id      String   @id @default(cuid())
+  habitId String
+  habit   Habit    @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  date    DateTime @db.Date
+
+  @@unique([habitId, date])
+}

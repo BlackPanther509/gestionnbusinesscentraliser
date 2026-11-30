@@ -1,0 +1,49 @@
+import { NextResponse } from "next/server";
+import { runAgent, runCompetitorWatch, generateContentIdeas, scheduleFollowUps, categorizeTransactions } from "@/lib/agents";
+import { syncAllSocial, publishIdea } from "@/lib/integrations/social";
+import { syncBank } from "@/lib/integrations/bank";
+import { syncFathom } from "@/lib/integrations/fathom";
+import { db } from "@/lib/db";
+import { getConfig } from "@/lib/config";
+
+export const maxDuration = 800;
+
+async function authorized(req: Request) {
+  const secret = process.env.CRON_SECRET || (await getConfig("CRON_SECRET"));
+  if (!secret) return false;
+  const url = new URL(req.url);
+  return req.headers.get("authorization") === `Bearer ${secret}` || url.searchParams.get("secret") === secret;
+}
+
+/** /api/cron/hourly : publications programmées, relances, synchro réseaux
+ *  /api/cron/daily  : veille concurrentielle, idées de contenu, banque, appels, compta */
+export async function GET(req: Request, { params }: { params: Promise<{ job: string }> }) {
+  if (!(await authorized(req))) return NextResponse.json({ error: "non autorisé" }, { status: 401 });
+  const { job } = await params;
+  const out: Record<string, unknown> = {};
+  const step = async (name: string, fn: () => Promise<unknown>) => {
+    try { out[name] = await runAgent(name, fn); } catch (e) { out[name] = `erreur : ${(e as Error).message}`; }
+  };
+  const hasAI = !!(await getConfig("ANTHROPIC_API_KEY"));
+
+  if (job === "hourly" || job === "daily") {
+    await step("publication-programmee", async () => {
+      const due = await db.contentIdea.findMany({ where: { status: "SCHEDULED", scheduledAt: { lte: new Date() } } });
+      for (const i of due) await publishIdea(i.id);
+      return `${due.length} publication(s)`;
+    });
+    await step("relances-prospection", scheduleFollowUps);
+    await step("synchro-reseaux", syncAllSocial);
+  }
+  if (job === "daily") {
+    if (await getConfig("GOCARDLESS_SECRET_ID")) await step("synchro-banque", async () => `${await syncBank()} opérations`);
+    if (await getConfig("FATHOM_API_KEY")) await step("synchro-appels", async () => `${await syncFathom()} appels`);
+    if (hasAI) {
+      await step("categorisation-compta", async () => `${await categorizeTransactions()} opérations catégorisées`);
+      await step("veille-concurrentielle", runCompetitorWatch);
+      if ((await getConfig("AUTO_IDEAS")) !== "off") await step("idees-contenu", () => generateContentIdeas(3));
+    }
+  }
+  if (!["hourly", "daily"].includes(job)) return NextResponse.json({ error: "job inconnu" }, { status: 404 });
+  return NextResponse.json({ ok: true, job, out });
+}

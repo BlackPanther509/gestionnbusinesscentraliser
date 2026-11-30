@@ -1,0 +1,89 @@
+import Link from "next/link";
+import { db } from "@/lib/db";
+import { PageHeader, Stat, Grid, Card, Badge, Empty, RangePicker, Health } from "@/components/ui";
+import { BarC, Funnel } from "@/components/charts";
+import { eur, num, fmtPct, rangeFrom, dateTimeFr, LEAD_STATUS_LABEL, startOfDay } from "@/lib/utils";
+import { lastMonths, monthKey, monthLabel, funnelOf } from "@/lib/metrics";
+import { clientHealth } from "@/lib/business";
+
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
+  const { range } = await searchParams;
+  const { from, label } = rangeFrom(range);
+  const year = new Date(); year.setMonth(year.getMonth() - 11); year.setDate(1); year.setHours(0, 0, 0, 0);
+  const [leads, appts, deals, payments, txYear, payYear, clients, upcoming, followUps, runs, settingsCount] = await Promise.all([
+    db.lead.findMany({ where: { createdAt: { gte: from } } }),
+    db.appointment.findMany({ where: { startAt: { gte: from } } }),
+    db.deal.findMany({ where: { signedAt: { gte: from } } }),
+    db.payment.findMany({ where: { paidAt: { gte: from }, status: "succeeded" } }),
+    db.transaction.findMany({ where: { date: { gte: year } } }),
+    db.payment.findMany({ where: { paidAt: { gte: year }, status: "succeeded" } }),
+    db.client.findMany({ where: { status: { in: ["ONBOARDING", "ACTIVE"] } }, include: { sessions: true, milestones: true, requests: true, calls: true } }),
+    db.appointment.findMany({ where: { startAt: { gte: new Date() }, status: "SCHEDULED" }, include: { lead: true, closer: true }, orderBy: { startAt: "asc" }, take: 6 }),
+    db.lead.findMany({ where: { status: "FOLLOW_UP" }, orderBy: { lastMessageAt: "asc" }, take: 6 }),
+    db.agentRun.findMany({ orderBy: { startedAt: "desc" }, take: 6 }),
+    db.setting.count(),
+  ]);
+  const cash = payments.reduce((s, p) => s + p.amount, 0);
+  const contracted = deals.reduce((s, d) => s + d.amountContracted, 0);
+  const expenses = txYear.filter((t) => t.date >= from && t.amount < 0 && t.category !== "Transfert interne").reduce((s, t) => s - t.amount, 0);
+  const showed = appts.filter((a) => a.status === "SHOWED").length;
+  const won = appts.filter((a) => a.outcome === "WON").length;
+  const f = funnelOf(leads, appts);
+  const months = lastMonths(12).map((k) => ({
+    mois: monthLabel(k),
+    encaisse: payYear.filter((p) => monthKey(p.paidAt) === k).reduce((s, p) => s + p.amount, 0),
+    depenses: txYear.filter((t) => monthKey(t.date) === k && t.amount < 0 && t.category !== "Transfert interne").reduce((s, t) => s - t.amount, 0),
+  }));
+  const health = clients.map((c) => ({ c, h: clientHealth(c) })).sort((a, b) => a.h.score - b.h.score);
+  const today = startOfDay();
+
+  return (
+    <>
+      <PageHeader title="Vue d'ensemble" subtitle={label}>
+        <RangePicker base="/" current={range} />
+      </PageHeader>
+      {settingsCount <= 1 && (
+        <div className="mb-4 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-900">
+          👋 Commence par <Link href="/reglages?tab=integrations" className="font-semibold underline">connecter tes outils</Link> (Stripe, Calendly, Claude, réseaux…), créer tes <Link href="/reglages?tab=offres" className="font-semibold underline">offres</Link> et ajouter ton <Link href="/reglages?tab=equipe" className="font-semibold underline">équipe</Link>.
+        </div>
+      )}
+      <Grid cols={4}>
+        <Stat label="Cash encaissé" value={eur(cash)} hint={`${eur(contracted)} contractés`} tone="good" />
+        <Stat label="Résultat (encaissé − dépenses)" value={eur(cash - expenses)} hint={`${eur(expenses)} de dépenses`} tone={cash - expenses >= 0 ? "good" : "bad"} />
+        <Stat label="Leads" value={num(leads.length)} hint={`${appts.length} RDV planifiés`} />
+        <Stat label="Taux de closing" value={fmtPct(won, showed)} hint={`${won} ventes / ${showed} RDV tenus · présence ${fmtPct(appts.filter((a) => a.startAt < new Date() && a.status === "SHOWED").length, appts.filter((a) => a.startAt < new Date() && a.status !== "CANCELED").length)}`} />
+      </Grid>
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Card title="Encaissements vs dépenses (12 mois)" className="lg:col-span-2">
+          <BarC data={months} x="mois" series={[{ key: "encaisse", label: "Encaissé", color: "#10b981" }, { key: "depenses", label: "Dépenses", color: "#f87171" }]} />
+        </Card>
+        <Card title="Entonnoir global">
+          <Funnel steps={[{ label: "Leads", value: f.total }, { label: "Contactés", value: f.contacted }, { label: "Réponses", value: f.replied }, { label: "RDV pris", value: f.booked }, { label: "RDV tenus", value: f.showed }, { label: "Signés", value: f.won }]} />
+        </Card>
+      </div>
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Card title="Prochains rendez-vous" action={<Link href="/sales/rdv" className="text-xs text-indigo-600">Tout voir</Link>}>
+          {upcoming.length ? <ul className="space-y-2 text-sm">{upcoming.map((a) => (
+            <li key={a.id} className="flex justify-between gap-2"><Link href={`/prospection/leads/${a.leadId}`} className="font-medium hover:underline">{a.lead.name}</Link><span className="text-zinc-500">{dateTimeFr(a.startAt)}{a.closer ? ` · ${a.closer.name}` : ""}</span></li>
+          ))}</ul> : <Empty>Aucun RDV à venir</Empty>}
+        </Card>
+        <Card title="Leads à relancer" action={<Link href="/prospection/pipeline" className="text-xs text-indigo-600">Pipeline</Link>}>
+          {followUps.length ? <ul className="space-y-2 text-sm">{followUps.map((l) => (
+            <li key={l.id} className="flex justify-between gap-2"><Link href={`/prospection/inbox?lead=${l.id}`} className="font-medium hover:underline">{l.name}</Link><Badge tone="amber">relance {l.followUpCount + 1}</Badge></li>
+          ))}</ul> : <Empty>Rien à relancer 🎉</Empty>}
+        </Card>
+        <Card title="Santé clients" action={<Link href="/delivery" className="text-xs text-indigo-600">Delivery</Link>}>
+          {health.length ? <ul className="space-y-2 text-sm">{health.slice(0, 6).map(({ c, h }) => (
+            <li key={c.id} className="flex justify-between gap-2"><Link href={`/delivery/${c.id}`} className="font-medium hover:underline">{c.name}</Link><Health score={h.score} /></li>
+          ))}</ul> : <Empty>Aucun client actif</Empty>}
+        </Card>
+      </div>
+      <Card title="Activité des agents autonomes" className="mt-4" action={<Link href="/reglages?tab=agents" className="text-xs text-indigo-600">Détails</Link>}>
+        {runs.length ? <ul className="space-y-1.5 text-sm">{runs.map((r) => (
+          <li key={r.id} className="flex flex-wrap items-center gap-2"><Badge tone={r.status === "OK" ? "green" : r.status === "ERROR" ? "red" : "blue"}>{r.status}</Badge><span className="font-medium">{r.job}</span><span className="text-zinc-400">{dateTimeFr(r.startedAt)}</span><span className="truncate text-zinc-500">{r.message}</span></li>
+        ))}</ul> : <Empty>Les agents tourneront automatiquement (toutes les heures / chaque matin) une fois les intégrations configurées.</Empty>}
+      </Card>
+      <p className="mt-4 text-xs text-zinc-400">Aujourd&apos;hui : {today.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })} · statuts leads : {Object.values(LEAD_STATUS_LABEL).length} étapes suivies</p>
+    </>
+  );
+}

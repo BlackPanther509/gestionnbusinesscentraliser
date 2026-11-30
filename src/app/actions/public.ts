@@ -1,0 +1,57 @@
+"use server";
+import { headers } from "next/headers";
+import { db } from "@/lib/db";
+import { s } from "./_h";
+import type { Platform } from "@prisma/client";
+
+type Field = { id: string; label: string; type: string; required: boolean };
+
+/** Soumission d'un formulaire public (lead magnet) → réponse + lead créé/mis à jour. */
+export async function submitForm(slug: string, _: unknown, fd: FormData) {
+  const form = await db.form.findUnique({ where: { slug } });
+  if (!form || !form.active) return { error: "Formulaire indisponible" };
+  const fields = form.fields as Field[];
+  const data: Record<string, string> = {};
+  for (const f of fields) {
+    const v = s(fd, f.id) || fd.getAll(f.id).map(String).join(", ");
+    if (f.required && !v) return { error: `« ${f.label} » est requis` };
+    data[f.label] = v;
+  }
+  const email = fields.find((f) => f.type === "email") ? data[fields.find((f) => f.type === "email")!.label] : null;
+  const nameField = fields.find((f) => /nom|name|prénom/i.test(f.label));
+  const name = nameField ? data[nameField.label] : email || "Lead formulaire";
+  const utm = { source: s(fd, "utm_source"), medium: s(fd, "utm_medium"), campaign: s(fd, "utm_campaign") };
+  const link = utm.campaign ? await db.trackingLink.findUnique({ where: { slug: utm.campaign } }) : null;
+  const channels: Platform[] = ["INSTAGRAM", "LINKEDIN", "YOUTUBE", "TIKTOK", "FACEBOOK", "EMAIL", "WEBSITE", "OTHER"];
+  const ch = (link?.source || (channels.includes(utm.source.toUpperCase() as Platform) ? utm.source.toUpperCase() : "WEBSITE")) as Platform;
+
+  let lead = email ? await db.lead.findFirst({ where: { email: { equals: email, mode: "insensitive" } } }) : null;
+  if (!lead) lead = await db.lead.create({ data: { name, email, channel: ch, medium: "FORM", trackingLinkId: link?.id, setterId: link?.ownerId, utm, notes: `Formulaire « ${form.title} »` } });
+  await db.formSubmission.create({ data: { formId: form.id, data, email, name, leadId: lead.id, utm } });
+  return { ok: true, thankYou: form.thankYou, resourceUrl: form.resourceUrl };
+}
+
+export async function signContract(token: string, _: unknown, fd: FormData) {
+  const c = await db.client.findUnique({ where: { portalToken: token } });
+  if (!c) return { error: "Lien invalide" };
+  if (c.contractSignedAt) return { ok: true };
+  const name = s(fd, "name");
+  if (!name || fd.get("accept") !== "on") return { error: "Saisis ton nom complet et accepte le contrat." };
+  const h = await headers();
+  await db.client.update({
+    where: { id: c.id },
+    data: { contractSignedAt: new Date(), contractSignerName: name, contractSignerIp: h.get("x-forwarded-for")?.split(",")[0] || h.get("x-real-ip") || "inconnue", status: c.status === "ONBOARDING" ? "ACTIVE" : c.status },
+  });
+  const first = await db.milestone.findFirst({ where: { clientId: c.id }, orderBy: { order: "asc" } });
+  if (first && !first.done) await db.milestone.update({ where: { id: first.id }, data: { done: true, doneAt: new Date() } });
+  return { ok: true };
+}
+
+export async function submitClientRequest(token: string, _: unknown, fd: FormData) {
+  const c = await db.client.findUnique({ where: { portalToken: token } });
+  if (!c) return { error: "Lien invalide" };
+  const message = s(fd, "message");
+  if (!message) return { error: "Message vide" };
+  await db.clientRequest.create({ data: { clientId: c.id, message } });
+  return { ok: true };
+}
