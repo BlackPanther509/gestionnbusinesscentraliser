@@ -5,7 +5,9 @@ import { SECTIONS, allowedSections } from "@/lib/permissions";
 import { AvatarUpload } from "./avatar";
 import { PageHeader, Card, Badge, Empty, Notice, Tabs } from "@/components/ui";
 import { Submit, CopyField } from "@/components/forms";
-import { saveSettings, saveOffer, runJob, saveProfile, inviteMember, updateMember, resendInvite } from "@/app/actions/settings";
+import { saveSettings, saveOffer, runJob, saveProfile, inviteMember, updateMember, resendInvite, testIntegrations, logoutEverywhere } from "@/app/actions/settings";
+import { lastHealth } from "@/lib/health";
+import { decrypt } from "@/lib/crypto";
 import { setupCalendlyAction } from "@/app/actions/sales";
 import { logout } from "@/app/actions/auth";
 import { INTEGRATIONS, appUrl, webhookToken } from "@/lib/config";
@@ -22,7 +24,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   // un membre non administrateur n'a accès qu'à son profil
   const tab = !admin ? "profil" : sp.tab || (sp.welcome ? "integrations" : "general");
   const [settings, users, offers, runs] = await Promise.all([db.setting.findMany(), db.user.findMany({ orderBy: { createdAt: "asc" } }), db.offer.findMany({ orderBy: { price: "desc" } }), db.agentRun.findMany({ orderBy: { startedAt: "desc" }, take: 40 })]);
-  const val = (k: string) => settings.find((s) => s.key === k)?.value || "";
+  const val = (k: string) => decrypt(settings.find((s) => s.key === k)?.value || "") || "";
+  const health = tab === "integrations" ? await lastHealth() : null;
   const base = appUrl();
   const token = await webhookToken();
   const cronSecret = process.env.CRON_SECRET || val("CRON_SECRET");
@@ -46,6 +49,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <div><label className="label">Nouveau mot de passe (laisser vide pour ne pas changer)</label><input name="password" type="password" minLength={8} className="input" autoComplete="new-password" /></div>
             <div><Submit>Enregistrer mon profil</Submit></div>
           </form>
+          <div className="mt-5 border-t border-zinc-200 pt-4">
+            <div className="text-[13px] font-semibold">Sécurité</div>
+            <p className="mt-1 text-[12.5px] text-muted">Téléphone perdu ou doute sur un appareil ? Déconnecte ton compte partout. Changer ton mot de passe le fait aussi automatiquement.</p>
+            <form action={logoutEverywhere} className="mt-2"><Submit className="btn-ghost" confirm="Déconnecter tous tes appareils, y compris celui-ci ?">Déconnecter tous les appareils</Submit></form>
+          </div>
         </Card>
       )}
 
@@ -63,8 +71,29 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </Card>
       )}
 
-      {tab === "integrations" && (
+      {tab === "integrations" && !owner && (
+        <Notice tone="amber">Seul le propriétaire du compte peut voir et modifier les clés API.</Notice>
+      )}
+      {tab === "integrations" && owner && (
         <div className="space-y-4">
+          <Card title="État des connexions" action={<form action={testIntegrations}><Submit className="btn" pendingText="Test en cours…">Tester toutes les connexions</Submit></form>}>
+            {health ? (
+              <ul className="divide-y divide-zinc-200">
+                {health.checks.map((c) => (
+                  <li key={c.key} className="flex items-start gap-3 py-2.5">
+                    <i className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: c.ok ? "var(--good)" : "var(--tomato)" }} aria-hidden="true" />
+                    <div className="min-w-0">
+                      <div className="text-[13.5px] font-semibold">{c.label}</div>
+                      <div className="text-[12.5px] text-muted">{c.detail}</div>
+                      {!c.ok && c.fix && <div className="mt-0.5 text-[12.5px] font-medium">→ {c.fix}</div>}
+                    </div>
+                  </li>
+                ))}
+                <li className="pt-2.5 text-[11.5px] text-muted">Dernier test : {dateTimeFr(new Date(health.at))}</li>
+              </ul>
+            ) : <p className="text-[13px] text-muted">Clique sur « Tester toutes les connexions » : chaque clé est vérifiée auprès de son service, avec la correction à faire si elle ne marche pas.</p>}
+          </Card>
+          <Notice tone="green">🔒 Tes clés sont chiffrées dans la base (AES-256) et ne sont jamais renvoyées au navigateur. Seul le propriétaire peut les voir ou les modifier.</Notice>
           <Card title="URLs à configurer dans tes outils">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 text-sm">
               <div><div className="label">Stripe → Développeurs → Webhooks</div><CopyField value={`${base}/api/webhooks/stripe`} /></div>

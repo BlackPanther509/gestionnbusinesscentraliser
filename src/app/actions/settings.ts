@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { randomBytes } from "node:crypto";
-import { requireUser, requireOwner, hashPassword } from "@/lib/auth";
+import { requireUser, requireOwner, isOwner, hashPassword, revokeSessions, createSession } from "@/lib/auth";
 import { sendEmail, emailLayout } from "@/lib/email";
 import { SECTIONS } from "@/lib/permissions";
 import { setConfig, INTEGRATIONS, appUrl } from "@/lib/config";
@@ -16,13 +16,43 @@ import type { Role } from "@prisma/client";
 
 const GENERAL = ["MONTHLY_GOAL", "COMPANY_NAME", "BUSINESS_NICHE", "FOLLOWUP_DAYS", "AUTO_IDEAS", "CRON_SECRET"];
 
+/** Déconnecte tous les appareils du membre connecté (en cas de doute sur un téléphone perdu, etc.). */
+export async function logoutEverywhere() {
+  const me = await requireUser();
+  await revokeSessions(me.id);
+  redirect("/login");
+}
+
+/** Format attendu de certaines clés : évite d'enregistrer une mauvaise valeur sans s'en rendre compte. */
+const KEY_FORMAT: Record<string, [RegExp, string]> = {
+  ANTHROPIC_API_KEY: [/^sk-ant-[\w-]{20,}$/, "La clé Claude doit commencer par sk-ant- (console.anthropic.com → API Keys)."],
+  STRIPE_SECRET_KEY: [/^(sk|rk)_(live|test)_\w{10,}$/, "La clé Stripe doit être une clé secrète sk_live_… ou restreinte rk_live_…."],
+  STRIPE_WEBHOOK_SECRET: [/^whsec_\w+$/, "Le secret webhook Stripe commence par whsec_."],
+  RESEND_API_KEY: [/^re_\w+$/, "La clé Resend commence par re_."],
+  META_ADS_ACCOUNT_ID: [/^(act_)?\d{6,}([\s,;]+(act_)?\d{6,})*$/, "ID de compte publicitaire : chiffres (act_123…), plusieurs séparés par des virgules."],
+  YOUTUBE_CHANNEL_ID: [/^UC[\w-]{20,}$/, "L'ID de chaîne YouTube commence par UC."],
+  EMAIL_FROM: [/^([^<>@]+<)?[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}>?$/i, "Expéditeur : Nom <adresse@tondomaine.com>."],
+};
+
+export async function testIntegrations() {
+  await requireOwner();
+  const { runHealthChecks } = await import("@/lib/health");
+  await runHealthChecks();
+  redirect("/reglages?tab=integrations&notice=Connexions+testées");
+}
+
 export async function saveSettings(fd: FormData) {
-  await requireUser(["ADMIN"]);
+  const me = await requireUser(["ADMIN"]);
+  const owner = await isOwner(me);
   const allowed = new Set<string>([...GENERAL, ...INTEGRATIONS.flatMap((g) => g.keys.map((k) => k.key as string))]);
   for (const [k, v] of fd.entries()) {
     if (!allowed.has(k) || typeof v !== "string") continue;
     if (v === "••••••••") continue; // valeur masquée non modifiée
+    // seules les préférences générales sont modifiables par un autre admin : les clés API restent au propriétaire
+    if (!owner && (!GENERAL.includes(k) || k === "CRON_SECRET")) continue;
     if (fd.get(`__clear_${k}`)) { await setConfig(k, ""); continue; }
+    const fmt = KEY_FORMAT[k];
+    if (fmt && v.trim() && !fmt[0].test(v.trim())) redirect(`/reglages?tab=${s(fd, "__tab") || "general"}&error=${encodeURIComponent(fmt[1])}`);
     if (v.trim() !== "" || GENERAL.includes(k)) await setConfig(k, v.trim());
   }
   redirect(`/reglages?tab=${s(fd, "__tab") || "general"}&notice=Enregistré`);
@@ -41,10 +71,12 @@ export async function saveProfile(fd: FormData) {
   }
   const pw = s(fd, "password");
   if (pw) {
-    if (pw.length < 8) redirect("/reglages?tab=profil&error=Mot+de+passe+%3A+8+caract%C3%A8res+minimum");
+    if (pw.length < 10) redirect("/reglages?tab=profil&error=Mot+de+passe+%3A+10+caract%C3%A8res+minimum");
     data.passwordHash = await hashPassword(pw);
   }
   await db.user.update({ where: { id: me.id }, data });
+  // nouveau mot de passe : tous les autres appareils sont déconnectés, celui-ci reste connecté
+  if (data.passwordHash) { await revokeSessions(me.id); await createSession(me.id); }
   redirect("/reglages?tab=profil&notice=Profil+enregistré");
 }
 

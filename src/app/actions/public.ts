@@ -63,9 +63,9 @@ export async function submitClientRequest(token: string, _: unknown, fd: FormDat
 /** Activation d'un compte invité : le membre choisit son mot de passe puis est connecté. */
 export async function acceptInvite(token: string, _: unknown, fd: FormData) {
   const u = token ? await db.user.findFirst({ where: { inviteToken: token, active: true } }) : null;
-  if (!u) return { error: "Ce lien d'invitation n'est plus valide. Demande une nouvelle invitation." };
+  if (!u || (u.invitedAt && Date.now() - u.invitedAt.getTime() > 14 * 864e5)) return { error: "Ce lien d'invitation n'est plus valide (14 jours max). Demande une nouvelle invitation." };
   const pw = s(fd, "password");
-  if (pw.length < 8) return { error: "Mot de passe : 8 caractères minimum" };
+  if (pw.length < 10) return { error: "Mot de passe : 10 caractères minimum" };
   if (pw !== s(fd, "confirm")) return { error: "Les deux mots de passe ne correspondent pas" };
   await db.user.update({ where: { id: u.id }, data: { passwordHash: await hashPassword(pw), inviteToken: null, joinedAt: new Date(), name: s(fd, "name") || u.name } });
   await createSession(u.id);

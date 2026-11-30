@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { ask, parseJson } from "./ai";
+import { ask, parseJson, aiError } from "./ai";
 import { getConfig } from "./config";
 import { EXPENSE_CATEGORIES, eur, daysAgo, dateFr, LEAD_STATUS_LABEL, pct } from "./utils";
 
@@ -11,8 +11,9 @@ export async function runAgent<T>(job: string, fn: () => Promise<T>): Promise<T>
     await db.agentRun.update({ where: { id: run.id }, data: { status: "OK", finishedAt: new Date(), message: typeof r === "string" ? r : JSON.stringify(r).slice(0, 2000) } });
     return r;
   } catch (e) {
-    await db.agentRun.update({ where: { id: run.id }, data: { status: "ERROR", finishedAt: new Date(), message: (e as Error).message.slice(0, 2000) } });
-    throw e;
+    const m = aiError(e);
+    await db.agentRun.update({ where: { id: run.id }, data: { status: "ERROR", finishedAt: new Date(), message: m.slice(0, 2000) } });
+    throw new Error(m);
   }
 }
 

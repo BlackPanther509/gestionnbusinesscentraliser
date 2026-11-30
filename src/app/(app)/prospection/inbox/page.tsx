@@ -8,7 +8,7 @@ import { LEAD_STATUS_LABEL, PLATFORM_LABEL, dateTimeFr, cn } from "@/lib/utils";
 import { Composer } from "./composer";
 import type { Platform, Prisma } from "@prisma/client";
 
-export default async function Inbox({ searchParams }: { searchParams: Promise<{ lead?: string; q?: string; channel?: string; filter?: string; error?: string }> }) {
+export default async function Inbox({ searchParams }: { searchParams: Promise<{ lead?: string; q?: string; channel?: string; filter?: string; error?: string; notice?: string }> }) {
   const sp = await searchParams;
   const where: Prisma.LeadWhereInput = {
     messages: { some: {} },
@@ -25,9 +25,10 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
   return (
     <>
       <PageHeader title="Messagerie unifiée" subtitle={unipile ? "LinkedIn + Instagram connectés via Unipile — les messages arrivent en temps réel" : "Connecte Unipile (Réglages) pour centraliser tes DM LinkedIn & Instagram. En attendant, journalise tes échanges ici."}>
-        {unipile && <form action={syncInboxAction}><Submit className="btn-ghost" pendingText="Synchro…">↻ Synchroniser</Submit></form>}
+        {unipile && <form action={syncInboxAction}><Submit className="btn" pendingText="Import en cours…">Connecter et importer mes messages</Submit></form>}
       </PageHeader>
       {sp.error && <Notice tone="red">{sp.error}</Notice>}
+      {sp.notice && <Notice tone="green">{sp.notice}</Notice>}
       <div className="card grid grid-cols-1 overflow-hidden !p-0 md:grid-cols-[320px_1fr]">
         <div className="flex h-[75vh] min-h-0 flex-col border-r border-zinc-200">
           <form className="space-y-2 border-b border-zinc-200 p-2">

@@ -4,7 +4,19 @@ import { requireConfig } from "./config";
 export const AI_MODEL = "claude-opus-5-5";
 
 export async function anthropic() {
-  return new Anthropic({ apiKey: await requireConfig("ANTHROPIC_API_KEY") });
+  const key = await requireConfig("ANTHROPIC_API_KEY");
+  if (!key.startsWith("sk-ant-")) throw new Error("La clé Claude enregistrée n'est pas une clé API Anthropic (elle doit commencer par sk-ant-). Remplace-la dans Réglages → Intégrations → IA.");
+  return new Anthropic({ apiKey: key });
+}
+
+/** Traduit les erreurs de l'API Claude en message clair. */
+export function aiError(e: unknown) {
+  const m = e instanceof Error ? e.message : String(e);
+  if (/authentication_error|invalid x-api-key|invalid bearer/i.test(m)) return "Clé Claude refusée par Anthropic (invalide ou révoquée). Crée une nouvelle clé sur console.anthropic.com et colle-la dans Réglages → Intégrations.";
+  if (/credit balance|billing|insufficient/i.test(m)) return "Crédit Anthropic épuisé : recharge ton compte sur console.anthropic.com → Billing.";
+  if (/rate_limit|429/i.test(m)) return "Trop de demandes à Claude en même temps : réessaie dans une minute.";
+  if (/overloaded|529/i.test(m)) return "Claude est surchargé en ce moment : réessaie dans quelques instants.";
+  return m;
 }
 
 type AskOpts = {

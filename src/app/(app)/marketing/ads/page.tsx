@@ -4,7 +4,9 @@ import { db } from "@/lib/db";
 import { PageHeader, Card, Stat, Grid, Badge, Empty, RangePicker, Notice, Bar } from "@/components/ui";
 import { BarC } from "@/components/charts";
 import { Submit } from "@/components/forms";
-import { syncAdsAction, addManualSpendAction } from "@/app/actions/marketing";
+import { syncAdsAction, addManualSpendAction, chooseAdAccounts } from "@/app/actions/marketing";
+import { listAdAccounts } from "@/lib/integrations/ads";
+import { requireUser, isOwner } from "@/lib/auth";
 import { acquisition } from "@/lib/acquisition";
 import { getConfig } from "@/lib/config";
 import { dayKeys } from "@/lib/metrics";
@@ -12,7 +14,7 @@ import { eur, num, fmtPct, rangeFrom, dateTimeFr, LEAD_STATUS_LABEL } from "@/li
 
 const money = (v: number | null, d = 0) => (v === null ? "—" : eur(v, d));
 
-export default async function AdsPage({ searchParams }: { searchParams: Promise<{ range?: string; notice?: string; error?: string }> }) {
+export default async function AdsPage({ searchParams }: { searchParams: Promise<{ range?: string; notice?: string; error?: string; comptes?: string }> }) {
   const sp = await searchParams;
   const { from, label, days } = rangeFrom(sp.range);
   const [a, accountId, lastRun, adLeads] = await Promise.all([
@@ -26,6 +28,12 @@ export default async function AdsPage({ searchParams }: { searchParams: Promise<
     }),
   ]);
 
+  const me = await requireUser();
+  const owner = await isOwner(me);
+  const selected = (accountId || "").split(/[\s,;]+/).filter(Boolean).map((x) => (x.startsWith("act_") ? x : `act_${x}`));
+  let accounts: Awaited<ReturnType<typeof listAdAccounts>> = [];
+  let accountsError = "";
+  if (sp.comptes && owner) { try { accounts = await listAdAccounts(); } catch (e) { accountsError = (e as Error).message; } }
   const keys = dayKeys(Math.min(days, 90));
   const chart = keys.map((k) => ({
     jour: k.slice(5).split("-").reverse().join("/"),
@@ -39,6 +47,7 @@ export default async function AdsPage({ searchParams }: { searchParams: Promise<
     <>
       <PageHeader title="Ads" subtitle={`Ce que rapporte chaque euro de pub, du clic jusqu'à l'encaissement · ${label}`}>
         <RangePicker base="/marketing/ads" current={sp.range} />
+        {owner && <Link href={sp.comptes ? "/marketing/ads" : "/marketing/ads?comptes=1"} className="btn-ghost">{sp.comptes ? "Fermer" : `Comptes connectés (${selected.length})`}</Link>}
         {accountId && <form action={syncAdsAction}><Submit className="btn" pendingText="Synchro…">Synchroniser Ads Manager</Submit></form>}
       </PageHeader>
 
@@ -51,6 +60,25 @@ export default async function AdsPage({ searchParams }: { searchParams: Promise<
           <code className="rounded bg-zinc-100 px-1.5 py-0.5 text-[12px]">utm_source=facebook&amp;utm_medium=ads&amp;utm_campaign={"{{campaign.name}}"}&amp;utm_content={"{{ad.id}}"}</code>.
           En attendant, tu peux saisir tes dépenses à la main plus bas.
         </Notice>
+      )}
+
+      {sp.comptes && owner && (
+        <Card title="Choisis les comptes publicitaires à suivre" className="mb-4" action={<span className="text-[12px] text-muted">Classés par dépense sur 90 jours</span>}>
+          {accountsError ? <Notice tone="red">{accountsError}</Notice> : (
+            <form action={chooseAdAccounts}>
+              <div className="grid max-h-[420px] gap-2 overflow-y-auto sm:grid-cols-2">
+                {accounts.map((ac) => (
+                  <label key={ac.id} className="flex cursor-pointer items-center gap-3 rounded-[14px] border border-zinc-200 px-3 py-2.5 hover:bg-zinc-50">
+                    <input type="checkbox" name="account" value={ac.id} defaultChecked={selected.includes(ac.id)} />
+                    <span className="min-w-0 flex-1"><span className="block truncate text-[13.5px] font-semibold">{ac.name}</span><span className="block truncate text-[12px] text-muted">{ac.business || "sans business"} · {ac.id.replace("act_", "")}</span></span>
+                    <span className={ac.spend90 ? "text-[13px] font-semibold tabular-nums" : "text-[12px] text-muted"}>{ac.spend90 ? `${num(ac.spend90)} ${ac.currency === "EUR" ? "€" : ac.currency}` : "0 dépense"}</span>
+                  </label>
+                ))}
+              </div>
+              <div className="mt-3 flex items-center gap-3"><Submit className="btn btn--primary" pendingText="Synchro…">Enregistrer et synchroniser 90 jours</Submit><span className="text-[12px] text-muted">Tu peux en cocher plusieurs : les chiffres s&apos;additionnent.</span></div>
+            </form>
+          )}
+        </Card>
       )}
 
       <Grid cols={4}>

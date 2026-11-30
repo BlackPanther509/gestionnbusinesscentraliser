@@ -7,17 +7,22 @@ import type { Role, User } from "@prisma/client";
 import { canAccess, type SectionKey } from "./permissions";
 
 const COOKIE = "pilotage_session";
-const secret = () => new TextEncoder().encode(process.env.AUTH_SECRET || "insecure-dev-secret-please-set-AUTH_SECRET");
+const secret = () => {
+  const s = process.env.AUTH_SECRET;
+  if (!s && process.env.NODE_ENV === "production") throw new Error("AUTH_SECRET manquant : configuration de sécurité incomplète.");
+  return new TextEncoder().encode(s || "insecure-dev-secret-please-set-AUTH_SECRET");
+};
 
 export async function hashPassword(p: string) {
-  return bcrypt.hash(p, 10);
+  return bcrypt.hash(p, 12);
 }
 export async function verifyPassword(p: string, h: string) {
   return bcrypt.compare(p, h);
 }
 
 export async function createSession(userId: string) {
-  const token = await new SignJWT({ sub: userId })
+  const u = await db.user.findUnique({ where: { id: userId }, select: { sessionVersion: true } });
+  const token = await new SignJWT({ sub: userId, v: u?.sessionVersion ?? 0 })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("30d")
@@ -34,18 +39,24 @@ export async function destroySession() {
 export async function verifyToken(token?: string) {
   if (!token) return null;
   try {
-    const { payload } = await jwtVerify(token, secret());
-    return payload.sub as string;
+    const { payload } = await jwtVerify(token, secret(), { algorithms: ["HS256"] });
+    return { id: payload.sub as string, v: Number(payload.v ?? 0) };
   } catch {
     return null;
   }
 }
 
 export async function currentUser(): Promise<User | null> {
-  const id = await verifyToken((await cookies()).get(COOKIE)?.value);
-  if (!id) return null;
-  const u = await db.user.findUnique({ where: { id } });
-  return u && u.active ? u : null;
+  const t = await verifyToken((await cookies()).get(COOKIE)?.value);
+  if (!t) return null;
+  const u = await db.user.findUnique({ where: { id: t.id } });
+  // compte désactivé, mot de passe changé ou « déconnecter tous les appareils » : la session ne vaut plus rien
+  return u && u.active && u.sessionVersion === t.v ? u : null;
+}
+
+/** Révoque toutes les sessions ouvertes d'un membre (tous ses appareils). */
+export async function revokeSessions(userId: string) {
+  await db.user.update({ where: { id: userId }, data: { sessionVersion: { increment: 1 } } });
 }
 
 export async function requireUser(roles?: Role[]): Promise<User> {

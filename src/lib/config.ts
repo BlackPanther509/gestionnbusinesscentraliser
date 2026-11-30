@@ -1,4 +1,5 @@
 import { db } from "./db";
+import { encrypt, decrypt, isEncrypted } from "./crypto";
 
 /** Toutes les clés d'intégration : modifiables depuis Réglages > Intégrations (stockées en base)
  *  ou via variables d'environnement (prioritaires si définies côté hébergeur). */
@@ -62,7 +63,10 @@ export async function getConfig(key: string): Promise<string | null> {
   const c = cache.get(key);
   if (c && Date.now() - c.t < 10_000) return c.v;
   const row = await db.setting.findUnique({ where: { key } });
-  const v = row?.value || null;
+  let v = row?.value ? decrypt(row.value) : null;
+  // ancienne valeur en clair : chiffrée au passage
+  if (row?.value && v && isSecret(key) && !isEncrypted(row.value)) await db.setting.update({ where: { key }, data: { value: encrypt(v) } }).catch(() => {});
+  if (v === "") v = null;
   cache.set(key, { v, t: Date.now() });
   return v;
 }
@@ -79,7 +83,21 @@ export async function setConfig(key: string, value: string) {
     await db.setting.deleteMany({ where: { key } });
     return;
   }
-  await db.setting.upsert({ where: { key }, create: { key, value }, update: { value } });
+  const stored = isSecret(key) ? encrypt(value) : value;
+  await db.setting.upsert({ where: { key }, create: { key, value: stored }, update: { value: stored } });
+}
+
+const SECRET_KEYS = new Set<string>([...INTEGRATIONS.flatMap((g) => g.keys.filter((k) => k.secret).map((k) => k.key as string)), "CRON_SECRET", "WEBHOOK_TOKEN"]);
+export function isSecret(key: string) {
+  return SECRET_KEYS.has(key);
+}
+
+/** Chiffre toutes les clés encore stockées en clair. */
+export async function encryptStoredSecrets() {
+  const rows = await db.setting.findMany({ where: { key: { in: [...SECRET_KEYS] } } });
+  let n = 0;
+  for (const r of rows) if (r.value && !isEncrypted(r.value)) { await db.setting.update({ where: { key: r.key }, data: { value: encrypt(r.value) } }); n++; }
+  return n;
 }
 
 export function appUrl() {

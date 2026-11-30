@@ -31,6 +31,7 @@ model User {
   inviteToken      String?
   invitedAt        DateTime?
   joinedAt         DateTime?
+  sessionVersion   Int      @default(0) // incrémenté = toutes les sessions de ce membre sont révoquées
   createdAt        DateTime @default(now())
 
   leadsSet         Lead[]        @relation("LeadSetter")
@@ -603,6 +604,9 @@ model KnowledgeDoc {
   folder    String // Closing, Setting, Delivery, Offres, Contenu, Prospection, Process...
   title     String
   content   String   @default("")
+  kind      String   @default("doc") // doc | video | file
+  mediaUrl  String? // vidéo (YouTube, Vimeo, Loom, Drive, mp4) ou document (PDF, Google Docs…) lisible dans l'app
+  position  Int      @default(0) // ordre dans le module de formation
   tags      String[]
   updatedAt DateTime @updatedAt
   createdAt DateTime @default(now())
@@ -639,4 +643,29 @@ model HabitLog {
   date    DateTime @db.Date
 
   @@unique([habitId, date])
+}
+
+/** Tentatives de connexion (anti force brute). */
+model LoginAttempt {
+  id    String   @id @default(cuid())
+  key   String // email ou adresse IP
+  ok    Boolean  @default(false)
+  at    DateTime @default(now())
+
+  @@index([key, at])
+}
+
+/** Liens de paiement Stripe créés depuis l'app. */
+model PaymentLink {
+  id        String   @id @default(cuid())
+  stripeId  String   @unique
+  url       String
+  name      String
+  amount    Float
+  currency  String   @default("eur")
+  installments Int   @default(1)
+  offerId   String?
+  leadId    String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
 }

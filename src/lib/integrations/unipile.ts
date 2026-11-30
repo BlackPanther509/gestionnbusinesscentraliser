@@ -1,5 +1,5 @@
 import { db } from "../db";
-import { requireConfig } from "../config";
+import { requireConfig, appUrl, webhookToken, getConfig, setConfig } from "../config";
 import type { Platform } from "@prisma/client";
 
 async function base() {
@@ -82,9 +82,27 @@ export async function sendUnipileMessage(chatId: string, text: string) {
   return r.json() as Promise<{ message_id?: string }>;
 }
 
-/** Rattrapage : importe les 50 dernières conversations et leurs messages. */
+/** Crée (une seule fois) le webhook Unipile qui pousse chaque nouveau message dans l'app en temps réel. */
+export async function ensureUnipileWebhook() {
+  const url = `${appUrl()}/api/webhooks/unipile?token=${await webhookToken()}`;
+  if ((await getConfig("UNIPILE_WEBHOOK_URL")) === url) return "déjà actif";
+  const list = await uni("/webhooks").catch(() => ({ items: [] }));
+  const exists = (list.items || []).some((w: { request_url?: string }) => w.request_url === url);
+  if (!exists) await uni("/webhooks", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ request_url: url, source: "messaging", name: "Ummiz Dashboard" }) });
+  await setConfig("UNIPILE_WEBHOOK_URL", url);
+  return exists ? "déjà actif" : "créé";
+}
+
+/** Comptes connectés dans Unipile (Instagram, LinkedIn, WhatsApp…). */
+export async function unipileAccounts() {
+  const r = await uni("/accounts");
+  return (r.items || []) as { id: string; type?: string; name?: string }[];
+}
+
+/** Rattrapage : importe les dernières conversations de chaque compte et leurs messages. */
 export async function syncUnipile() {
-  const chats = await uni("/chats?limit=50");
+  await ensureUnipileWebhook().catch(() => {});
+  const chats = await uni("/chats?limit=100");
   let n = 0;
   for (const c of chats.items || []) {
     const atts = await uni(`/chats/${c.id}/attendees`).catch(() => ({ items: [] }));

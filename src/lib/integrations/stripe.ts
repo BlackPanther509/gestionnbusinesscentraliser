@@ -31,6 +31,13 @@ export async function upsertCharge(stripe: Stripe, ch: Stripe.Charge) {
     },
     update: { amount, status, email },
   });
+  // paiement via un lien créé depuis l'app : rattaché directement au prospect
+  const leadId = ch.metadata?.leadId;
+  if (leadId && !p.dealId) {
+    const lead = await db.lead.findUnique({ where: { id: leadId }, include: { deals: { orderBy: { signedAt: "desc" }, take: 1 } } });
+    if (lead?.deals[0]) await db.payment.update({ where: { id: p.id }, data: { dealId: lead.deals[0].id, clientId: lead.deals[0].clientId } });
+    else if (lead && !email) await db.payment.update({ where: { id: p.id }, data: { email: lead.email } });
+  }
   if (status === "refunded") await db.commission.deleteMany({ where: { paymentId: p.id, status: "DUE" } });
   else await attachPayment(p.id);
   return p;
@@ -61,4 +68,33 @@ export async function importStripeHistory(days = 90) {
     n++;
   }
   return n;
+}
+
+/** Crée un lien de paiement Stripe (paiement unique ou mensualités) et l'enregistre dans l'app. */
+export async function createPaymentLink(input: { name: string; amount: number; currency?: string; installments?: number; offerId?: string | null; leadId?: string | null; redirectUrl?: string | null }) {
+  const stripe = await stripeClient();
+  const currency = (input.currency || "eur").toLowerCase();
+  const n = Math.max(1, Math.min(24, Math.round(input.installments || 1)));
+  const unit = Math.round((input.amount / n) * 100);
+  if (unit < 50) throw new Error("Montant trop faible pour Stripe (0,50 € minimum).");
+  const metadata: Record<string, string> = { source: "ummiz", ...(input.offerId ? { offerId: input.offerId } : {}), ...(input.leadId ? { leadId: input.leadId } : {}) };
+  const product = await stripe.products.create({ name: input.name, metadata });
+  const price = await stripe.prices.create({ product: product.id, currency, unit_amount: unit, ...(n > 1 ? { recurring: { interval: "month" as const } } : {}) });
+  const link = await stripe.paymentLinks.create({
+    line_items: [{ price: price.id, quantity: 1 }],
+    metadata,
+    ...(n > 1 ? { subscription_data: { metadata: { ...metadata, installments: String(n) } } } : { payment_intent_data: { metadata } }),
+    ...(input.redirectUrl ? { after_completion: { type: "redirect" as const, redirect: { url: input.redirectUrl } } } : {}),
+    allow_promotion_codes: true,
+    billing_address_collection: "auto",
+    phone_number_collection: { enabled: true },
+  });
+  return db.paymentLink.create({ data: { stripeId: link.id, url: link.url, name: input.name, amount: input.amount, currency, installments: n, offerId: input.offerId || null, leadId: input.leadId || null } });
+}
+
+export async function deactivatePaymentLink(id: string) {
+  const stripe = await stripeClient();
+  const l = await db.paymentLink.findUniqueOrThrow({ where: { id } });
+  await stripe.paymentLinks.update(l.stripeId, { active: false }).catch(() => {});
+  await db.paymentLink.update({ where: { id }, data: { active: false } });
 }

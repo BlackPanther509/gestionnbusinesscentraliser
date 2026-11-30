@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { PageHeader, Card, Badge, Empty, Stat } from "@/components/ui";
 import { Since } from "@/components/since";
+import { fmtDuration } from "@/lib/duration";
 import { Submit } from "@/components/forms";
 import { saveLead, deleteLead, bookAppointment } from "@/app/actions/prospection";
 import { LEAD_STATUS_LABEL, PLATFORM_LABEL, dateTimeFr, dateFr, eur } from "@/lib/utils";
@@ -11,7 +12,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const lead = await db.lead.findUnique({
     where: { id },
-    include: { setter: true, trackingLink: true, post: true, appointments: { include: { closer: true }, orderBy: { startAt: "desc" } }, deals: { include: { offer: true, payments: true } }, calls: true, submissions: { include: { form: true } }, client: true, _count: { select: { messages: true } } },
+    include: { events: { orderBy: { at: "asc" } }, setter: true, trackingLink: true, post: true, appointments: { include: { closer: true }, orderBy: { startAt: "desc" } }, deals: { include: { offer: true, payments: true } }, calls: true, submissions: { include: { form: true } }, client: true, _count: { select: { messages: true } } },
   });
   if (!lead) notFound();
   const [users, links, posts] = await Promise.all([
@@ -69,6 +70,23 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
               <li>Relances : {lead.followUpCount}</li>
               {lead.submissions.map((s) => <li key={s.id}>Formulaire : {s.form.title} ({dateFr(s.createdAt)})</li>)}
             </ul>
+          </Card>
+          <Card title="Historique des étapes">
+            {lead.events.length ? (
+              <ol className="relative space-y-3 border-l border-zinc-200 pl-4">
+                {lead.events.map((e, i) => {
+                  const next = lead.events[i + 1];
+                  return (
+                    <li key={e.id} className="text-[13px]">
+                      <i className="absolute -left-[5px] mt-1.5 h-2.5 w-2.5 rounded-full" style={{ background: next ? "var(--faint)" : "var(--pine)" }} aria-hidden="true" />
+                      <div className="font-semibold">{LEAD_STATUS_LABEL[e.to] || e.to}</div>
+                      <div className="text-[12px] text-muted">{dateTimeFr(e.at)} · {next ? `${fmtDuration(next.at.getTime() - e.at.getTime())} dans cette étape` : <Since date={e.at} prefix="en cours depuis " />}</div>
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : <Empty>—</Empty>}
+            <div className="mt-3 border-t border-zinc-200 pt-2 text-[12.5px]">Dans le pipeline depuis <b><Since date={lead.createdAt} /></b></div>
           </Card>
           <Card title="Rendez-vous">
             {lead.appointments.map((a) => <div key={a.id} className="mb-2 text-sm"><b>{dateTimeFr(a.startAt)}</b> · {a.status} · {a.outcome} {a.closer && `· ${a.closer.name}`}</div>)}

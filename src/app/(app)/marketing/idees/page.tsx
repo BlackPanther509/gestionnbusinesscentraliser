@@ -2,7 +2,8 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { PageHeader, Card, Badge, Empty, Notice } from "@/components/ui";
 import { Submit } from "@/components/forms";
-import { saveIdea, deleteIdea, publishIdeaNow, generateIdeasAction } from "@/app/actions/marketing";
+import { saveIdea, deleteIdea, publishIdeaNow, generateIdeasAction, setIdeaStatus } from "@/app/actions/marketing";
+import { DragBoard } from "@/components/board";
 import { dateTimeFr, PLATFORM_LABEL } from "@/lib/utils";
 import type { ContentIdea } from "@prisma/client";
 
@@ -40,15 +41,15 @@ export default async function IdeasPage({ searchParams }: { searchParams: Promis
       </PageHeader>
       {sp.error && <Notice tone="red">{sp.error}</Notice>}
       <Card title={editing ? "Modifier" : "Nouvelle idée"} className="mb-4"><IdeaForm key={editing?.id || "new"} idea={editing} /></Card>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
+      <DragBoard move={setIdeaStatus} className="grid grid-cols-1 gap-4 lg:grid-cols-5">
         {COLS.map((c) => {
           const list = ideas.filter((i) => i.status === c.s);
           return (
-            <div key={c.s} className="rounded-xl bg-zinc-100/70 p-3">
+            <div key={c.s} data-drop={c.s} className="rounded-xl bg-zinc-100/70 p-3">
               <div className="mb-2 text-sm font-semibold">{c.l} <span className="text-zinc-400">{list.length}</span></div>
-              <div className="space-y-2">
+              <div data-drop-list="" className="min-h-16 space-y-2">
                 {list.length ? list.map((i) => (
-                  <div key={i.id} className="rounded-lg border border-zinc-200 bg-white p-3 text-sm shadow-sm">
+                  <div key={i.id} data-drag={i.id} className="rounded-lg border border-zinc-200 bg-white p-3 text-sm shadow-sm">
                     <Link href={`/marketing/idees?edit=${i.id}`} className="font-medium hover:underline">{i.title}</Link>
                     <p className="mt-1 line-clamp-3 text-xs text-zinc-500 whitespace-pre-line">{i.body}</p>
                     <div className="mt-2 flex flex-wrap gap-1">{i.platforms.map((p) => <Badge key={p} tone="indigo">{PLATFORM_LABEL[p]}</Badge>)}{i.source && i.source !== "manuel" && <Badge tone="purple">{i.source}</Badge>}</div>
@@ -65,7 +66,7 @@ export default async function IdeasPage({ searchParams }: { searchParams: Promis
             </div>
           );
         })}
-      </div>
+      </DragBoard>
     </>
   );
 }

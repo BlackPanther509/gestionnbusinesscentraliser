@@ -58,4 +58,7 @@ export async function maybeCheckAlerts() {
   if (Date.now() - last < 15 * 60e3) return;
   await setConfig("ALERTS_LAST_CHECK", String(Date.now()));
   await sendStaleLeadAlerts().catch(() => {});
+  // clés encore stockées en clair (anciennes saisies) : chiffrées automatiquement
+  const { encryptStoredSecrets } = await import("./config");
+  await encryptStoredSecrets().catch(() => {});
 }

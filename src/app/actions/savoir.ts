@@ -4,12 +4,15 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireUser, requireSection } from "@/lib/auth";
 import { startOfDay } from "@/lib/utils";
-import { s, so, n, d, msg } from "./_h";
+import { s, so, n, d } from "./_h";
 
 export async function saveDoc(fd: FormData) {
   await requireSection("savoir");
   const id = s(fd, "id");
-  const data = { folder: s(fd, "folder") || "Général", title: s(fd, "title"), content: s(fd, "content"), tags: s(fd, "tags").split(",").map((t) => t.trim()).filter(Boolean) };
+  const mediaUrl = s(fd, "mediaUrl");
+  if (mediaUrl && !/^https?:\/\//i.test(mediaUrl)) redirect(`/savoir?new=1&error=${encodeURIComponent("Le lien doit commencer par https://")}`);
+  const kind = ["doc", "video", "file"].includes(s(fd, "kind")) ? s(fd, "kind") : mediaUrl ? "video" : "doc";
+  const data = { folder: s(fd, "folder") || "Général", title: s(fd, "title"), content: s(fd, "content"), kind, mediaUrl: mediaUrl || null, position: n(fd, "position"), tags: s(fd, "tags").split(",").map((t) => t.trim()).filter(Boolean) };
   const doc = id ? await db.knowledgeDoc.update({ where: { id }, data }) : await db.knowledgeDoc.create({ data });
   redirect(`/savoir?doc=${doc.id}`);
 }
@@ -66,5 +69,5 @@ export async function askJarvis(history: { role: "user" | "assistant"; content: 
     const { jarvisChat } = await import("@/lib/jarvis");
     const r = await jarvisChat(history.slice(-20));
     return { ok: true as const, text: r.text, used: r.used };
-  } catch (e) { return { ok: false as const, error: msg(e) }; }
+  } catch (e) { const { aiError } = await import("@/lib/ai"); return { ok: false as const, error: aiError(e) }; }
 }

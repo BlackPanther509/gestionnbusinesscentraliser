@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { PageHeader, Card, Stat, Grid, RangePicker, Empty, Avatar, Bar } from "@/components/ui";
 import { Submit } from "@/components/forms";
 import { Since } from "@/components/since";
+import { BarC } from "@/components/charts";
 import { fmtDuration } from "@/lib/duration";
 import { staleLeadsWhere } from "@/lib/alerts";
 import { runJob } from "@/app/actions/settings";
@@ -45,6 +46,22 @@ export default async function SpeedPage({ searchParams }: { searchParams: Promis
   const stageRows = ORDER.filter((k) => stages.has(k)).map((k) => ({ k, avgDone: avg(stages.get(k)!.done), passages: stages.get(k)!.done.length, open: stages.get(k)!.open.length, avgOpen: avg(stages.get(k)!.open) }));
   const maxStage = Math.max(1, ...stageRows.map((r) => r.avgDone));
 
+  // passages d'une étape à une autre (A → B) et délai depuis l'entrée du prospect jusqu'à chaque étape
+  const trans = new Map<string, number[]>();
+  const reach = new Map<string, number[]>();
+  for (const l of leads) {
+    l.events.forEach((e, i) => {
+      const next = l.events[i + 1];
+      if (next) { const k = `${e.to}>${next.to}`; trans.set(k, [...(trans.get(k) || []), next.at.getTime() - e.at.getTime()]); }
+      if (e.from !== null && !l.events.slice(0, i).some((p) => p.to === e.to)) reach.set(e.to, [...(reach.get(e.to) || []), e.at.getTime() - l.createdAt.getTime()]);
+    });
+  }
+  const stLabel = (k: string) => LEAD_STATUS_LABEL[k] || k;
+  const transRows = [...trans].map(([k, v]) => { const [a, b] = k.split(">"); return { a, b, n: v.length, avg: avg(v), med: median(v) }; })
+    .sort((x, y) => ORDER.indexOf(x.a) - ORDER.indexOf(y.a) || y.n - x.n);
+  const reachRows = ORDER.filter((k) => reach.has(k)).map((k) => ({ k, avg: avg(reach.get(k)!), med: median(reach.get(k)!), n: reach.get(k)!.length }));
+  const reachChart = reachRows.map((r) => ({ etape: stLabel(r.k), heures: Math.round((r.med / H) * 10) / 10 }));
+
   const perSetter = users.filter((u) => u.role !== "DELIVERY").map((u) => {
     const mine = inbound.filter((l) => l.setterId === u.id && l.contactedAt).map((l) => l.contactedAt!.getTime() - l.createdAt.getTime()).filter((x) => x >= 0);
     return { u, avg: avg(mine), n: mine.length, late: stale.filter((l) => l.setterId === u.id).length };
@@ -84,6 +101,18 @@ export default async function SpeedPage({ searchParams }: { searchParams: Promis
               <Bar value={r.avgDone} max={maxStage} tone={r.avgDone > 3 * 24 * H ? "red" : r.avgDone > 24 * H ? "amber" : "green"} />
             </div>
           ))}</div> : <Empty>L&apos;historique se remplit au fil des changements d&apos;étape.</Empty>}
+        </Card>
+      </div>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-5">
+        <Card title="Depuis l'entrée du prospect : combien de temps pour atteindre chaque étape" className="lg:col-span-3" action={<span className="text-[12px] text-muted">médiane, en heures</span>}>
+          {reachChart.length ? <BarC data={reachChart} x="etape" series={[{ key: "heures", label: "Heures (médiane)" }]} height={260} /> : <Empty>Le graphique se remplit au fil des changements d&apos;étape.</Empty>}
+          {reachRows.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{reachRows.map((r) => <span key={r.k} className="spill"><i style={{ background: "var(--pine)" }} />{stLabel(r.k)} : {dur(r.med)} <span className="text-muted">({r.n})</span></span>)}</div>}
+        </Card>
+        <Card title="D'une étape à l'autre" className="lg:col-span-2">
+          {transRows.length ? <div className="max-h-[340px] overflow-y-auto"><table className="table"><thead><tr><th>Passage</th><th>Médiane</th><th>Moyenne</th><th>Nb</th></tr></thead><tbody>
+            {transRows.map((t) => <tr key={t.a + t.b}><td className="font-medium">{stLabel(t.a)} → {stLabel(t.b)}</td><td className="font-semibold">{dur(t.med)}</td><td>{dur(t.avg)}</td><td>{t.n}</td></tr>)}
+          </tbody></table></div> : <Empty>Aucun passage enregistré sur la période.</Empty>}
         </Card>
       </div>
 

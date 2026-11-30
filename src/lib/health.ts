@@ -1,0 +1,133 @@
+import { getConfig, setConfig } from "./config";
+import { db } from "./db";
+
+export type Check = { key: string; label: string; ok: boolean; detail: string; fix?: string };
+
+const T = 12_000;
+async function get(url: string, headers: Record<string, string> = {}) {
+  const r = await fetch(url, { headers, signal: AbortSignal.timeout(T) });
+  let body: unknown = null;
+  try { body = await r.json(); } catch { /* corps non JSON */ }
+  return { ok: r.ok, status: r.status, body: body as Record<string, unknown> | null };
+}
+const errOf = (b: Record<string, unknown> | null) => {
+  const e = (b?.error ?? b?.message ?? b) as unknown;
+  if (typeof e === "string") return e;
+  if (e && typeof e === "object") return String((e as { message?: string }).message || JSON.stringify(e)).slice(0, 220);
+  return "réponse inattendue";
+};
+const WEBMAIL = /@(gmail|googlemail|hotmail|outlook|live|yahoo|icloud|me|aol|proton|protonmail|orange|free|sfr|laposte)\./i;
+
+/** Teste chaque intégration configurée contre son vrai service et explique quoi corriger. */
+export async function runHealthChecks(): Promise<Check[]> {
+  const c = async (k: string) => (await getConfig(k)) || "";
+  const out: Check[] = [];
+  const add = (x: Check) => out.push(x);
+  const safe = async (key: string, label: string, fn: () => Promise<Omit<Check, "key" | "label">>) => {
+    try { add({ key, label, ...(await fn()) }); }
+    catch (e) { add({ key, label, ok: false, detail: `Service injoignable : ${(e as Error).message}` }); }
+  };
+
+  const anthropic = await c("ANTHROPIC_API_KEY");
+  if (anthropic) await safe("ANTHROPIC_API_KEY", "Claude (Jarvis, IA, veille)", async () => {
+    if (!anthropic.startsWith("sk-ant-")) return { ok: false, detail: "Ce n'est pas une clé API Anthropic (elle doit commencer par sk-ant-).", fix: "console.anthropic.com → API Keys → Create Key, puis colle la clé complète." };
+    const r = await get("https://api.anthropic.com/v1/models?limit=1", { "x-api-key": anthropic, "anthropic-version": "2023-06-01" });
+    return r.ok ? { ok: true, detail: "Clé valide." } : { ok: false, detail: `Refusée par Anthropic (${r.status}) : ${errOf(r.body)}`, fix: r.status === 401 ? "Clé révoquée ou mal copiée : recrée-la." : "Vérifie le crédit et la facturation du compte Anthropic." };
+  });
+
+  const stripe = await c("STRIPE_SECRET_KEY");
+  if (stripe) await safe("STRIPE_SECRET_KEY", "Stripe (paiements, liens de paiement)", async () => {
+    if (!/^(sk|rk)_(live|test)_/.test(stripe)) return { ok: false, detail: "Ce n'est pas une clé secrète Stripe (sk_live_… ou rk_live_…).", fix: "dashboard.stripe.com → Développeurs → Clés API → Clé secrète." };
+    const r = await get("https://api.stripe.com/v1/balance", { Authorization: `Bearer ${stripe}` });
+    return r.ok ? { ok: true, detail: stripe.includes("_test_") ? "Clé valide (mode TEST : aucun vrai paiement)." : "Clé valide (mode live)." } : { ok: false, detail: `Refusée par Stripe (${r.status}) : ${errOf(r.body)}` };
+  });
+
+  const resend = await c("RESEND_API_KEY");
+  if (resend) await safe("RESEND_API_KEY", "Emails (invitations, alertes)", async () => {
+    const from = (await c("EMAIL_FROM")) || "";
+    const r = await get("https://api.resend.com/domains", { Authorization: `Bearer ${resend}` });
+    if (!r.ok) return { ok: false, detail: `Clé Resend refusée (${r.status}) : ${errOf(r.body)}` };
+    const domains = ((r.body?.data as { name: string; status: string }[]) || []);
+    const verified = domains.filter((d) => d.status === "verified").map((d) => d.name);
+    const fromDomain = from.match(/@([^>\s]+)/)?.[1]?.toLowerCase() || "";
+    if (!from) return { ok: false, detail: "Aucun expéditeur (EMAIL_FROM).", fix: verified.length ? `Mets par exemple : Ummiz <contact@${verified[0]}>` : "Vérifie d'abord ton domaine dans Resend." };
+    if (WEBMAIL.test(from)) return { ok: false, detail: `L'expéditeur est une adresse Gmail/Hotmail : Resend refuse d'envoyer avec, donc tes invitations ne partent pas.`, fix: verified.length ? `Remplace EMAIL_FROM par une adresse de ton domaine vérifié, ex : Ummiz <contact@${verified[0]}>` : "resend.com → Domains → Add domain (ton nom de domaine), ajoute les enregistrements DNS affichés, puis mets EMAIL_FROM = Ummiz <contact@tondomaine.com>." };
+    if (!verified.includes(fromDomain)) return { ok: false, detail: `Le domaine ${fromDomain} n'est pas vérifié dans Resend.`, fix: "resend.com → Domains → vérifie ce domaine (enregistrements DNS)." };
+    return { ok: true, detail: `Envoi depuis ${from} (domaine vérifié).` };
+  });
+
+  const cal = await c("CALENDLY_TOKEN");
+  if (cal) await safe("CALENDLY_TOKEN", "Calendly", async () => {
+    const r = await get("https://api.calendly.com/users/me", { Authorization: `Bearer ${cal}` });
+    return r.ok ? { ok: true, detail: `Connecté : ${(r.body?.resource as { name?: string })?.name || "compte"}` } : { ok: false, detail: `Refusé (${r.status}) : ${errOf(r.body)}` };
+  });
+
+  const fathom = await c("FATHOM_API_KEY");
+  if (fathom) await safe("FATHOM_API_KEY", "Fathom (appels)", async () => {
+    const r = await get("https://api.fathom.ai/external/v1/meetings?limit=1", { "X-Api-Key": fathom });
+    return r.ok ? { ok: true, detail: "Clé valide." } : { ok: false, detail: `Refusée (${r.status}) : ${errOf(r.body)}` };
+  });
+
+  const ig = await c("INSTAGRAM_BUSINESS_ID"), metaTok = await c("META_ACCESS_TOKEN");
+  if (metaTok) await safe("META_ACCESS_TOKEN", "Instagram (stats & publication)", async () => {
+    if (!ig) return { ok: false, detail: "Token présent mais ID du compte Instagram Business manquant." };
+    const r = await get(`https://graph.facebook.com/v21.0/${ig}?fields=username,followers_count&access_token=${encodeURIComponent(metaTok)}`);
+    return r.ok ? { ok: true, detail: `@${r.body?.username} · ${r.body?.followers_count ?? "?"} abonnés` } : { ok: false, detail: `Refusé par Meta : ${errOf(r.body)}`, fix: "Token expiré ? Génère un token longue durée (ou un utilisateur système) avec instagram_basic et instagram_manage_insights." };
+  });
+
+  const adsTok = (await c("META_ADS_TOKEN")) || metaTok, adsAcc = await c("META_ADS_ACCOUNT_ID");
+  if (adsTok && adsAcc) await safe("META_ADS_ACCOUNT_ID", "Ads Manager", async () => {
+    const ids = adsAcc.split(/[\s,;]+/).filter(Boolean).map((x) => (x.startsWith("act_") ? x : `act_${x}`));
+    const parts: string[] = []; let ok = true;
+    for (const id of ids) {
+      const r = await get(`https://graph.facebook.com/v21.0/${id}?fields=name,account_status,currency&access_token=${encodeURIComponent(adsTok)}`);
+      if (!r.ok) { ok = false; parts.push(`${id} : ${errOf(r.body)}`); continue; }
+      const ins = await get(`https://graph.facebook.com/v21.0/${id}/insights?date_preset=last_90d&fields=spend&access_token=${encodeURIComponent(adsTok)}`);
+      const spend = Number(((ins.body?.data as { spend?: string }[]) || [])[0]?.spend || 0);
+      parts.push(`${r.body?.name} : ${spend.toFixed(0)} ${r.body?.currency || "€"} dépensés sur 90 j`);
+      if (!spend) ok = false;
+    }
+    return ok ? { ok: true, detail: parts.join(" · ") } : { ok: false, detail: parts.join(" · "), fix: "Ce compte n'a aucune dépense : choisis le bon compte publicitaire dans Marketing → Ads → Comptes connectés." };
+  });
+
+  const yt = await c("YOUTUBE_API_KEY"), ytCh = await c("YOUTUBE_CHANNEL_ID");
+  if (yt) await safe("YOUTUBE_API_KEY", "YouTube", async () => {
+    const r = await get(`https://www.googleapis.com/youtube/v3/channels?part=snippet&id=${ytCh}&key=${yt}`);
+    const item = ((r.body?.items as { snippet?: { title?: string } }[]) || [])[0];
+    return r.ok && item ? { ok: true, detail: `Chaîne : ${item.snippet?.title}` } : { ok: false, detail: r.ok ? "ID de chaîne introuvable (doit commencer par UC…)." : `Refusé : ${errOf(r.body)}` };
+  });
+
+  const li = await c("LINKEDIN_ACCESS_TOKEN");
+  if (li) await safe("LINKEDIN_ACCESS_TOKEN", "LinkedIn (publication)", async () => {
+    const r = await get("https://api.linkedin.com/v2/userinfo", { Authorization: `Bearer ${li}` });
+    return r.ok ? { ok: true, detail: `Connecté : ${r.body?.name || "profil"}${(await c("LINKEDIN_AUTHOR_URN")) ? "" : " — URN auteur manquant pour publier"}` } : { ok: false, detail: `Refusé (${r.status}) : ${errOf(r.body)}`, fix: "Les tokens LinkedIn expirent après 60 jours : régénère-le." };
+  });
+
+  const tt = await c("TIKTOK_ACCESS_TOKEN");
+  if (tt) await safe("TIKTOK_ACCESS_TOKEN", "TikTok", async () => {
+    const r = await get("https://open.tiktokapis.com/v2/user/info/?fields=display_name", { Authorization: `Bearer ${tt}` });
+    const err = (r.body?.error as { code?: string; message?: string }) || {};
+    return r.ok && (!err.code || err.code === "ok") ? { ok: true, detail: "Token valide." } : { ok: false, detail: `Refusé : ${err.message || errOf(r.body)}`, fix: "Il faut un vrai access token OAuth TikTok (act.…) obtenu via ton app TikTok for Developers, pas la clé client." };
+  });
+
+  const uniKey = await c("UNIPILE_API_KEY"), dsn = (await c("UNIPILE_DSN")).replace(/^https?:\/\//, "").replace(/\/$/, "");
+  if (uniKey) await safe("UNIPILE_API_KEY", "Messagerie (Instagram, LinkedIn, WhatsApp)", async () => {
+    if (!dsn) return { ok: false, detail: "DSN Unipile manquant." };
+    const r = await get(`https://${dsn}/api/v1/accounts`, { "X-API-KEY": uniKey });
+    if (!r.ok) return { ok: false, detail: `Refusé par Unipile (${r.status}) : ${errOf(r.body)}` };
+    const accs = ((r.body?.items as { type?: string; name?: string; sources?: { status?: string }[] }[]) || []);
+    if (!accs.length) return { ok: false, detail: "Clé valide mais aucun compte (Instagram, LinkedIn…) n'est connecté dans Unipile.", fix: "dashboard.unipile.com → Accounts → Connect account → Instagram / LinkedIn." };
+    return { ok: true, detail: `Comptes : ${accs.map((a) => `${a.type}${a.name ? ` (${a.name})` : ""}${a.sources?.some((s) => s.status && s.status !== "OK") ? " ⚠ à reconnecter" : ""}`).join(", ")}` };
+  });
+
+  const msgs = await db.message.count().catch(() => 0);
+  if (uniKey && !msgs) out.push({ key: "UNIPILE_SYNC", label: "Messages importés", ok: false, detail: "Aucun message importé pour l'instant.", fix: "Prospection → Messagerie → « Connecter et importer »." });
+
+  await setConfig("INTEGRATION_HEALTH", JSON.stringify({ at: new Date().toISOString(), checks: out }));
+  return out;
+}
+
+export async function lastHealth(): Promise<{ at: string; checks: Check[] } | null> {
+  const v = await getConfig("INTEGRATION_HEALTH");
+  try { return v ? JSON.parse(v) : null; } catch { return null; }
+}

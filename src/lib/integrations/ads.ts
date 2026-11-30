@@ -7,9 +7,24 @@ const LEAD_ACTIONS = ["lead", "onsite_conversion.lead_grouped", "offsite_convers
 async function metaToken() {
   return (await getConfig("META_ADS_TOKEN")) || (await requireConfig("META_ACCESS_TOKEN"));
 }
-async function adAccount() {
-  const id = (await requireConfig("META_ADS_ACCOUNT_ID")).trim();
-  return id.startsWith("act_") ? id : `act_${id}`;
+/** Un ou plusieurs comptes publicitaires (séparés par des virgules). */
+async function adAccounts() {
+  return (await requireConfig("META_ADS_ACCOUNT_ID")).split(/[\s,;]+/).filter(Boolean).map((id) => (id.startsWith("act_") ? id : `act_${id}`));
+}
+
+/** Comptes publicitaires accessibles avec le token, avec leur dépense sur 90 jours (pour choisir les bons). */
+export async function listAdAccounts() {
+  const token = await metaToken();
+  const out: { id: string; name: string; business: string; currency: string; status: number; spend90: number }[] = [];
+  let url: string | null = `${GRAPH}/me/adaccounts?${new URLSearchParams({ fields: "id,name,currency,account_status,business{name},insights.date_preset(last_90d){spend}", limit: "100", access_token: token })}`;
+  while (url && out.length < 300) {
+    const r: Response = await fetch(url);
+    const j: { data?: { id: string; name?: string; currency?: string; account_status?: number; business?: { name?: string }; insights?: { data?: { spend?: string }[] } }[]; paging?: { next?: string }; error?: { message?: string } } = await r.json();
+    if (!r.ok) throw new Error(`Meta : ${j.error?.message || r.status}`);
+    for (const a of j.data || []) out.push({ id: a.id, name: a.name || a.id, business: a.business?.name || "", currency: a.currency || "EUR", status: a.account_status || 0, spend90: Number(a.insights?.data?.[0]?.spend || 0) });
+    url = j.paging?.next || null;
+  }
+  return out.sort((a, b) => b.spend90 - a.spend90);
 }
 
 type Insight = {
@@ -19,8 +34,13 @@ type Insight = {
 
 /** Synchronise les performances Meta Ads (par pub et par jour) + les visuels des créas. */
 export async function syncMetaAds(days = 30) {
+  const parts: string[] = [];
+  for (const act of await adAccounts()) parts.push(await syncAccount(act, days));
+  return parts.join(" · ");
+}
+
+async function syncAccount(act: string, days: number) {
   const token = await metaToken();
-  const act = await adAccount();
   const until = new Date().toISOString().slice(0, 10);
   const since = new Date(Date.now() - days * 864e5).toISOString().slice(0, 10);
   const params = new URLSearchParams({
@@ -61,7 +81,7 @@ export async function syncMetaAds(days = 30) {
   // complète le nom de pub des leads déjà rattachés
   const named = await db.adInsight.findMany({ where: { platform: "META" }, distinct: ["adId"], select: { adId: true, adName: true, campaignName: true } });
   for (const a of named) await db.lead.updateMany({ where: { adId: a.adId, adName: null }, data: { adName: a.adName, campaignName: a.campaignName } });
-  return `${n} lignes de performance synchronisées`;
+  return `${act} : ${n} lignes${n ? "" : " (aucune dépense sur la période — vérifie le compte choisi)"}`;
 }
 
 const ADS_MEDIUMS = ["ads", "paid", "cpc", "ppc", "paid_social", "paidsocial", "cpm"];

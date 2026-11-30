@@ -206,3 +206,20 @@
 /* En-tête de page : le sous-titre passe à la ligne au lieu d'être coupé sur téléphone */
 .head__lead { flex: 1 1 320px; min-width: 0; }
 .head__lead > div { min-width: 0; }
+
+/* Glisser-déposer */
+[data-board] [data-drag] { cursor: grab; -webkit-touch-callout: none; }
+[data-board] [data-drag]:active { cursor: grabbing; }
+[data-board] [data-drop] { transition: box-shadow .15s, background-color .15s; }
+[data-board] [data-drop][data-over] { box-shadow: inset 0 0 0 2px var(--pine), var(--shadow); background-color: color-mix(in srgb, var(--pine) 8%, transparent); }
+
+/* Jarvis HUD */
+.jarvis-hud { background: #070b0a; box-shadow: 0 30px 60px -30px rgba(0,0,0,.6), inset 0 0 0 1px rgba(108,197,154,.18); }
+.jh-spin { animation: spin 22s linear infinite; }
+.jh-spin-rev { animation: spin 34s linear infinite reverse; }
+.jh-pulse { animation: pulse 2.6s ease-in-out infinite; }
+.jh-breathe { animation: jh-breathe 2.4s ease-in-out infinite; }
+.jh-blink { animation: jh-blink 1s steps(2, start) infinite; }
+@keyframes jh-breathe { 50% { opacity: .05; } }
+@keyframes jh-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .jh-spin, .jh-spin-rev, .jh-pulse, .jh-breathe, .jh-blink { animation: none; } }

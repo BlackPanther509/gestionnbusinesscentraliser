@@ -1,10 +1,11 @@
 import Link from "next/link";
+import { DragBoard } from "@/components/board";
 import { MessageCircle } from "lucide-react";
 import { Since } from "@/components/since";
 import { db } from "@/lib/db";
 import { PageHeader, Card, Avatar } from "@/components/ui";
 import { Submit, AutoForm } from "@/components/forms";
-import { saveLead, changeLeadStatus } from "@/app/actions/prospection";
+import { saveLead, changeLeadStatus, setLeadStatus } from "@/app/actions/prospection";
 import { LEAD_STATUS_LABEL, PLATFORM_LABEL, dateFr, cn, eur } from "@/lib/utils";
 import type { LeadStatus, Platform, Prisma } from "@prisma/client";
 
@@ -49,22 +50,23 @@ export default async function Pipeline({ searchParams }: { searchParams: Promise
           <Submit>Ajouter</Submit>
         </form>
       </Card>
-      <div className="flex gap-3 overflow-x-auto pb-4">
+      <DragBoard move={setLeadStatus as (id: string, to: string) => Promise<void>}>
+      <div className="flex gap-3 overflow-x-auto pb-4" data-board-scroll="">
         {COLS.map((c) => {
           const list = leads.filter((l) => l.status === c || (c === "LOST" && l.status === "NO_FIT"));
           const colValue = list.reduce((a, l) => a + l.deals.reduce((x, d) => x + d.amountContracted, 0), 0);
           return (
-            <div key={c} className="card flex w-[290px] shrink-0 flex-col !p-3">
+            <div key={c} data-drop={c} className="card flex w-[290px] shrink-0 flex-col !p-3">
               <div className="flex min-h-10 items-center gap-2 px-1.5 pb-2.5">
                 <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: DOT[c], boxShadow: `0 0 0 3px color-mix(in srgb, ${DOT[c]} 22%, transparent)` }} />
                 <span className="truncate text-[14.5px] font-bold tracking-tight">{LEAD_STATUS_LABEL[c]}</span>
                 <span className="inline-grid h-[22px] min-w-6 place-items-center rounded-full bg-zinc-100 px-1.5 text-[11.5px] font-bold">{list.length}</span>
                 {colValue > 0 && <span className="ml-auto text-[13px] font-bold">{eur(colValue)}</span>}
               </div>
-              <div className="flex max-h-[70vh] flex-col gap-2.5 overflow-y-auto">
+              <div data-drop-list="" className="flex max-h-[70vh] min-h-24 flex-col gap-2.5 overflow-y-auto">
                 {list.length === 0 && <div className="rounded-[18px] border border-dashed border-zinc-300 p-4 text-center text-xs text-zinc-500">Aucun lead</div>}
                 {list.slice(0, 100).map((l) => (
-                  <div key={l.id} className={cn("tile p-3.5 text-sm", TILE[c], l.nextFollowUpAt && l.nextFollowUpAt < new Date() && "ring-2 ring-amber-400")}>
+                  <div key={l.id} data-drag={l.id} className={cn("tile p-3.5 text-sm", TILE[c], l.nextFollowUpAt && l.nextFollowUpAt < new Date() && "ring-2 ring-amber-400")}>
                     <div className="flex items-start gap-2.5">
                       <Avatar name={l.name} size={30} />
                       <div className="min-w-0 flex-1">
@@ -79,6 +81,7 @@ export default async function Pipeline({ searchParams }: { searchParams: Promise
                       {l.status === "NEW" && !l.contactedAt
                         ? <Since date={l.createdAt} prefix="Non contacté depuis " warnAfterH={24} />
                         : <Since date={l.stageChangedAt} prefix="Dans l'étape depuis " className="muted" />}
+                      <div className="muted mt-0.5 font-medium"><Since date={l.createdAt} prefix="Dans le pipeline depuis " /></div>
                     </div>
                     {(() => {
                       const contracted = l.deals.reduce((a, d) => a + d.amountContracted, 0);
@@ -103,6 +106,7 @@ export default async function Pipeline({ searchParams }: { searchParams: Promise
           );
         })}
       </div>
+      </DragBoard>
     </>
   );
 }

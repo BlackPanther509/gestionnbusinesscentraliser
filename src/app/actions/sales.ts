@@ -144,3 +144,25 @@ export async function setupCalendlyAction() {
   catch (e) { redirect(`/reglages?error=${encodeURIComponent(msg(e))}`); }
   redirect(`/reglages?notice=${encodeURIComponent("Webhook Calendly créé → " + url)}`);
 }
+
+export async function createPaymentLinkAction(fd: FormData) {
+  await requireSection("sales");
+  const { createPaymentLink } = await import("@/lib/integrations/stripe");
+  const offerId = so(fd, "offerId");
+  const offer = offerId ? await db.offer.findUnique({ where: { id: offerId } }) : null;
+  const amount = n(fd, "amount") || offer?.price || 0;
+  const name = s(fd, "name") || offer?.name || "Accompagnement";
+  if (amount <= 0) redirect("/sales/paiements?error=Indique+un+montant");
+  let url = "";
+  try { url = (await createPaymentLink({ name, amount, installments: n(fd, "installments", 1), offerId, leadId: so(fd, "leadId") })).url; }
+  catch (e) { redirect(`/sales/paiements?error=${encodeURIComponent(`Stripe : ${msg(e)}`)}`); }
+  revalidatePath("/sales/paiements");
+  redirect(`/sales/paiements?notice=${encodeURIComponent("Lien de paiement créé : " + url)}`);
+}
+
+export async function deactivatePaymentLinkAction(id: string) {
+  await requireSection("sales");
+  const { deactivatePaymentLink } = await import("@/lib/integrations/stripe");
+  await deactivatePaymentLink(id);
+  revalidatePath("/sales/paiements");
+}

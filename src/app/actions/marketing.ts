@@ -158,9 +158,21 @@ export async function deleteLink(id: string) {
   revalidatePath("/marketing/liens");
 }
 
+export async function chooseAdAccounts(fd: FormData) {
+  const { requireOwner } = await import("@/lib/auth");
+  const { setConfig } = await import("@/lib/config");
+  await requireOwner();
+  const ids = fd.getAll("account").map(String).filter((x) => /^act_\d+$/.test(x));
+  if (!ids.length) redirect("/marketing/ads?comptes=1&error=Coche+au+moins+un+compte");
+  await setConfig("META_ADS_ACCOUNT_ID", ids.join(","));
+  try { await runAgent("synchro-ads", () => syncMetaAds(90)); } catch (e) { redirect(`/marketing/ads?error=${encodeURIComponent(msg(e))}`); }
+  revalidatePath("/marketing/ads");
+  redirect("/marketing/ads?range=90&notice=Comptes+enregistrés+et+synchronisés+sur+90+jours");
+}
+
 export async function syncAdsAction() {
   await requireSection("marketing");
-  try { await runAgent("synchro-ads", () => syncMetaAds(30)); } catch (e) { redirect(`/marketing/ads?error=${encodeURIComponent(msg(e))}`); }
+  try { await runAgent("synchro-ads", () => syncMetaAds(90)); } catch (e) { redirect(`/marketing/ads?error=${encodeURIComponent(msg(e))}`); }
   revalidatePath("/marketing/ads");
   redirect("/marketing/ads?notice=Ads+synchronisées");
 }
@@ -173,4 +185,21 @@ export async function addManualSpendAction(fd: FormData) {
   await addManualSpend({ platform: s(fd, "platform") || "OTHER", campaign, date: d(fd, "date") || new Date(), spend, leads: n(fd, "leads") });
   revalidatePath("/marketing/ads");
   redirect("/marketing/ads?notice=Dépense+ajoutée");
+}
+
+export async function setIdeaStatus(id: string, status: string) {
+  await requireSection("marketing");
+  const allowed = ["IDEA", "DRAFT", "SCHEDULED", "PUBLISHED", "FAILED"];
+  if (!allowed.includes(status)) return;
+  const idea = await db.contentIdea.findUniqueOrThrow({ where: { id } });
+  await db.contentIdea.update({
+    where: { id },
+    data: {
+      status: status as IdeaStatus,
+      // programmée sans date : demain à 9 h, modifiable ensuite
+      scheduledAt: status === "SCHEDULED" && !idea.scheduledAt ? new Date(new Date().setHours(33, 0, 0, 0)) : undefined,
+      publishedAt: status === "PUBLISHED" && !idea.publishedAt ? new Date() : undefined,
+    },
+  });
+  revalidatePath("/marketing/idees");
 }

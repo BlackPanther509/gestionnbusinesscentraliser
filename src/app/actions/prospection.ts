@@ -81,9 +81,16 @@ export async function suggestRepliesAction(leadId: string) {
 
 export async function syncInboxAction() {
   await requireSection("prospection");
-  try { await runAgent("synchro-messagerie", async () => `${await syncUnipile()} messages`); }
+  let n = 0;
+  try {
+    const { unipileAccounts } = await import("@/lib/integrations/unipile");
+    const accs = await unipileAccounts();
+    if (!accs.length) throw new Error("Aucun compte Instagram/LinkedIn n'est connecté dans Unipile : dashboard.unipile.com → Accounts → Connect account.");
+    await runAgent("synchro-messagerie", async () => { n = await syncUnipile(); return `${n} messages · comptes : ${accs.map((a) => a.type).join(", ")}`; });
+  }
   catch (e) { redirect(`/prospection/inbox?error=${encodeURIComponent(msg(e))}`); }
   revalidatePath("/prospection/inbox");
+  redirect(`/prospection/inbox?notice=${encodeURIComponent(`${n} messages importés. Les nouveaux messages arrivent maintenant en temps réel.`)}`);
 }
 
 export async function bookAppointment(fd: FormData) {

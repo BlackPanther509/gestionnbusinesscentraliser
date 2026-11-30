@@ -1,15 +1,31 @@
 import { getConfig } from "./config";
 
+const WEBMAIL = /@(gmail|googlemail|hotmail|outlook|live|yahoo|icloud|me|aol|proton|protonmail|orange|free|sfr|laposte)\./i;
+
 export async function sendEmail(to: string, subject: string, html: string): Promise<{ ok: boolean; error?: string }> {
   const key = await getConfig("RESEND_API_KEY");
-  const from = (await getConfig("EMAIL_FROM")) || "Pilotage <onboarding@resend.dev>";
-  if (!key) return { ok: false, error: "RESEND_API_KEY non configurée" };
+  if (!key) return { ok: false, error: "Emails non configurés : ajoute ta clé Resend dans Réglages → Intégrations" };
+  const company = (await getConfig("COMPANY_NAME")) || "Ummiz";
+  let from = (await getConfig("EMAIL_FROM")) || "";
+  let replyTo: string | undefined;
+  // Resend refuse d'envoyer « depuis » une adresse Gmail/Hotmail : on envoie depuis l'adresse de test
+  // de Resend et les réponses arrivent quand même sur ton adresse.
+  if (!from || WEBMAIL.test(from)) {
+    replyTo = from.match(/[^\s<>]+@[^\s<>]+/)?.[0];
+    from = `${company} <onboarding@resend.dev>`;
+  }
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from, to: [to], subject, html }),
+    body: JSON.stringify({ from, to: [to], subject, html, ...(replyTo ? { reply_to: replyTo } : {}) }),
   });
-  if (!r.ok) return { ok: false, error: `Resend ${r.status}: ${await r.text()}` };
+  if (!r.ok) {
+    const t = await r.text();
+    if (/only send testing emails|verify a domain|domain is not verified/i.test(t))
+      return { ok: false, error: "Resend n'envoie qu'à ta propre adresse tant que ton nom de domaine n'est pas vérifié. Vérifie ton domaine sur resend.com → Domains, puis mets EMAIL_FROM = Ummiz <contact@tondomaine.com>" };
+    if (r.status === 401 || r.status === 403) return { ok: false, error: `Clé Resend refusée (${r.status}) : ${t.slice(0, 160)}` };
+    return { ok: false, error: `Resend ${r.status} : ${t.slice(0, 200)}` };
+  }
   return { ok: true };
 }
 

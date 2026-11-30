@@ -1,3 +1,5 @@
+import { DragBoard } from "@/components/board";
+import { setStage } from "@/app/actions/delivery";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { PageHeader, Card, Stat, Grid, Health, Badge, Bar } from "@/components/ui";
@@ -34,15 +36,16 @@ export default async function DeliveryPage() {
           <div className="flex flex-wrap gap-2">{renewals.map((r) => <Link key={r.c.id} href={`/delivery/${r.c.id}`} className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm"><b>{r.c.name}</b> — fin le {dateFr(r.c.endDate)} · santé {r.h.score}</Link>)}</div>
         </Card>
       )}
-      <div className="mt-4 flex gap-3 overflow-x-auto pb-4">
+      <DragBoard move={setStage}>
+      <div className="mt-4 flex gap-3 overflow-x-auto pb-4" data-board-scroll="">
         {STAGES.map((st) => {
           const list = rows.filter((r) => (r.c.stage || "Onboarding") === st);
           return (
-            <div key={st} className="w-72 shrink-0 rounded-xl bg-zinc-100/70 p-2.5">
+            <div key={st} data-drop={st} className="w-72 shrink-0 rounded-xl bg-zinc-100/70 p-2.5">
               <div className="mb-2 px-1 text-sm font-semibold">{st} <span className="text-zinc-400">{list.length}</span></div>
-              <div className="space-y-2">
+              <div data-drop-list="" className="min-h-16 space-y-2">
                 {list.map(({ c, h }) => (
-                  <div key={c.id} className="rounded-lg border border-zinc-200 bg-white p-3 text-sm shadow-sm">
+                  <div key={c.id} data-drag={c.id} className="rounded-lg border border-zinc-200 bg-white p-3 text-sm shadow-sm">
                     <div className="flex items-start justify-between gap-1"><Link href={`/delivery/${c.id}`} className="font-medium hover:underline">{c.name}</Link><Health score={h.score} /></div>
                     <div className="text-xs text-zinc-500">{c.offer?.name || "—"} · {c.owner?.name || "sans responsable"}</div>
                     <div className="mt-2"><div className="mb-0.5 flex justify-between text-[11px] text-zinc-500"><span>Avancement {Math.round(h.progress * 100)} %</span><span>temps {Math.round(h.timeRatio * 100)} %</span></div><Bar value={h.progress} max={1} tone={h.level === "good" ? "green" : h.level === "warn" ? "amber" : "red"} /></div>
@@ -55,6 +58,7 @@ export default async function DeliveryPage() {
           );
         })}
       </div>
+      </DragBoard>
       <Card title="Ajouter un client manuellement (hors vente validée)">
         <form action={createClient} className="grid grid-cols-2 gap-2 md:grid-cols-6">
           <input name="name" placeholder="Nom *" required className="input" />

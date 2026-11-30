@@ -1,3 +1,4 @@
+import { DragBoard } from "@/components/board";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { PageHeader, Card, Empty, Badge } from "@/components/ui";
@@ -37,12 +38,12 @@ export default async function PersoPage() {
           <Submit>Ajouter</Submit>
         </form>
       </Card>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <DragBoard move={setTaskStatus} className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {cols.map((c) => (
-          <div key={c.s} className="rounded-xl bg-zinc-100/70 p-3">
+          <div key={c.s} data-drop={c.s} className="rounded-xl bg-zinc-100/70 p-3">
             <div className="mb-2 text-sm font-semibold">{c.l}</div>
-            <div className="space-y-2">{tasks.filter((t) => t.status === c.s).map((t) => (
-              <div key={t.id} className="rounded-lg border border-zinc-200 bg-white p-3 text-sm shadow-sm">
+            <div data-drop-list="" className="min-h-16 space-y-2">{tasks.filter((t) => t.status === c.s).map((t) => (
+              <div key={t.id} data-drag={t.id} className="rounded-lg border border-zinc-200 bg-white p-3 text-sm shadow-sm">
                 <div className="flex justify-between gap-2"><span className={cn("font-medium", t.status === "DONE" && "text-zinc-400 line-through")}>{t.title}</span>{t.priority === 1 && <Badge tone="red">urgent</Badge>}</div>
                 <div className="text-xs text-zinc-400">{t.dueDate && `échéance ${dateFr(t.dueDate)}`}{t.client && ` · ${t.client.name}`}</div>
                 <div className="mt-2 flex gap-1">
@@ -53,7 +54,7 @@ export default async function PersoPage() {
             ))}{!tasks.some((t) => t.status === c.s) && <Empty>—</Empty>}</div>
           </div>
         ))}
-      </div>
+      </DragBoard>
     </>
   );
 }
