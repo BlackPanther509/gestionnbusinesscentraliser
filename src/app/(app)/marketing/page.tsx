@@ -52,7 +52,7 @@ export default async function MarketingPage({ searchParams }: { searchParams: Pr
               <div className="mt-1 text-[11px] text-zinc-400">Synchro : {a.lastSyncAt ? dateFr(a.lastSyncAt) : "manuelle"}</div>
             </div>
           );
-        }) : <div className="md:col-span-4"><Empty>Aucun compte connecté. Configure Instagram / YouTube / TikTok dans <Link className="underline" href="/reglages?tab=integrations">Réglages</Link> puis clique « Synchroniser », ou ajoute tes posts LinkedIn manuellement ci-dessous.</Empty></div>}
+        }) : <div className="col-span-2 lg:col-span-4"><Empty>Aucun compte connecté. Configure Instagram / YouTube / TikTok dans <Link className="underline" href="/reglages?tab=integrations">Réglages</Link> puis clique « Synchroniser », ou ajoute tes posts LinkedIn manuellement ci-dessous.</Empty></div>}
       </Grid>
 
       {accounts.length > 0 && (

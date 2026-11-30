@@ -5,7 +5,7 @@ export function PageHeader({ title, subtitle, children }: { title: string; subti
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="font-display text-[1.65rem] font-medium leading-tight tracking-[-0.01em] text-zinc-900">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-zinc-500">{subtitle}</p>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
@@ -18,7 +18,7 @@ export function Card({ title, action, children, className }: { title?: React.Rea
     <section className={cn("card", className)}>
       {(title || action) && (
         <div className="mb-4 flex items-center justify-between gap-2">
-          {title && <h2 className="text-sm font-semibold text-zinc-800">{title}</h2>}
+          {title && <h2 className="text-sm font-semibold text-zinc-900">{title}</h2>}
           {action}
         </div>
       )}
@@ -29,17 +29,19 @@ export function Card({ title, action, children, className }: { title?: React.Rea
 
 export function Stat({ label, value, hint, tone }: { label: string; value: React.ReactNode; hint?: React.ReactNode; tone?: "good" | "bad" | "warn" }) {
   return (
-    <div className="card !p-4">
+    <div className="card chamfer relative !rounded-none !p-4">
+      <span aria-hidden className="absolute left-0 top-0 h-px w-12 bg-violet" />
+      <span aria-hidden className="absolute -right-[3.75px] top-[8.5px] h-px w-[25.5px] rotate-45 bg-white/[0.14]" />
       <div className="text-xs font-medium text-zinc-500">{label}</div>
-      <div className={cn("mt-1 text-2xl font-semibold tabular-nums", tone === "good" && "text-emerald-600", tone === "bad" && "text-red-600", tone === "warn" && "text-amber-600")}>{value}</div>
+      <div className={cn("mt-1.5 font-display text-[1.45rem] font-medium tabular-nums tracking-tight text-zinc-900", tone === "good" && "!text-emerald-600", tone === "bad" && "!text-red-600", tone === "warn" && "!text-amber-600")}>{value}</div>
       {hint && <div className="mt-1 text-xs text-zinc-400">{hint}</div>}
     </div>
   );
 }
 
 export function Grid({ cols = 4, children }: { cols?: 2 | 3 | 4 | 5 | 6; children: React.ReactNode }) {
-  const c = { 2: "md:grid-cols-2", 3: "md:grid-cols-3", 4: "md:grid-cols-2 lg:grid-cols-4", 5: "md:grid-cols-3 lg:grid-cols-5", 6: "md:grid-cols-3 lg:grid-cols-6" }[cols];
-  return <div className={cn("grid grid-cols-1 gap-4", c)}>{children}</div>;
+  const c = { 2: "grid-cols-1 md:grid-cols-2", 3: "grid-cols-1 md:grid-cols-3", 4: "grid-cols-2 lg:grid-cols-4", 5: "grid-cols-2 md:grid-cols-3 lg:grid-cols-5", 6: "grid-cols-2 md:grid-cols-3 lg:grid-cols-6" }[cols];
+  return <div className={cn("grid gap-3 md:gap-4", c)}>{children}</div>;
 }
 
 const TONES: Record<string, string> = {
@@ -58,7 +60,7 @@ export function Tabs({ items, current }: { items: { href: string; label: string 
   return (
     <div className="mb-5 flex flex-wrap gap-1 rounded-lg bg-zinc-100 p-1 text-sm w-fit">
       {items.map((i) => (
-        <Link key={i.href} href={i.href} className={cn("rounded-md px-3 py-1.5", current === i.href ? "bg-white font-medium shadow-sm" : "text-zinc-600 hover:text-zinc-900")}>{i.label}</Link>
+        <Link key={i.href} href={i.href} className={cn("rounded-md px-3 py-1.5", current === i.href ? "bg-violet/20 font-medium text-zinc-900" : "text-zinc-600 hover:text-zinc-900")}>{i.label}</Link>
       ))}
     </div>
   );
@@ -69,7 +71,7 @@ export function RangePicker({ base, current, extra = "" }: { base: string; curre
   return (
     <div className="flex gap-1 rounded-lg bg-zinc-100 p-1 text-xs">
       {opts.map(([v, l]) => (
-        <Link key={v} href={`${base}?range=${v}${extra}`} className={cn("rounded-md px-2.5 py-1", (current || "30") === v ? "bg-white font-medium shadow-sm" : "text-zinc-600")}>{l}</Link>
+        <Link key={v} href={`${base}?range=${v}${extra}`} className={cn("rounded-md px-2.5 py-1", (current || "30") === v ? "bg-violet/20 font-medium text-zinc-900" : "text-zinc-600")}>{l}</Link>
       ))}
     </div>
   );

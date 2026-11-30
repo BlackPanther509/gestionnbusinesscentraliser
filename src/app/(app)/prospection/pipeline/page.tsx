@@ -51,7 +51,7 @@ export default async function Pipeline({ searchParams }: { searchParams: Promise
               <div className="mb-2 px-1 text-sm font-semibold">{LEAD_STATUS_LABEL[c]} <span className="text-zinc-400">{list.length}</span></div>
               <div className="max-h-[70vh] space-y-2 overflow-y-auto">
                 {list.slice(0, 100).map((l) => (
-                  <div key={l.id} className={cn("rounded-lg border bg-white p-2.5 text-sm shadow-sm", l.nextFollowUpAt && l.nextFollowUpAt < new Date() ? "border-amber-300" : "border-zinc-200")}>
+                  <div key={l.id} className={cn("rounded-lg border bg-white/[0.05] p-2.5 text-sm shadow-sm", l.nextFollowUpAt && l.nextFollowUpAt < new Date() ? "border-amber-300" : "border-zinc-200")}>
                     <div className="flex items-start justify-between gap-1"><Link href={`/prospection/leads/${l.id}`} className="font-medium hover:underline">{l.name}</Link><Badge>{PLATFORM_LABEL[l.channel]}</Badge></div>
                     <div className="mt-0.5 text-xs text-zinc-500">{l.setter?.name || "—"} · {l._count.messages} msg · {dateFr(l.lastMessageAt || l.createdAt)}</div>
                     {l.followUpCount > 0 && <div className="text-xs text-amber-600">{l.followUpCount} relance(s)</div>}

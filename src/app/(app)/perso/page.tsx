@@ -42,7 +42,7 @@ export default async function PersoPage() {
           <div key={c.s} className="rounded-xl bg-zinc-100/70 p-3">
             <div className="mb-2 text-sm font-semibold">{c.l}</div>
             <div className="space-y-2">{tasks.filter((t) => t.status === c.s).map((t) => (
-              <div key={t.id} className="rounded-lg border border-zinc-200 bg-white p-3 text-sm shadow-sm">
+              <div key={t.id} className="rounded-lg border border-zinc-200 bg-white/[0.05] p-3 text-sm shadow-sm">
                 <div className="flex justify-between gap-2"><span className={cn("font-medium", t.status === "DONE" && "text-zinc-400 line-through")}>{t.title}</span>{t.priority === 1 && <Badge tone="red">urgent</Badge>}</div>
                 <div className="text-xs text-zinc-400">{t.dueDate && `échéance ${dateFr(t.dueDate)}`}{t.client && ` · ${t.client.name}`}</div>
                 <div className="mt-2 flex gap-1">

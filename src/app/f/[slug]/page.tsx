@@ -13,10 +13,10 @@ export default async function FormPage({ params, searchParams }: { params: Promi
   const company = (await db.setting.findUnique({ where: { key: "COMPANY_NAME" } }))?.value;
   const utm = Object.fromEntries(Object.entries(sp).filter(([k]) => k.startsWith("utm_")));
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-indigo-50 to-white p-4">
-      <div className="w-full max-w-lg rounded-2xl bg-white p-8 shadow-xl shadow-indigo-100">
-        {company && <div className="mb-4 text-xs font-semibold uppercase tracking-wider text-indigo-600">{company}</div>}
-        <h1 className="mb-2 text-2xl font-bold">{form.title}</h1>
+    <div className="flex min-h-screen items-center justify-center p-4">
+      <div className="card w-full max-w-lg !p-8">
+        {company && <div className="mb-4 text-sm font-semibold text-indigo-600">{company}</div>}
+        <h1 className="mb-2 font-display text-2xl font-medium">{form.title}</h1>
         {form.description && <p className="mb-6 whitespace-pre-line text-zinc-600">{form.description}</p>}
         <PublicForm slug={slug} fields={form.fields as Field[]} utm={utm} />
       </div>

@@ -1,7 +1,10 @@
 "use client";
 import { ResponsiveContainer, LineChart, Line, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Legend, PieChart, Pie, Cell } from "recharts";
 
-const COLORS = ["#4f46e5", "#10b981", "#f59e0b", "#ef4444", "#06b6d4", "#8b5cf6", "#ec4899", "#84cc16", "#64748b"];
+const COLORS = ["#9e6aff", "#34d399", "#fbbf24", "#f87171", "#38bdf8", "#e879f9", "#cbb2ff", "#a3e635", "#8f7ebb"];
+const TICK = { fontSize: 11, fill: "#a99bd0" };
+const GRID = "rgba(247,243,254,0.08)";
+const TIP = { contentStyle: { background: "rgba(20,6,64,0.92)", border: "1px solid rgba(247,243,254,0.14)", borderRadius: 10, color: "#f7f3fe" }, itemStyle: { color: "#f7f3fe" }, labelStyle: { color: "#a99bd0" }, cursor: { fill: "rgba(158,106,255,0.08)" } };
 const fmt = (v: unknown) => (typeof v === "number" ? new Intl.NumberFormat("fr-FR").format(Math.round(v)) : String(v));
 
 type Row = Record<string, string | number>;
@@ -10,10 +13,10 @@ export function LineC({ data, x, series, height = 240 }: { data: Row[]; x: strin
   return (
     <ResponsiveContainer width="100%" height={height}>
       <LineChart data={data} margin={{ left: -10, right: 8, top: 8 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="#f1f1f4" />
-        <XAxis dataKey={x} tick={{ fontSize: 11, fill: "#71717a" }} />
-        <YAxis tick={{ fontSize: 11, fill: "#71717a" }} tickFormatter={fmt} />
-        <Tooltip formatter={fmt} />
+        <CartesianGrid strokeDasharray="3 3" stroke={GRID} />
+        <XAxis dataKey={x} tick={TICK} />
+        <YAxis tick={TICK} tickFormatter={fmt} />
+        <Tooltip formatter={fmt} {...TIP} />
         {series.length > 1 && <Legend wrapperStyle={{ fontSize: 12 }} />}
         {series.map((s, i) => <Line key={s.key} type="monotone" dataKey={s.key} name={s.label} stroke={COLORS[i]} strokeWidth={2} dot={false} />)}
       </LineChart>
@@ -25,10 +28,10 @@ export function BarC({ data, x, series, height = 240, stacked }: { data: Row[]; 
   return (
     <ResponsiveContainer width="100%" height={height}>
       <BarChart data={data} margin={{ left: -10, right: 8, top: 8 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="#f1f1f4" vertical={false} />
-        <XAxis dataKey={x} tick={{ fontSize: 11, fill: "#71717a" }} />
-        <YAxis tick={{ fontSize: 11, fill: "#71717a" }} tickFormatter={fmt} />
-        <Tooltip formatter={fmt} />
+        <CartesianGrid strokeDasharray="3 3" stroke={GRID} vertical={false} />
+        <XAxis dataKey={x} tick={TICK} />
+        <YAxis tick={TICK} tickFormatter={fmt} />
+        <Tooltip formatter={fmt} {...TIP} />
         {series.length > 1 && <Legend wrapperStyle={{ fontSize: 12 }} />}
         {series.map((s, i) => <Bar key={s.key} dataKey={s.key} name={s.label} fill={s.color || COLORS[i]} radius={[4, 4, 0, 0]} stackId={stacked ? "a" : undefined} />)}
       </BarChart>
@@ -43,7 +46,7 @@ export function PieC({ data, height = 240 }: { data: { name: string; value: numb
         <Pie data={data} dataKey="value" nameKey="name" innerRadius="55%" outerRadius="85%" paddingAngle={2}>
           {data.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
         </Pie>
-        <Tooltip formatter={fmt} />
+        <Tooltip formatter={fmt} {...TIP} />
         <Legend wrapperStyle={{ fontSize: 11 }} />
       </PieChart>
     </ResponsiveContainer>
@@ -61,10 +64,10 @@ export function Funnel({ steps }: { steps: { label: string; value: number }[] })
         return (
           <div key={s.label}>
             <div className="mb-1 flex justify-between text-xs">
-              <span className="font-medium text-zinc-700">{s.label}</span>
+              <span className="font-medium text-zinc-800">{s.label}</span>
               <span className="tabular-nums text-zinc-500">{fmt(s.value)}{rate !== null && <span className={rate < 30 ? " text-red-500" : " text-zinc-400"}> · {rate} %</span>}</span>
             </div>
-            <div className="h-6 rounded bg-zinc-100"><div className="h-6 rounded bg-gradient-to-r from-indigo-500 to-indigo-400" style={{ width: `${(s.value / max) * 100}%` }} /></div>
+            <div className="h-6 rounded-sm bg-zinc-100"><div className="chamfer-sm h-6 rounded-sm bg-gradient-to-r from-brand via-indigo-700 to-violet" style={{ width: `${(s.value / max) * 100}%` }} /></div>
           </div>
         );
       })}

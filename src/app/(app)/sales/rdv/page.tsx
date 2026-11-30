@@ -38,7 +38,7 @@ export default async function RdvPage({ searchParams }: { searchParams: Promise<
         </Card>
       )}
       <div className="mb-4 flex gap-1 rounded-lg bg-zinc-100 p-1 text-sm w-fit">
-        {[["todo", "À compléter"], ["upcoming", "À venir"], ["all", "Tous"]].map(([k, l]) => <Link key={k} href={`?view=${k}`} className={cn("rounded-md px-3 py-1.5", view === k ? "bg-white font-medium shadow-sm" : "text-zinc-600")}>{l}</Link>)}
+        {[["todo", "À compléter"], ["upcoming", "À venir"], ["all", "Tous"]].map(([k, l]) => <Link key={k} href={`?view=${k}`} className={cn("rounded-md px-3 py-1.5", view === k ? "bg-white/[0.05] font-medium shadow-sm" : "text-zinc-600")}>{l}</Link>)}
       </div>
       <Card>
         {appts.length ? <div className="overflow-x-auto"><table className="table"><thead><tr><th>Date</th><th>Prospect</th><th>Source</th><th>Closer</th><th>Tenu ?</th><th>Qualifié ?</th><th>Résultat</th><th>Objection</th><th></th></tr></thead><tbody>

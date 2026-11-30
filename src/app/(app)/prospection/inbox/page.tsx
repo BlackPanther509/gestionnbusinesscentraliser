@@ -28,7 +28,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
         {unipile && <form action={syncInboxAction}><Submit className="btn-ghost" pendingText="Synchro…">↻ Synchroniser</Submit></form>}
       </PageHeader>
       {sp.error && <Notice tone="red">{sp.error}</Notice>}
-      <div className="grid grid-cols-1 overflow-hidden rounded-xl border border-zinc-200 bg-white md:grid-cols-[320px_1fr]">
+      <div className="card grid grid-cols-1 overflow-hidden !p-0 md:grid-cols-[320px_1fr]">
         <div className="flex h-[75vh] min-h-0 flex-col border-r border-zinc-200">
           <form className="space-y-2 border-b border-zinc-200 p-2">
             <input name="q" defaultValue={sp.q} placeholder="Rechercher…" className="input" />
@@ -62,10 +62,10 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
                 <AutoForm action={changeLeadStatus}><input type="hidden" name="id" value={current.id} /><select name="status" defaultValue={current.status} className="input !py-1 !text-xs">{Object.entries(LEAD_STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></AutoForm>
               </div>
             </div>
-            <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto bg-zinc-50 p-4"><div className="space-y-2">
+            <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto bg-black/10 p-4"><div className="space-y-2">
               {current.messages.map((m) => (
-                <div key={m.id} className={cn("max-w-[75%] rounded-2xl px-3 py-2 text-sm whitespace-pre-line", m.direction === "OUT" ? "ml-auto bg-indigo-600 text-white" : "bg-white shadow-sm")}>
-                  {m.text}<div className={cn("mt-1 text-[10px]", m.direction === "OUT" ? "text-indigo-200" : "text-zinc-400")}>{dateTimeFr(m.sentAt)}{m.author ? ` · ${m.author.name}` : ""}</div>
+                <div key={m.id} className={cn("max-w-[75%] rounded-2xl px-3 py-2 text-sm whitespace-pre-line", m.direction === "OUT" ? "ml-auto bg-gradient-to-br from-indigo-600 to-indigo-700 text-white" : "border border-white/[0.08] bg-white/[0.06]")}>
+                  {m.text}<div className={cn("mt-1 text-[10px]", m.direction === "OUT" ? "text-white/70" : "text-zinc-400")}>{dateTimeFr(m.sentAt)}{m.author ? ` · ${m.author.name}` : ""}</div>
                 </div>
               ))}
             </div></div>

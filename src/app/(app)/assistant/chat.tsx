@@ -22,11 +22,11 @@ export function Chat() {
     });
   };
   return (
-    <div className="flex h-[75vh] flex-col rounded-xl border border-zinc-200 bg-white">
+    <div className="card flex h-[75vh] flex-col !p-0">
       <div className="flex-1 space-y-4 overflow-y-auto p-5">
         {!msgs.length && <div className="space-y-2"><p className="text-sm text-zinc-500">Je connais tes chiffres (leads, RDV, ventes, cash, dépenses, clients, contenus) et toute ta base de connaissances. Pose-moi une question :</p>
           <div className="flex flex-wrap gap-2">{STARTERS.map((s) => <button key={s} onClick={() => send(s)} className="btn-ghost btn-sm">{s}</button>)}</div></div>}
-        {msgs.map((m, i) => <div key={i} className={m.role === "user" ? "ml-auto max-w-[80%] rounded-2xl bg-indigo-600 px-4 py-2.5 text-sm text-white" : "max-w-[90%]"}>{m.role === "user" ? m.content : <Markdown text={m.content} />}</div>)}
+        {msgs.map((m, i) => <div key={i} className={m.role === "user" ? "ml-auto max-w-[80%] rounded-2xl bg-gradient-to-br from-indigo-600 to-indigo-700 px-4 py-2.5 text-sm text-white" : "max-w-[90%]"}>{m.role === "user" ? m.content : <Markdown text={m.content} />}</div>)}
         {pending && <div className="text-sm text-zinc-400">Claude analyse tes données…</div>}
         {err && <div className="text-sm text-red-600">{err}</div>}
         <div ref={bottom} />
