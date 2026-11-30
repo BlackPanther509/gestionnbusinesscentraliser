@@ -79,8 +79,15 @@ export function DragBoard({ move, children, className }: { move: (id: string, to
       const to = c?.dataset.drop;
       cancel();
       if (moved && id && to && to !== from) {
-        (c!.querySelector("[data-drop-list]") || c!).prepend(moved);
-        start(async () => { await move(id, to); router.refresh(); });
+        // on ne déplace jamais la carte soi-même (React gère la page) : elle est grisée
+        // le temps de l'enregistrement, puis réaffichée dans la bonne colonne
+        moved.style.opacity = "0.45";
+        moved.style.pointerEvents = "none";
+        start(async () => {
+          try { await move(id, to); }
+          catch { moved.style.opacity = ""; moved.style.pointerEvents = ""; }
+          router.refresh();
+        });
       }
     };
     const onDown = (e: PointerEvent) => {
