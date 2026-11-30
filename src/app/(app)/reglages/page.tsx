@@ -5,7 +5,7 @@ import { SECTIONS, allowedSections } from "@/lib/permissions";
 import { AvatarUpload } from "./avatar";
 import { PageHeader, Card, Badge, Empty, Notice, Tabs } from "@/components/ui";
 import { Submit, CopyField } from "@/components/forms";
-import { saveSettings, saveOffer, runJob, saveProfile, inviteMember, updateMember, resendInvite, testIntegrations, logoutEverywhere } from "@/app/actions/settings";
+import { saveSettings, saveOffer, runJob, saveProfile, inviteMember, updateMember, resendInvite, testIntegrations, logoutEverywhere, revokeMember, deleteMember } from "@/app/actions/settings";
 import { lastHealth } from "@/lib/health";
 import { decrypt } from "@/lib/crypto";
 import { setupCalendlyAction } from "@/app/actions/sales";
@@ -115,7 +115,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                       <div key={k.key}>
                         <label className="label">{k.label} <code className="text-[10px] text-zinc-400">{k.key}</code></label>
                         {fromEnv ? <input disabled value="défini par variable d'environnement" className="input !bg-zinc-50" /> :
-                          <input name={k.key} type={k.secret ? "password" : "text"} defaultValue={set ? (k.secret ? "••••••••" : val(k.key)) : ""} className="input" autoComplete="off" />}
+                          <input name={k.key} type={k.secret ? "password" : "text"} defaultValue={set && !k.secret ? val(k.key) : ""} placeholder={set && k.secret ? `•••• enregistrée (…${val(k.key).slice(-4)}) — colle une nouvelle valeur pour la remplacer` : ""} className="input" autoComplete="new-password" spellCheck={false} />}
                         {k.help && <p className="mt-1 text-[11px] text-zinc-400">{k.help.replace("{APP_URL}", base).replace("{WEBHOOK_TOKEN}", token)}</p>}
                         {set && !fromEnv && <label className="mt-1 flex items-center gap-1 text-[11px] text-zinc-400"><input type="checkbox" name={`__clear_${k.key}`} /> effacer</label>}
                       </div>
@@ -157,11 +157,18 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                         ))}</div></div>
                     ) : <p className="text-[12.5px] text-muted">Administrateur : accès à toutes les sections.</p>}
                     <div className="flex flex-wrap items-center gap-3">
-                      {!isOwnerRow && <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="active" defaultChecked={u.active} className="check" /> Compte actif</label>}
-                      {owner && <Submit className="btn btn--ink btn-sm">Enregistrer les accès</Submit>}
+                      {owner && u.active && <Submit className="btn btn--ink btn-sm">Enregistrer les accès</Submit>}
                     </div>
                   </fieldset>
-                  {owner && u.inviteToken && !u.joinedAt && (
+                  {owner && !isOwnerRow && (
+                    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-zinc-200 pt-3">
+                      {u.active
+                        ? <Submit formAction={revokeMember.bind(null, u.id)} className="btn-ghost btn-sm" confirm={`Retirer tout accès à ${u.name} ? Il sera déconnecté immédiatement de tous ses appareils et ne pourra revenir que si tu le réinvites.`}>Retirer l&apos;accès</Submit>
+                        : <span className="text-[12.5px] text-muted">Plus aucun accès. Pour le faire revenir, réinvite-le avec le même email (formulaire « Inviter un membre »).</span>}
+                      <Submit formAction={deleteMember.bind(null, u.id)} className="btn-danger" confirm={`Supprimer DÉFINITIVEMENT le compte de ${u.name} ? Ses leads, RDV et ventes restent dans l'app (sans responsable), mais son compte et ses commissions sont effacés. Action irréversible.`}>Supprimer définitivement</Submit>
+                    </div>
+                  )}
+                  {owner && u.active && u.inviteToken && !u.joinedAt && (
                     <div className="mt-3 grid gap-2 border-t border-zinc-200 pt-3">
                       <div className="label">Lien d&apos;invitation (si l&apos;email n&apos;est pas arrivé)</div>
                       <CopyField value={`${base}/invitation/${u.inviteToken}`} />

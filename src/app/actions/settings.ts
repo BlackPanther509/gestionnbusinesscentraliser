@@ -45,17 +45,24 @@ export async function saveSettings(fd: FormData) {
   const me = await requireUser(["ADMIN"]);
   const owner = await isOwner(me);
   const allowed = new Set<string>([...GENERAL, ...INTEGRATIONS.flatMap((g) => g.keys.map((k) => k.key as string))]);
-  for (const [k, v] of fd.entries()) {
-    if (!allowed.has(k) || typeof v !== "string") continue;
-    if (v === "••••••••") continue; // valeur masquée non modifiée
+  const warnings: string[] = [];
+  let saved = 0;
+  for (const [k, raw] of fd.entries()) {
+    if (!allowed.has(k) || typeof raw !== "string") continue;
+    // les points de masquage collés devant une nouvelle clé sont retirés
+    const v = raw.replace(/[•\u2022]/g, "").replace(/\s+/g, k === "EMAIL_FROM" || k === "COMPANY_NAME" || k === "BUSINESS_NICHE" ? " " : "").trim();
+    if (raw.trim() === "••••••••" || (raw.includes("•") && !v)) continue; // valeur masquée non modifiée
     // seules les préférences générales sont modifiables par un autre admin : les clés API restent au propriétaire
     if (!owner && (!GENERAL.includes(k) || k === "CRON_SECRET")) continue;
-    if (fd.get(`__clear_${k}`)) { await setConfig(k, ""); continue; }
+    if (fd.get(`__clear_${k}`)) { await setConfig(k, ""); saved++; continue; }
     const fmt = KEY_FORMAT[k];
-    if (fmt && v.trim() && !fmt[0].test(v.trim())) redirect(`/reglages?tab=${s(fd, "__tab") || "general"}&error=${encodeURIComponent(fmt[1])}`);
-    if (v.trim() !== "" || GENERAL.includes(k)) await setConfig(k, v.trim());
+    // format inhabituel : on enregistre quand même et on prévient (le test de connexion tranchera)
+    if (fmt && v && !fmt[0].test(v)) warnings.push(fmt[1]);
+    if (v !== "" || GENERAL.includes(k)) { await setConfig(k, v); saved++; }
   }
-  redirect(`/reglages?tab=${s(fd, "__tab") || "general"}&notice=Enregistré`);
+  const tab = s(fd, "__tab") || "general";
+  if (warnings.length) redirect(`/reglages?tab=${tab}&notice=${encodeURIComponent(`${saved} réglage(s) enregistré(s)`)}&error=${encodeURIComponent(`À vérifier : ${warnings.join(" ")} Clique sur « Tester toutes les connexions » pour savoir si la clé fonctionne.`)}`);
+  redirect(`/reglages?tab=${tab}&notice=${encodeURIComponent(`${saved} réglage(s) enregistré(s)`)}`);
 }
 
 /** Profil de l'utilisateur connecté : photo, nom, mot de passe. Accessible à tous les membres. */
@@ -101,9 +108,18 @@ async function sendInvite(userId: string) {
 export async function inviteMember(fd: FormData) {
   await requireOwner();
   const email = s(fd, "email").toLowerCase();
-  if (await db.user.findUnique({ where: { email } })) redirect("/reglages?tab=equipe&error=Cet+email+a+d%C3%A9j%C3%A0+un+compte");
+  const existing = await db.user.findUnique({ where: { email } });
+  if (existing?.active) redirect("/reglages?tab=equipe&error=Cet+email+a+d%C3%A9j%C3%A0+un+compte+actif");
   const role = s(fd, "role") as Role;
-  const u = await db.user.create({
+  const u = existing ? await db.user.update({
+    // ancien membre retiré : on le réinvite avec un nouveau lien, il choisira un nouveau mot de passe
+    where: { id: existing.id },
+    data: {
+      name: s(fd, "name") || existing.name, role, setterRate: n(fd, "setterRate"), closerRate: n(fd, "closerRate"), active: true, joinedAt: null,
+      permissions: role === "ADMIN" ? [] : sectionsFrom(fd), sessionVersion: { increment: 1 },
+      passwordHash: await hashPassword(randomBytes(24).toString("hex")), inviteToken: randomBytes(24).toString("hex"), invitedAt: new Date(),
+    },
+  }) : await db.user.create({
     data: {
       name: s(fd, "name"), email, role, setterRate: n(fd, "setterRate"), closerRate: n(fd, "closerRate"),
       permissions: role === "ADMIN" ? [] : sectionsFrom(fd),
@@ -133,10 +149,35 @@ export async function updateMember(fd: FormData) {
     where: { id },
     data: {
       name: s(fd, "name"), role, setterRate: n(fd, "setterRate"), closerRate: n(fd, "closerRate"),
-      permissions: role === "ADMIN" ? [] : sectionsFrom(fd), active: id === owner.id ? true : fd.get("active") !== null,
+      permissions: role === "ADMIN" ? [] : sectionsFrom(fd),
     },
   });
   redirect("/reglages?tab=equipe&notice=Accès+mis+à+jour");
+}
+
+/**
+ * Retire tout accès à un membre, immédiatement : il est déconnecté de tous ses appareils,
+ * son mot de passe et son lien d'invitation ne fonctionnent plus. Pour revenir, il faut
+ * que le propriétaire le réinvite. Son historique (leads, ventes, commissions) est conservé.
+ */
+export async function revokeMember(id: string) {
+  const owner = await requireOwner();
+  if (id === owner.id) redirect("/reglages?tab=equipe&error=Tu+ne+peux+pas+retirer+ton+propre+acc%C3%A8s");
+  await db.user.update({
+    where: { id },
+    data: { active: false, inviteToken: null, sessionVersion: { increment: 1 }, passwordHash: await hashPassword(randomBytes(32).toString("hex")) },
+  });
+  redirect("/reglages?tab=equipe&notice=Acc%C3%A8s+retir%C3%A9+%3A+le+membre+est+d%C3%A9connect%C3%A9+partout");
+}
+
+/** Supprime définitivement un compte. Ses leads, RDV et ventes restent (sans responsable) ; ses commissions et habitudes sont supprimées. */
+export async function deleteMember(id: string) {
+  const owner = await requireOwner();
+  if (id === owner.id) redirect("/reglages?tab=equipe&error=Le+compte+propri%C3%A9taire+ne+peut+pas+%C3%AAtre+supprim%C3%A9");
+  const u = await db.user.findUnique({ where: { id } });
+  if (!u) redirect("/reglages?tab=equipe");
+  await db.user.delete({ where: { id } });
+  redirect(`/reglages?tab=equipe&notice=${encodeURIComponent(`Compte de ${u.name} supprimé définitivement`)}`);
 }
 
 export async function saveOffer(fd: FormData) {

@@ -75,6 +75,8 @@ export async function acquisition(from: Date) {
     cac: ratio(spend, ads.won),
     roas: ratio(ads.cash, spend),
     roasContracted: ratio(ads.contracted, spend),
+    // coût par lead tel que déclaré par la régie (formulaires Lead Ads, messages…)
+    cplPlatform: ratio(adsSpend, insights.reduce((x, i) => x + i.platformLeads, 0)),
   };
 
   // créas : performance régie + résultats CRM (leads, ventes, cash) par pub
@@ -96,7 +98,7 @@ export async function acquisition(from: Date) {
     c.cash += l.deals.flatMap((d) => d.payments).reduce((s, p) => s + p.amount, 0);
     creatives.set(l.adId, c);
   }
-  const topCreatives = [...creatives.values()].sort((a, b) => b.cash - a.cash || b.won - a.won || b.leads - a.leads || b.spend - a.spend);
+  const topCreatives = [...creatives.values()].sort((a, b) => b.cash - a.cash || b.won - a.won || (b.leads + b.platformLeads) - (a.leads + a.platformLeads) || b.spend - a.spend);
 
   // contenus organiques qui ramènent des prospects qui signent
   const postIds = [...new Set(leads.map((l) => l.postId).filter(Boolean))] as string[];
@@ -112,11 +114,11 @@ export async function acquisition(from: Date) {
   }).sort((a, b) => b.cash - a.cash || b.won - a.won || b.leads - a.leads);
 
   // campagnes
-  const campaigns = new Map<string, { name: string; spend: number; impressions: number; clicks: number; leads: number; won: number; cash: number }>();
+  const campaigns = new Map<string, { name: string; spend: number; impressions: number; clicks: number; platformLeads: number; leads: number; won: number; cash: number; ads: number }>();
   for (const c of creatives.values()) {
     const k = c.campaign || "Sans campagne";
-    const r = campaigns.get(k) || { name: k, spend: 0, impressions: 0, clicks: 0, leads: 0, won: 0, cash: 0 };
-    r.spend += c.spend; r.impressions += c.impressions; r.clicks += c.clicks; r.leads += c.leads; r.won += c.won; r.cash += c.cash;
+    const r = campaigns.get(k) || { name: k, spend: 0, impressions: 0, clicks: 0, platformLeads: 0, leads: 0, won: 0, cash: 0, ads: 0 };
+    r.spend += c.spend; r.impressions += c.impressions; r.clicks += c.clicks; r.platformLeads += c.platformLeads; r.leads += c.leads; r.won += c.won; r.cash += c.cash; r.ads++;
     campaigns.set(k, r);
   }
 

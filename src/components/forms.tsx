@@ -2,10 +2,10 @@
 import { useFormStatus } from "react-dom";
 import { cn } from "@/lib/utils";
 
-export function Submit({ children, className, pendingText = "…", confirm }: { children: React.ReactNode; className?: string; pendingText?: string; confirm?: string }) {
+export function Submit({ children, className, pendingText = "…", confirm, formAction }: { children: React.ReactNode; className?: string; pendingText?: string; confirm?: string; formAction?: (fd: FormData) => void | Promise<void> }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} className={cn(className || "btn")} onClick={(e) => { if (confirm && !window.confirm(confirm)) e.preventDefault(); }}>
+    <button type="submit" disabled={pending} formAction={formAction} className={cn(className || "btn")} onClick={(e) => { if (confirm && !window.confirm(confirm)) e.preventDefault(); }}>
       {pending ? pendingText : children}
     </button>
   );

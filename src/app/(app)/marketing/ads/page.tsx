@@ -16,7 +16,7 @@ const money = (v: number | null, d = 0) => (v === null ? "—" : eur(v, d));
 
 export default async function AdsPage({ searchParams }: { searchParams: Promise<{ range?: string; notice?: string; error?: string; comptes?: string }> }) {
   const sp = await searchParams;
-  const { from, label, days } = rangeFrom(sp.range);
+  const { from, label, days } = rangeFrom(sp.range || "90");
   const [a, accountId, lastRun, adLeads] = await Promise.all([
     acquisition(from),
     getConfig("META_ADS_ACCOUNT_ID"),
@@ -46,7 +46,7 @@ export default async function AdsPage({ searchParams }: { searchParams: Promise<
   return (
     <>
       <PageHeader title="Ads" subtitle={`Ce que rapporte chaque euro de pub, du clic jusqu'à l'encaissement · ${label}`}>
-        <RangePicker base="/marketing/ads" current={sp.range} />
+        <RangePicker base="/marketing/ads" current={sp.range || "90"} />
         {owner && <Link href={sp.comptes ? "/marketing/ads" : "/marketing/ads?comptes=1"} className="btn-ghost">{sp.comptes ? "Fermer" : `Comptes connectés (${selected.length})`}</Link>}
         {accountId && <form action={syncAdsAction}><Submit className="btn" pendingText="Synchro…">Synchroniser Ads Manager</Submit></form>}
       </PageHeader>
@@ -83,8 +83,8 @@ export default async function AdsPage({ searchParams }: { searchParams: Promise<
 
       <Grid cols={4}>
         <Stat highlight label="Dépense pub" value={eur(a.spend)} hint={a.spendSource ? `Source : ${a.spendSource}` : "Aucune dépense enregistrée"} />
-        <Stat label="Leads venus des pubs" value={num(a.ads.leads)} hint={`${num(a.platformLeads)} déclarés par la régie`} />
-        <Stat label="Coût par lead" value={money(a.unit.cpl)} />
+        <Stat label="Leads (déclarés par Meta)" value={num(a.platformLeads)} hint={`${num(a.ads.leads)} rattachés à une pub dans ton CRM`} />
+        <Stat label="Coût par lead" value={money(a.unit.cplPlatform ?? a.unit.cpl)} hint={a.unit.cpl !== null ? `${money(a.unit.cpl)} par lead arrivé dans le CRM` : "selon Meta · CRM : ajoute les UTM à tes pubs"} />
         <Stat label="Coût par RDV" value={money(a.unit.perBooked)} hint={`${a.ads.booked} RDV pris`} />
         <Stat label="Coût par appel tenu" value={money(a.unit.perShowed)} hint={`${a.ads.showed} appels tenus`} />
         <Stat label="Coût d'acquisition client" value={money(a.unit.cac)} hint={`${a.ads.won} client(s) signé(s)`} />
@@ -118,11 +118,11 @@ export default async function AdsPage({ searchParams }: { searchParams: Promise<
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">{i < 3 && c.cash > 0 && <Badge tone="green">Top {i + 1}</Badge>}<span className="truncate text-[13.5px] font-semibold">{c.name}</span></div>
                     <div className="truncate text-[12px] text-muted">{c.campaign || "—"}</div>
-                    <div className="mt-1 text-[12px] text-muted">{eur(c.spend)} dépensés · {c.leads} leads · {c.won} ventes</div>
+                    <div className="mt-1 text-[12px] text-muted">{eur(c.spend)} dépensés · {c.platformLeads} leads Meta · {c.leads} CRM · {c.won} ventes</div>
                   </div>
                 </div>
                 <div className="mt-3 grid grid-cols-3 gap-2 text-center text-[12px]">
-                  <div><div className="text-muted">CPL</div><div className="font-semibold tabular-nums">{c.leads && c.spend ? eur(c.spend / c.leads) : "—"}</div></div>
+                  <div><div className="text-muted">CPL</div><div className="font-semibold tabular-nums">{c.spend && (c.platformLeads || c.leads) ? eur(c.spend / (c.platformLeads || c.leads), 2) : "—"}</div></div>
                   <div><div className="text-muted">CAC</div><div className="font-semibold tabular-nums">{c.won && c.spend ? eur(c.spend / c.won) : "—"}</div></div>
                   <div><div className="text-muted">Encaissé</div><div className="font-semibold tabular-nums">{eur(c.cash)}</div></div>
                 </div>
@@ -133,16 +133,35 @@ export default async function AdsPage({ searchParams }: { searchParams: Promise<
         ) : <Empty>Les créas apparaîtront ici après la première synchro, ou dès qu&apos;un lead arrive avec <code>utm_content</code> = ID de la pub.</Empty>}
       </Card>
 
+      <Card title="Campagnes" className="mt-4" action={<span className="text-[12px] text-muted">{label}</span>}>
+        {a.campaigns.length ? (
+          <div className="overflow-x-auto"><table className="table"><thead><tr><th>Campagne</th><th>Pubs</th><th>Dépense</th><th>Impressions</th><th>Clics</th><th>CTR</th><th>CPC</th><th>Leads Meta</th><th>Coût / lead</th><th>Leads CRM</th><th>Ventes</th><th>CAC</th><th>Encaissé</th><th>ROAS</th></tr></thead><tbody>
+            {a.campaigns.map((c) => (
+              <tr key={c.name}>
+                <td className="font-medium">{c.name}</td><td>{c.ads}</td><td className="font-semibold">{eur(c.spend, 2)}</td><td>{num(c.impressions)}</td><td>{num(c.clicks)}</td>
+                <td>{c.impressions ? fmtPct(c.clicks, c.impressions) : "—"}</td><td>{c.clicks ? eur(c.spend / c.clicks, 2) : "—"}</td>
+                <td>{c.platformLeads}</td><td className="font-semibold">{c.platformLeads ? eur(c.spend / c.platformLeads, 2) : "—"}</td><td>{c.leads}</td>
+                <td>{c.won}</td><td>{c.won ? eur(c.spend / c.won) : "—"}</td><td className="font-semibold">{eur(c.cash)}</td><td>{c.spend ? `${(c.cash / c.spend).toFixed(2)}×` : "—"}</td>
+              </tr>
+            ))}
+          </tbody></table></div>
+        ) : <Empty>Aucune campagne sur la période. Essaie « 12 mois » ou « Tout », ou vérifie les comptes connectés.</Empty>}
+      </Card>
+
+      <Card title="Toutes les pubs" className="mt-4">
+        {a.topCreatives.length ? (
+          <div className="max-h-[480px] overflow-auto"><table className="table"><thead><tr><th>Pub</th><th>Campagne</th><th>Dépense</th><th>Impressions</th><th>Clics</th><th>CTR</th><th>Leads Meta</th><th>Coût / lead</th><th>Leads CRM</th><th>Ventes</th><th>Encaissé</th></tr></thead><tbody>
+            {[...a.topCreatives].sort((x, y) => y.spend - x.spend).map((c) => (
+              <tr key={c.adId}>
+                <td className="max-w-[240px] truncate font-medium">{c.name}</td><td className="max-w-[180px] truncate">{c.campaign || "—"}</td><td className="font-semibold">{eur(c.spend, 2)}</td><td>{num(c.impressions)}</td><td>{num(c.clicks)}</td>
+                <td>{c.impressions ? fmtPct(c.clicks, c.impressions) : "—"}</td><td>{c.platformLeads}</td><td className="font-semibold">{c.platformLeads ? eur(c.spend / c.platformLeads, 2) : "—"}</td><td>{c.leads}</td><td>{c.won}</td><td>{eur(c.cash)}</td>
+              </tr>
+            ))}
+          </tbody></table></div>
+        ) : <Empty>Aucune pub sur la période.</Empty>}
+      </Card>
+
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <Card title="Campagnes" className="lg:col-span-2">
-          {a.campaigns.length ? (
-            <div className="overflow-x-auto"><table className="table"><thead><tr><th>Campagne</th><th>Dépense</th><th>Clics</th><th>Leads</th><th>CPL</th><th>Ventes</th><th>CAC</th><th>Encaissé</th><th>ROAS</th></tr></thead><tbody>
-              {a.campaigns.map((c) => (
-                <tr key={c.name}><td className="font-medium">{c.name}</td><td>{eur(c.spend)}</td><td>{num(c.clicks)}</td><td>{c.leads}</td><td>{c.leads && c.spend ? eur(c.spend / c.leads) : "—"}</td><td>{c.won}</td><td>{c.won && c.spend ? eur(c.spend / c.won) : "—"}</td><td className="font-semibold">{eur(c.cash)}</td><td>{c.spend ? `${(c.cash / c.spend).toFixed(2)}×` : "—"}</td></tr>
-              ))}
-            </tbody></table></div>
-          ) : <Empty>Aucune campagne sur la période.</Empty>}
-        </Card>
         <Card title="Ajouter une dépense">
           <p className="mb-3 text-[12.5px] text-muted">Pour Google, TikTok, LinkedIn Ads ou un partenariat : la dépense entre dans le coût par lead, le CAC et le ROAS.</p>
           <form action={addManualSpendAction} className="grid grid-cols-2 gap-3">

@@ -37,8 +37,8 @@ export async function runHealthChecks(): Promise<Check[]> {
 
   const stripe = await c("STRIPE_SECRET_KEY");
   if (stripe) await safe("STRIPE_SECRET_KEY", "Stripe (paiements, liens de paiement)", async () => {
-    if (!/^(sk|rk)_(live|test)_/.test(stripe)) return { ok: false, detail: "Ce n'est pas une clé secrète Stripe (sk_live_… ou rk_live_…).", fix: "dashboard.stripe.com → Développeurs → Clés API → Clé secrète." };
     const r = await get("https://api.stripe.com/v1/balance", { Authorization: `Bearer ${stripe}` });
+    if (!r.ok && !/^(sk|rk)_(live|test)_/.test(stripe)) return { ok: false, detail: `Stripe refuse cette clé (${r.status}) : ce n'est pas une clé secrète.`, fix: "dashboard.stripe.com → Développeurs → Clés API → « Clé secrète » (sk_live_…) → Afficher → copier. Une clé restreinte (rk_live_…) marche aussi si elle a les droits Paiements, Produits, Prix et Liens de paiement." };
     return r.ok ? { ok: true, detail: stripe.includes("_test_") ? "Clé valide (mode TEST : aucun vrai paiement)." : "Clé valide (mode live)." } : { ok: false, detail: `Refusée par Stripe (${r.status}) : ${errOf(r.body)}` };
   });
 
