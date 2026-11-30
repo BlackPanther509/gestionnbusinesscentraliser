@@ -197,3 +197,12 @@
 .bg-white { background-color: var(--float) !important; color: var(--text); }
 :root[data-theme="dark"] .bg-zinc-50, :root[data-theme="dark"] .bg-zinc-100 { background-color: var(--well) !important; }
 :root[data-theme="dark"] .bg-amber-50 { background-color: color-mix(in srgb, var(--butter) 14%, transparent) !important; color: var(--text); }
+
+/* App installée sur téléphone : rien sous l'encoche ni sous la barre d'accueil */
+@supports (padding: env(safe-area-inset-top)) {
+  body { padding-top: env(safe-area-inset-top); }
+}
+
+/* En-tête de page : le sous-titre passe à la ligne au lieu d'être coupé sur téléphone */
+.head__lead { flex: 1 1 320px; min-width: 0; }
+.head__lead > div { min-width: 0; }
