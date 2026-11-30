@@ -68,8 +68,7 @@ export function Tabs({ items, current }: { items: { href: string; label: string 
   return (
     <div className="seg mb-5 flex-wrap">
       {items.map((i) => (
-        <Link key={i.href} href={i.href} className={cn("seg__btn", current === i.href && "!text-text")} aria-pressed={current === i.href}
-          style={current === i.href ? { background: "var(--glass-3)", boxShadow: "0 2px 8px rgba(0,0,0,.08)" } : undefined}>{i.label}</Link>
+        <Link key={i.href} href={i.href} className={cn("seg__btn", current === i.href && "is-on")} aria-pressed={current === i.href}>{i.label}</Link>
       ))}
     </div>
   );
@@ -81,8 +80,7 @@ export function RangePicker({ base, current, extra = "" }: { base: string; curre
   return (
     <div className="seg">
       {opts.map(([v, l]) => (
-        <Link key={v} href={`${base}?range=${v}${extra}`} className={cn("seg__btn", cur === v && "!text-text")} aria-pressed={cur === v}
-          style={cur === v ? { background: "var(--glass-3)", boxShadow: "0 2px 8px rgba(0,0,0,.08)" } : undefined}>{l}</Link>
+        <Link key={v} href={`${base}?range=${v}${extra}`} className={cn("seg__btn", cur === v && "is-on")} aria-pressed={cur === v}>{l}</Link>
       ))}
     </div>
   );
@@ -113,7 +111,7 @@ export function Notice({ tone = "amber", children }: { tone?: "amber" | "red" | 
 /** Rendu markdown minimal (titres, gras, listes, liens). */
 export function Markdown({ text }: { text: string }) {
   const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const inline = (s: string) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*(.+?)\*/g, "<i>$1</i>").replace(/`(.+?)`/g, "<code class='bg-zinc-100 px-1 rounded'>$1</code>").replace(/\[(.+?)\]\((https?:[^)]+)\)/g, "<a class='text-indigo-600 underline' target='_blank' href='$2'>$1</a>");
+  const inline = (s: string) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*(.+?)\*/g, "<i>$1</i>").replace(/`(.+?)`/g, "<code class='bg-zinc-100 px-1 rounded'>$1</code>").replace(/\[(.+?)\]\(((?:https?:|\/)[^)\s']+)\)/g, (_m, t, h) => `<a class='text-indigo-600 underline'${h.startsWith("/") ? "" : " target='_blank' rel='noreferrer'"} href='${h}'>${t}</a>`);
   const html: string[] = [];
   let inList = false;
   for (const line of text.split("\n")) {

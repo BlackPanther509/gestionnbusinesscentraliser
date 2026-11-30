@@ -1,8 +1,11 @@
 "use server";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { hashPassword, createSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { s } from "./_h";
 import type { Platform } from "@prisma/client";
+import { adFromUtm } from "@/lib/integrations/ads";
 
 type Field = { id: string; label: string; type: string; required: boolean };
 
@@ -20,13 +23,14 @@ export async function submitForm(slug: string, _: unknown, fd: FormData) {
   const email = fields.find((f) => f.type === "email") ? data[fields.find((f) => f.type === "email")!.label] : null;
   const nameField = fields.find((f) => /nom|name|prénom/i.test(f.label));
   const name = nameField ? data[nameField.label] : email || "Lead formulaire";
-  const utm = { source: s(fd, "utm_source"), medium: s(fd, "utm_medium"), campaign: s(fd, "utm_campaign") };
+  const utm = { source: s(fd, "utm_source"), medium: s(fd, "utm_medium"), campaign: s(fd, "utm_campaign"), content: s(fd, "utm_content") };
+  const ad = await adFromUtm(utm);
   const link = utm.campaign ? await db.trackingLink.findUnique({ where: { slug: utm.campaign } }) : null;
   const channels: Platform[] = ["INSTAGRAM", "LINKEDIN", "YOUTUBE", "TIKTOK", "FACEBOOK", "EMAIL", "WEBSITE", "OTHER"];
   const ch = (link?.source || (channels.includes(utm.source.toUpperCase() as Platform) ? utm.source.toUpperCase() : "WEBSITE")) as Platform;
 
   let lead = email ? await db.lead.findFirst({ where: { email: { equals: email, mode: "insensitive" } } }) : null;
-  if (!lead) lead = await db.lead.create({ data: { name, email, channel: ch, medium: "FORM", trackingLinkId: link?.id, setterId: link?.ownerId, utm, notes: `Formulaire « ${form.title} »` } });
+  if (!lead) lead = await db.lead.create({ data: { name, email, channel: ch, medium: ad ? "ADS" : "FORM", adId: ad?.adId, adName: ad?.adName, campaignName: ad?.campaignName, trackingLinkId: link?.id, setterId: link?.ownerId, utm, notes: `Formulaire « ${form.title} »` } });
   await db.formSubmission.create({ data: { formId: form.id, data, email, name, leadId: lead.id, utm } });
   return { ok: true, thankYou: form.thankYou, resourceUrl: form.resourceUrl };
 }
@@ -54,4 +58,16 @@ export async function submitClientRequest(token: string, _: unknown, fd: FormDat
   if (!message) return { error: "Message vide" };
   await db.clientRequest.create({ data: { clientId: c.id, message } });
   return { ok: true };
+}
+
+/** Activation d'un compte invité : le membre choisit son mot de passe puis est connecté. */
+export async function acceptInvite(token: string, _: unknown, fd: FormData) {
+  const u = token ? await db.user.findFirst({ where: { inviteToken: token, active: true } }) : null;
+  if (!u) return { error: "Ce lien d'invitation n'est plus valide. Demande une nouvelle invitation." };
+  const pw = s(fd, "password");
+  if (pw.length < 8) return { error: "Mot de passe : 8 caractères minimum" };
+  if (pw !== s(fd, "confirm")) return { error: "Les deux mots de passe ne correspondent pas" };
+  await db.user.update({ where: { id: u.id }, data: { passwordHash: await hashPassword(pw), inviteToken: null, joinedAt: new Date(), name: s(fd, "name") || u.name } });
+  await createSession(u.id);
+  redirect("/");
 }

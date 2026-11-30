@@ -42,8 +42,8 @@ export default async function ClosingPage({ searchParams }: { searchParams: Prom
     <>
       <PageHeader title="Closing" subtitle={label}>
         <div className="flex gap-1 text-xs">
-          <Link href={`?range=${sp.range || "30"}`} className={cn("btn-ghost btn-sm", !sp.closer && "!bg-zinc-100")}>Tous</Link>
-          {users.map((u) => <Link key={u.id} href={`?range=${sp.range || "30"}&closer=${u.id}`} className={cn("btn-ghost btn-sm", sp.closer === u.id && "!bg-zinc-100")}>{u.name}</Link>)}
+          <Link href={`?range=${sp.range || "30"}`} className={cn("btn-ghost btn-sm", !sp.closer && "is-on")}>Tous</Link>
+          {users.map((u) => <Link key={u.id} href={`?range=${sp.range || "30"}&closer=${u.id}`} className={cn("btn-ghost btn-sm", sp.closer === u.id && "is-on")}>{u.name}</Link>)}
         </div>
         <RangePicker base="/sales" current={sp.range} extra={sp.closer ? `&closer=${sp.closer}` : ""} />
       </PageHeader>

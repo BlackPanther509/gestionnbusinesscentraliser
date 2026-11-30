@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
+import { requireUser, requireSection } from "@/lib/auth";
 import { validateSale, attachPayment, computeCommissions } from "@/lib/business";
 import { importStripeHistory } from "@/lib/integrations/stripe";
 import { syncCalendly, setupCalendlyWebhook } from "@/lib/integrations/calendly";
@@ -12,7 +12,7 @@ import { s, so, n, d, b, msg } from "./_h";
 import type { ApptStatus, Outcome } from "@prisma/client";
 
 export async function updateAppointment(fd: FormData) {
-  await requireUser();
+  await requireSection("sales");
   const id = s(fd, "id");
   const q = s(fd, "qualified");
   const outcome = (s(fd, "outcome") || undefined) as Outcome | undefined;
@@ -33,13 +33,13 @@ export async function updateAppointment(fd: FormData) {
 }
 
 export async function deleteAppointment(id: string) {
-  await requireUser();
+  await requireSection("sales");
   await db.appointment.delete({ where: { id } });
   revalidatePath("/sales/rdv");
 }
 
 export async function validateSaleAction(fd: FormData) {
-  await requireUser();
+  await requireSection("sales");
   const appt = s(fd, "appointmentId") ? await db.appointment.findUnique({ where: { id: s(fd, "appointmentId") } }) : null;
   const leadId = appt?.leadId || s(fd, "leadId");
   const email = so(fd, "email");
@@ -58,7 +58,7 @@ export async function validateSaleAction(fd: FormData) {
 }
 
 export async function addPayment(fd: FormData) {
-  await requireUser();
+  await requireSection("sales");
   const p = await db.payment.create({
     data: { amount: n(fd, "amount"), email: so(fd, "email"), description: so(fd, "description"), paidAt: d(fd, "paidAt") || new Date(), source: "MANUAL", dealId: so(fd, "dealId") },
   });
@@ -71,7 +71,7 @@ export async function addPayment(fd: FormData) {
 }
 
 export async function linkPayment(fd: FormData) {
-  await requireUser();
+  await requireSection("sales");
   const deal = so(fd, "dealId") ? await db.deal.findUnique({ where: { id: s(fd, "dealId") } }) : null;
   await db.payment.update({ where: { id: s(fd, "id") }, data: { dealId: deal?.id ?? null, clientId: deal?.clientId ?? null } });
   await db.commission.deleteMany({ where: { paymentId: s(fd, "id"), status: "DUE" } });
@@ -80,39 +80,39 @@ export async function linkPayment(fd: FormData) {
 }
 
 export async function deletePayment(id: string) {
-  await requireUser(["ADMIN"]);
+  await requireSection("sales"); await requireUser(["ADMIN"]);
   await db.payment.delete({ where: { id } });
   revalidatePath("/sales/paiements");
 }
 
 export async function importStripeAction() {
-  await requireUser();
+  await requireSection("sales");
   try { await runAgent("import-stripe", async () => `${await importStripeHistory(365)} paiements`); }
   catch (e) { redirect(`/sales/paiements?error=${encodeURIComponent(msg(e))}`); }
   revalidatePath("/sales/paiements");
 }
 
 export async function setCommissionPaid(id: string, paid: boolean) {
-  await requireUser(["ADMIN"]);
+  await requireSection("sales"); await requireUser(["ADMIN"]);
   await db.commission.update({ where: { id }, data: { status: paid ? "PAID" : "DUE", paidAt: paid ? new Date() : null } });
   revalidatePath("/sales/commissions");
 }
 
 export async function payAllCommissions(userId: string) {
-  await requireUser(["ADMIN"]);
+  await requireSection("sales"); await requireUser(["ADMIN"]);
   await db.commission.updateMany({ where: { userId, status: "DUE" }, data: { status: "PAID", paidAt: new Date() } });
   revalidatePath("/sales/commissions");
 }
 
 export async function analyzeCallAction(id: string) {
-  await requireUser();
+  await requireSection("sales");
   try { await runAgent("analyse-appel", () => analyzeCall(id)); }
   catch (e) { redirect(`/sales/appels/${id}?error=${encodeURIComponent(msg(e))}`); }
   revalidatePath(`/sales/appels/${id}`);
 }
 
 export async function addCallManual(fd: FormData) {
-  await requireUser();
+  await requireSection("sales");
   const c = await db.call.create({
     data: {
       provider: "MANUEL", title: s(fd, "title") || "Appel", startedAt: d(fd, "startedAt") || new Date(), durationMin: n(fd, "durationMin"),
@@ -124,21 +124,21 @@ export async function addCallManual(fd: FormData) {
 }
 
 export async function syncCallsAction() {
-  await requireUser();
+  await requireSection("sales");
   try { await runAgent("synchro-appels", async () => `${await syncFathom()} appels`); }
   catch (e) { redirect(`/sales/appels?error=${encodeURIComponent(msg(e))}`); }
   revalidatePath("/sales/appels");
 }
 
 export async function syncCalendlyAction() {
-  await requireUser();
+  await requireSection("sales");
   try { await runAgent("synchro-calendly", async () => `${await syncCalendly()} RDV`); }
   catch (e) { redirect(`/sales/rdv?error=${encodeURIComponent(msg(e))}`); }
   revalidatePath("/sales/rdv");
 }
 
 export async function setupCalendlyAction() {
-  await requireUser(["ADMIN"]);
+  await requireSection("sales"); await requireUser(["ADMIN"]);
   let url = "";
   try { url = await setupCalendlyWebhook(); }
   catch (e) { redirect(`/reglages?error=${encodeURIComponent(msg(e))}`); }

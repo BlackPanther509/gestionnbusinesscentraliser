@@ -2,13 +2,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
+import { requireUser, requireSection } from "@/lib/auth";
 import { categorizeTransactions, runAgent } from "@/lib/agents";
 import { createRequisition, syncBank, importCsv } from "@/lib/integrations/bank";
 import { s, so, n, d, msg } from "./_h";
 
 export async function setCategory(fd: FormData) {
-  await requireUser();
+  await requireSection("finance");
   const t = await db.transaction.update({ where: { id: s(fd, "id") }, data: { category: so(fd, "category"), categorizedBy: "MANUAL", note: fd.has("note") ? so(fd, "note") : undefined } });
   if (fd.get("rule") && t.category) {
     const word = (t.counterparty || t.label).split(/\s+/).slice(0, 3).join(" ");
@@ -20,37 +20,37 @@ export async function setCategory(fd: FormData) {
 }
 
 export async function addRule(fd: FormData) {
-  await requireUser();
+  await requireSection("finance");
   await db.categoryRule.create({ data: { contains: s(fd, "contains"), category: s(fd, "category") } });
   revalidatePath("/finance/transactions");
 }
 export async function deleteRule(id: string) {
-  await requireUser();
+  await requireSection("finance");
   await db.categoryRule.delete({ where: { id } });
   revalidatePath("/finance/transactions");
 }
 
 export async function addTransaction(fd: FormData) {
-  await requireUser();
+  await requireSection("finance");
   const sign = s(fd, "type") === "in" ? 1 : -1;
   await db.transaction.create({ data: { date: d(fd, "date") || new Date(), amount: sign * Math.abs(n(fd, "amount")), label: s(fd, "label"), category: so(fd, "category"), categorizedBy: "MANUAL" } });
   revalidatePath("/finance/transactions");
 }
 export async function deleteTransaction(id: string) {
-  await requireUser(["ADMIN"]);
+  await requireSection("finance"); await requireUser(["ADMIN"]);
   await db.transaction.delete({ where: { id } });
   revalidatePath("/finance/transactions");
 }
 
 export async function runCategorize() {
-  await requireUser();
+  await requireSection("finance");
   try { await runAgent("categorisation-compta", async () => `${await categorizeTransactions()} opérations`); }
   catch (e) { redirect(`/finance/transactions?error=${encodeURIComponent(msg(e))}`); }
   revalidatePath("/finance/transactions");
 }
 
 export async function connectBank(fd: FormData) {
-  await requireUser(["ADMIN"]);
+  await requireSection("finance"); await requireUser(["ADMIN"]);
   let link = "";
   try { link = await createRequisition(s(fd, "institutionId")); }
   catch (e) { redirect(`/finance/banque?error=${encodeURIComponent(msg(e))}`); }
@@ -58,14 +58,14 @@ export async function connectBank(fd: FormData) {
 }
 
 export async function syncBankAction() {
-  await requireUser();
+  await requireSection("finance");
   try { await runAgent("synchro-banque", async () => `${await syncBank()} opérations`); }
   catch (e) { redirect(`/finance/banque?error=${encodeURIComponent(msg(e))}`); }
   revalidatePath("/finance/banque");
 }
 
 export async function importCsvAction(fd: FormData) {
-  await requireUser();
+  await requireSection("finance");
   const file = fd.get("file") as File | null;
   if (!file || !file.size) redirect("/finance/banque?error=Fichier+manquant");
   let count = 0;
@@ -75,7 +75,7 @@ export async function importCsvAction(fd: FormData) {
 }
 
 export async function deleteBankAccount(id: string) {
-  await requireUser(["ADMIN"]);
+  await requireSection("finance"); await requireUser(["ADMIN"]);
   await db.bankAccount.delete({ where: { id } });
   revalidatePath("/finance/banque");
 }

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC = ["/login", "/setup", "/f/", "/l/", "/portail/", "/contrat/", "/api/webhooks/", "/api/cron/", "/api/public/"];
+const PUBLIC = ["/login", "/setup", "/invitation/", "/f/", "/l/", "/portail/", "/contrat/", "/api/webhooks/", "/api/cron/", "/api/public/"];
 
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -11,7 +11,10 @@ export function proxy(req: NextRequest) {
     url.search = "";
     return NextResponse.redirect(url);
   }
-  return NextResponse.next();
+  // l'URL demandée est transmise au layout, qui vérifie l'accès à la section
+  const headers = new Headers(req.headers);
+  headers.set("x-pathname", pathname);
+  return NextResponse.next({ request: { headers } });
 }
 
 export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|svg|ico)$).*)"] };

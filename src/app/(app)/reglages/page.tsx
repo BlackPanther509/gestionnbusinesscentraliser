@@ -1,8 +1,11 @@
+/* eslint-disable @next/next/no-img-element -- photos de profil en data URL */
 import { db } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
+import { requireUser, isOwner } from "@/lib/auth";
+import { SECTIONS, allowedSections } from "@/lib/permissions";
+import { AvatarUpload } from "./avatar";
 import { PageHeader, Card, Badge, Empty, Notice, Tabs } from "@/components/ui";
 import { Submit, CopyField } from "@/components/forms";
-import { saveSettings, saveUser, saveOffer, runJob } from "@/app/actions/settings";
+import { saveSettings, saveOffer, runJob, saveProfile, inviteMember, updateMember, resendInvite } from "@/app/actions/settings";
 import { setupCalendlyAction } from "@/app/actions/sales";
 import { logout } from "@/app/actions/auth";
 import { INTEGRATIONS, appUrl, webhookToken } from "@/lib/config";
@@ -12,24 +15,39 @@ import { dateTimeFr, eur } from "@/lib/utils";
 const ROLES = { ADMIN: "Admin", SETTER: "Setter", CLOSER: "Closer", DELIVERY: "Delivery" };
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ tab?: string; notice?: string; error?: string; welcome?: string }> }) {
-  const me = await requireUser(["ADMIN"]);
+  const me = await requireUser();
   const sp = await searchParams;
-  const tab = sp.tab || (sp.welcome ? "integrations" : "general");
+  const admin = me.role === "ADMIN";
+  const owner = await isOwner(me);
+  // un membre non administrateur n'a accès qu'à son profil
+  const tab = !admin ? "profil" : sp.tab || (sp.welcome ? "integrations" : "general");
   const [settings, users, offers, runs] = await Promise.all([db.setting.findMany(), db.user.findMany({ orderBy: { createdAt: "asc" } }), db.offer.findMany({ orderBy: { price: "desc" } }), db.agentRun.findMany({ orderBy: { startedAt: "desc" }, take: 40 })]);
   const val = (k: string) => settings.find((s) => s.key === k)?.value || "";
   const base = appUrl();
   const token = await webhookToken();
   const cronSecret = process.env.CRON_SECRET || val("CRON_SECRET");
-  const tabs = [["general", "Général"], ["integrations", "Intégrations"], ["equipe", "Équipe"], ["offres", "Offres"], ["agents", "Agents & automatisations"]].map(([k, l]) => ({ href: `/reglages?tab=${k}`, label: l }));
+  const tabs = (admin ? [["profil", "Mon profil"], ["general", "Général"], ["integrations", "Intégrations"], ["equipe", "Équipe & accès"], ["offres", "Offres"], ["agents", "Agents & automatisations"]] : [["profil", "Mon profil"]]).map(([k, l]) => ({ href: `/reglages?tab=${k}`, label: l }));
   return (
     <>
-      <PageHeader title="Réglages" subtitle={`Connecté en tant que ${me.name}`}>
+      <PageHeader title={admin ? "Réglages" : "Mon profil"} subtitle={`Connecté en tant que ${me.name}`}>
         <form action={logout}><Submit className="btn-ghost">Se déconnecter</Submit></form>
       </PageHeader>
       {sp.welcome && <Notice tone="blue">🎉 Ton espace est créé ! Connecte maintenant tes outils. Chaque intégration est indépendante : tu peux commencer par Claude + Stripe + Calendly.</Notice>}
       {sp.notice && <Notice tone="green">{sp.notice}</Notice>}
       {sp.error && <Notice tone="red">{sp.error}</Notice>}
       <Tabs items={tabs} current={`/reglages?tab=${tab}`} />
+
+      {tab === "profil" && (
+        <Card title="Mon profil" className="max-w-2xl">
+          <form action={saveProfile} className="grid gap-4">
+            <AvatarUpload current={me.avatarUrl} name={me.name} />
+            <div><label className="label">Nom affiché</label><input name="name" defaultValue={me.name} className="input" /></div>
+            <div><label className="label">Email</label><input value={me.email} disabled className="input opacity-70" /></div>
+            <div><label className="label">Nouveau mot de passe (laisser vide pour ne pas changer)</label><input name="password" type="password" minLength={8} className="input" autoComplete="new-password" /></div>
+            <div><Submit>Enregistrer mon profil</Submit></div>
+          </form>
+        </Card>
+      )}
 
       {tab === "general" && (
         <Card title="Entreprise">
@@ -83,33 +101,64 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       )}
 
       {tab === "equipe" && (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          <Card title="Membres" className="lg:col-span-2">
-            <div className="space-y-3">{users.map((u) => (
-              <form key={u.id} action={saveUser} className="grid grid-cols-2 items-end gap-2 border-b border-zinc-100 pb-3 md:grid-cols-7">
-                <input type="hidden" name="id" value={u.id} />
-                <div className="md:col-span-2"><label className="label">Nom</label><input name="name" defaultValue={u.name} className="input" /></div>
-                <div className="md:col-span-2"><label className="label">Email</label><input name="email" defaultValue={u.email} className="input" /></div>
-                <div><label className="label">Rôle</label><select name="role" defaultValue={u.role} className="input">{Object.entries(ROLES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
-                <div><label className="label">% setter</label><input name="setterRate" type="number" step="0.1" defaultValue={u.setterRate} className="input" /></div>
-                <div><label className="label">% closer</label><input name="closerRate" type="number" step="0.1" defaultValue={u.closerRate} className="input" /></div>
-                <div className="md:col-span-3"><label className="label">Nouveau mot de passe</label><input name="password" type="password" className="input" placeholder="laisser vide" /></div>
-                <label className="flex items-center gap-1 text-sm"><input type="checkbox" name="active" defaultChecked={u.active} /> actif</label>
-                <Submit className="btn-ghost">Enregistrer</Submit>
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+          <Card title="Membres et accès" className="xl:col-span-2" action={!owner ? <Badge tone="amber">Lecture seule : seul le propriétaire modifie</Badge> : <Badge tone="green">Tu es le propriétaire</Badge>}>
+            <div className="space-y-4">{users.map((u, i) => {
+              const isOwnerRow = i === 0 && u.role === "ADMIN";
+              const secs = allowedSections(u);
+              return (
+                <form key={u.id} action={updateMember} className="rounded-[20px] border border-zinc-200 p-4">
+                  <input type="hidden" name="id" value={u.id} />
+                  <fieldset disabled={!owner} className="grid gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
+                      {u.avatarUrl ? <img src={u.avatarUrl} alt="" className="h-10 w-10 rounded-full object-cover" /> : <span className="av av--md av--t1">{u.name.slice(0, 2).toUpperCase()}</span>}
+                      <div className="min-w-0 flex-1"><b className="block">{u.name}</b><small className="text-muted">{u.email}</small></div>
+                      {isOwnerRow ? <Badge tone="green">Propriétaire</Badge> : u.joinedAt || !u.inviteToken ? <Badge tone="green">Actif</Badge> : <Badge tone="amber">Invitation en attente</Badge>}
+                      {!u.active && <Badge tone="red">Désactivé</Badge>}
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+                      <div className="col-span-2"><label className="label">Nom</label><input name="name" defaultValue={u.name} className="input" /></div>
+                      <div><label className="label">Rôle</label><select name="role" defaultValue={u.role} className="input">{Object.entries(ROLES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
+                      <div className="grid grid-cols-2 gap-2"><div><label className="label">% setter</label><input name="setterRate" type="number" step="0.1" defaultValue={u.setterRate} className="input" /></div><div><label className="label">% closer</label><input name="closerRate" type="number" step="0.1" defaultValue={u.closerRate} className="input" /></div></div>
+                    </div>
+                    {u.role !== "ADMIN" ? (
+                      <div><div className="label">Sections accessibles</div>
+                        <div className="flex flex-wrap gap-2">{SECTIONS.map((x) => (
+                          <label key={x.key} className="chip cursor-pointer"><input type="checkbox" name="sections" value={x.key} defaultChecked={secs.includes(x.key)} className="check !h-4 !w-4 !rounded-[5px]" /> {x.label}</label>
+                        ))}</div></div>
+                    ) : <p className="text-[12.5px] text-muted">Administrateur : accès à toutes les sections.</p>}
+                    <div className="flex flex-wrap items-center gap-3">
+                      {!isOwnerRow && <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="active" defaultChecked={u.active} className="check" /> Compte actif</label>}
+                      {owner && <Submit className="btn btn--ink btn-sm">Enregistrer les accès</Submit>}
+                    </div>
+                  </fieldset>
+                  {owner && u.inviteToken && !u.joinedAt && (
+                    <div className="mt-3 grid gap-2 border-t border-zinc-200 pt-3">
+                      <div className="label">Lien d&apos;invitation (si l&apos;email n&apos;est pas arrivé)</div>
+                      <CopyField value={`${base}/invitation/${u.inviteToken}`} />
+                      <button formAction={resendInvite.bind(null, u.id)} className="btn-ghost btn-sm w-fit">Renvoyer l&apos;email d&apos;invitation</button>
+                    </div>
+                  )}
+                </form>
+              );
+            })}</div>
+          </Card>
+          {owner && (
+            <Card title="Inviter un membre">
+              <form action={inviteMember} className="grid gap-3">
+                <input name="name" placeholder="Nom" required className="input" />
+                <input name="email" type="email" placeholder="Email" required className="input" />
+                <select name="role" defaultValue="SETTER" className="input">{Object.entries(ROLES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+                <div className="grid grid-cols-2 gap-2"><input name="setterRate" type="number" step="0.1" placeholder="% setter" className="input" /><input name="closerRate" type="number" step="0.1" placeholder="% closer" className="input" /></div>
+                <div><div className="label">Sections accessibles</div>
+                  <div className="flex flex-wrap gap-2">{SECTIONS.map((x) => (
+                    <label key={x.key} className="chip cursor-pointer"><input type="checkbox" name="sections" value={x.key} defaultChecked={["prospection", "savoir"].includes(x.key)} className="check !h-4 !w-4 !rounded-[5px]" /> {x.label}</label>
+                  ))}</div></div>
+                <p className="text-xs text-muted">Il reçoit un email avec un lien personnel pour choisir son mot de passe. Pour un closer, utilise le même email que son compte Calendly (attribution automatique des RDV).</p>
+                <Submit>Envoyer l&apos;invitation</Submit>
               </form>
-            ))}</div>
-          </Card>
-          <Card title="Ajouter un membre">
-            <form action={saveUser} className="space-y-2">
-              <input name="name" placeholder="Nom" required className="input" />
-              <input name="email" type="email" placeholder="Email" required className="input" />
-              <input name="password" type="password" placeholder="Mot de passe (8+)" required className="input" />
-              <select name="role" className="input">{Object.entries(ROLES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-              <div className="grid grid-cols-2 gap-2"><input name="setterRate" type="number" step="0.1" placeholder="% setter" className="input" /><input name="closerRate" type="number" step="0.1" placeholder="% closer" className="input" /></div>
-              <p className="text-xs text-zinc-500">L&apos;email doit correspondre à celui de son compte Calendly (closers) pour l&apos;attribution automatique des RDV.</p>
-              <Submit>Ajouter</Submit>
-            </form>
-          </Card>
+            </Card>
+          )}
         </div>
       )}
 
@@ -145,7 +194,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </Card>
           <Card title="Lancer un agent maintenant">
             <div className="flex flex-wrap gap-2">
-              {[["veille-concurrentielle", "🔎 Veille concurrentielle"], ["idees-contenu", "💡 Idées de contenu"], ["relances-prospection", "🔁 Relances prospection"], ["categorisation-compta", "🧾 Catégorisation compta"], ["synchro-reseaux", "📊 Synchro réseaux"]].map(([k, l]) => (
+              {[["veille-concurrentielle", "🔎 Veille concurrentielle"], ["idees-contenu", "💡 Idées de contenu"], ["relances-prospection", "🔁 Relances prospection"], ["categorisation-compta", "🧾 Catégorisation compta"], ["synchro-reseaux", "📊 Synchro réseaux"], ["alerte-leads-24h", "⏱ Alerte leads non contactés"], ["synchro-ads", "📣 Synchro Ads"]].map(([k, l]) => (
                 <form key={k} action={runJob.bind(null, k)}><Submit className="btn-ghost" pendingText="En cours…">{l}</Submit></form>
               ))}
             </div>

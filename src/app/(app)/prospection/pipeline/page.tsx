@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { MessageCircle } from "lucide-react";
+import { Since } from "@/components/since";
 import { db } from "@/lib/db";
 import { PageHeader, Card, Avatar } from "@/components/ui";
 import { Submit, AutoForm } from "@/components/forms";
 import { saveLead, changeLeadStatus } from "@/app/actions/prospection";
-import { LEAD_STATUS_LABEL, PLATFORM_LABEL, dateFr, cn } from "@/lib/utils";
+import { LEAD_STATUS_LABEL, PLATFORM_LABEL, dateFr, cn, eur } from "@/lib/utils";
 import type { LeadStatus, Platform, Prisma } from "@prisma/client";
 
 const COLS: LeadStatus[] = ["NEW", "CONTACTED", "FOLLOW_UP", "REPLIED", "CONVERSATION", "BOOKED", "WON", "LOST"];
@@ -19,7 +20,7 @@ export default async function Pipeline({ searchParams }: { searchParams: Promise
     ...(sp.setter ? { setterId: sp.setter } : {}), ...(sp.channel ? { channel: sp.channel as Platform } : {}),
   };
   const [leads, users, links] = await Promise.all([
-    db.lead.findMany({ where, include: { setter: true, _count: { select: { messages: true } } }, orderBy: { updatedAt: "desc" }, take: 800 }),
+    db.lead.findMany({ where, include: { setter: true, _count: { select: { messages: true } }, deals: { select: { amountContracted: true, payments: { where: { status: "succeeded" }, select: { amount: true } } } } }, orderBy: { updatedAt: "desc" }, take: 800 }),
     db.user.findMany({ where: { active: true } }), db.trackingLink.findMany(),
   ]);
   return (
@@ -51,12 +52,14 @@ export default async function Pipeline({ searchParams }: { searchParams: Promise
       <div className="flex gap-3 overflow-x-auto pb-4">
         {COLS.map((c) => {
           const list = leads.filter((l) => l.status === c || (c === "LOST" && l.status === "NO_FIT"));
+          const colValue = list.reduce((a, l) => a + l.deals.reduce((x, d) => x + d.amountContracted, 0), 0);
           return (
             <div key={c} className="card flex w-[290px] shrink-0 flex-col !p-3">
               <div className="flex min-h-10 items-center gap-2 px-1.5 pb-2.5">
                 <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: DOT[c], boxShadow: `0 0 0 3px color-mix(in srgb, ${DOT[c]} 22%, transparent)` }} />
                 <span className="truncate text-[14.5px] font-bold tracking-tight">{LEAD_STATUS_LABEL[c]}</span>
-                <span className="ml-auto inline-grid h-[22px] min-w-6 place-items-center rounded-full bg-zinc-100 px-1.5 text-[11.5px] font-bold">{list.length}</span>
+                <span className="inline-grid h-[22px] min-w-6 place-items-center rounded-full bg-zinc-100 px-1.5 text-[11.5px] font-bold">{list.length}</span>
+                {colValue > 0 && <span className="ml-auto text-[13px] font-bold">{eur(colValue)}</span>}
               </div>
               <div className="flex max-h-[70vh] flex-col gap-2.5 overflow-y-auto">
                 {list.length === 0 && <div className="rounded-[18px] border border-dashed border-zinc-300 p-4 text-center text-xs text-zinc-500">Aucun lead</div>}
@@ -72,6 +75,21 @@ export default async function Pipeline({ searchParams }: { searchParams: Promise
                     </div>
                     <div className="muted mt-3 flex items-center justify-between text-xs font-semibold"><span>{l.setter?.name || "Non assigné"} · {l._count.messages} msg</span><span>{dateFr(l.lastMessageAt || l.createdAt)}</span></div>
                     {l.followUpCount > 0 && <div className="muted text-xs font-semibold">{l.followUpCount} relance(s)</div>}
+                    <div className="mt-1.5 text-xs font-semibold">
+                      {l.status === "NEW" && !l.contactedAt
+                        ? <Since date={l.createdAt} prefix="Non contacté depuis " warnAfterH={24} />
+                        : <Since date={l.stageChangedAt} prefix="Dans l'étape depuis " className="muted" />}
+                    </div>
+                    {(() => {
+                      const contracted = l.deals.reduce((a, d) => a + d.amountContracted, 0);
+                      const paid = l.deals.flatMap((d) => d.payments).reduce((a, p) => a + p.amount, 0);
+                      return contracted > 0 ? (
+                        <div className="mt-2 flex items-baseline justify-between rounded-xl bg-[color-mix(in_srgb,currentColor_8%,transparent)] px-2.5 py-1.5">
+                          <span className="text-[17px] font-bold tracking-tight">{eur(paid)}</span>
+                          <span className="muted text-[11px] font-semibold">payés sur {eur(contracted)}</span>
+                        </div>
+                      ) : null;
+                    })()}
                     <div className="mt-2.5 flex items-center gap-1.5">
                       <AutoForm action={changeLeadStatus} className="flex-1"><input type="hidden" name="id" value={l.id} />
                         <select name="status" defaultValue={l.status} aria-label={`Étape de ${l.name}`}>{Object.entries(LEAD_STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>

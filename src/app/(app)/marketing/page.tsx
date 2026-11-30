@@ -68,8 +68,8 @@ export default async function MarketingPage({ searchParams }: { searchParams: Pr
 
       <Card className="mt-4" title={`Contenus (${posts.length}) — classés par ${sort}`} action={
         <div className="flex flex-wrap gap-1 text-xs">
-          <Link href={q({ platform: undefined })} className={cn("btn-ghost btn-sm", !platform && "!bg-zinc-100")}>Toutes</Link>
-          {PLATFORMS.map((p) => <Link key={p} href={q({ platform: p })} className={cn("btn-ghost btn-sm", platform === p && "!bg-zinc-100")}>{PLATFORM_LABEL[p]}</Link>)}
+          <Link href={q({ platform: undefined })} className={cn("btn-ghost btn-sm", !platform && "is-on")}>Toutes</Link>
+          {PLATFORMS.map((p) => <Link key={p} href={q({ platform: p })} className={cn("btn-ghost btn-sm", platform === p && "is-on")}>{PLATFORM_LABEL[p]}</Link>)}
         </div>}>
         {sorted.length ? (
           <div className="overflow-x-auto"><table className="table">

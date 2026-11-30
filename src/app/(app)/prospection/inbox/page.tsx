@@ -33,10 +33,10 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
           <form className="space-y-2 border-b border-zinc-200 p-2">
             <input name="q" defaultValue={sp.q} placeholder="Rechercher…" className="input" />
             <div className="flex gap-1 text-xs">
-              <Link href={q({ filter: undefined })} className={cn("btn-ghost btn-sm", !sp.filter && "!bg-zinc-100")}>Toutes</Link>
-              <Link href={q({ filter: "todo" })} className={cn("btn-ghost btn-sm", sp.filter === "todo" && "!bg-zinc-100")}>À traiter</Link>
-              <Link href={q({ channel: sp.channel === "LINKEDIN" ? undefined : "LINKEDIN" })} className={cn("btn-ghost btn-sm", sp.channel === "LINKEDIN" && "!bg-zinc-100")}>LinkedIn</Link>
-              <Link href={q({ channel: sp.channel === "INSTAGRAM" ? undefined : "INSTAGRAM" })} className={cn("btn-ghost btn-sm", sp.channel === "INSTAGRAM" && "!bg-zinc-100")}>Insta</Link>
+              <Link href={q({ filter: undefined })} className={cn("btn-ghost btn-sm", !sp.filter && "is-on")}>Toutes</Link>
+              <Link href={q({ filter: "todo" })} className={cn("btn-ghost btn-sm", sp.filter === "todo" && "is-on")}>À traiter</Link>
+              <Link href={q({ channel: sp.channel === "LINKEDIN" ? undefined : "LINKEDIN" })} className={cn("btn-ghost btn-sm", sp.channel === "LINKEDIN" && "is-on")}>LinkedIn</Link>
+              <Link href={q({ channel: sp.channel === "INSTAGRAM" ? undefined : "INSTAGRAM" })} className={cn("btn-ghost btn-sm", sp.channel === "INSTAGRAM" && "is-on")}>Insta</Link>
             </div>
           </form>
           <div className="flex-1 overflow-y-auto">

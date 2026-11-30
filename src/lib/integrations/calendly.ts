@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { db } from "../db";
 import { requireConfig, getConfig, setConfig, appUrl } from "../config";
 import type { Platform } from "@prisma/client";
+import { adFromUtm } from "./ads";
 
 const API = "https://api.calendly.com";
 
@@ -62,13 +63,15 @@ export async function handleCalendly(event: string, p: Invitee) {
   const t = p.tracking || {};
   const link = t.utm_campaign ? await db.trackingLink.findUnique({ where: { slug: t.utm_campaign } }) : null;
   const src = (t.utm_source || "").toUpperCase() as Platform;
-  const channel: Platform = link?.source ?? (PLATFORMS.includes(src) ? src : "OTHER");
+  const ad = await adFromUtm(t);
+  const channel: Platform = link?.source ?? (PLATFORMS.includes(src) ? src : src === ("FB" as Platform) ? "FACEBOOK" : "OTHER");
 
   let lead = await db.lead.findFirst({ where: { email: { equals: p.email, mode: "insensitive" } } });
   if (!lead) {
     lead = await db.lead.create({
       data: {
-        name: p.name, email: p.email, channel, medium: link?.medium || (t.utm_medium || "INBOUND").toUpperCase(),
+        name: p.name, email: p.email, channel, medium: ad?.medium || link?.medium || (t.utm_medium || "INBOUND").toUpperCase(),
+        adId: ad?.adId, adName: ad?.adName, campaignName: ad?.campaignName,
         status: "BOOKED", trackingLinkId: link?.id, setterId: link?.ownerId, utm: t as object,
         notes: p.questions_and_answers?.map((q) => `${q.question} : ${q.answer}`).join("\n") || null,
       },

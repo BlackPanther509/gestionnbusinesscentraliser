@@ -4,6 +4,8 @@ import { syncAllSocial, publishIdea } from "@/lib/integrations/social";
 import { syncBank } from "@/lib/integrations/bank";
 import { syncFathom } from "@/lib/integrations/fathom";
 import { db } from "@/lib/db";
+import { sendStaleLeadAlerts } from "@/lib/alerts";
+import { syncMetaAds } from "@/lib/integrations/ads";
 import { getConfig } from "@/lib/config";
 
 export const maxDuration = 300;
@@ -33,10 +35,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ job: str
       return `${due.length} publication(s)`;
     });
     await step("relances-prospection", scheduleFollowUps);
+    await step("alerte-leads-24h", sendStaleLeadAlerts);
     await step("synchro-reseaux", syncAllSocial);
   }
   if (job === "daily") {
     if (await getConfig("GOCARDLESS_SECRET_ID")) await step("synchro-banque", async () => `${await syncBank()} opérations`);
+    if (await getConfig("META_ADS_ACCOUNT_ID")) await step("synchro-ads", () => syncMetaAds(3));
     if (await getConfig("FATHOM_API_KEY")) await step("synchro-appels", async () => `${await syncFathom()} appels`);
     if (hasAI) {
       await step("categorisation-compta", async () => `${await categorizeTransactions()} opérations catégorisées`);

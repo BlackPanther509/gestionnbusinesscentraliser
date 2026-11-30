@@ -1,26 +1,28 @@
 "use client";
+/* eslint-disable @next/next/no-img-element -- photos de profil en data URL, hors next/image */
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { sectionOf, type SectionKey } from "@/lib/permissions";
 import {
   LayoutDashboard, Megaphone, Target, Handshake, Briefcase, Wallet, BookOpen, Settings, Moon, Sun, LogOut, Search, Bell, Plus, Menu, X,
 } from "lucide-react";
 
-export type Counts = { followUps: number; rdvTodo: number; requests: number; uncategorized: number; tasks: number };
+export type Counts = { followUps: number; rdvTodo: number; requests: number; uncategorized: number; tasks: number; stale: number };
 type Tab = { href: string; label: string; count?: keyof Counts };
 type Pole = { label: string; icon: typeof LayoutDashboard; tabs: Tab[] };
 
 const POLES: Pole[] = [
   { label: "Aperçu", icon: LayoutDashboard, tabs: [
-    { href: "/", label: "Aperçu" }, { href: "/assistant", label: "Copilote IA" }, { href: "/perso", label: "Tâches & habitudes", count: "tasks" },
+    { href: "/", label: "Aperçu" }, { href: "/jarvis", label: "Jarvis" }, { href: "/perso", label: "Tâches & habitudes", count: "tasks" },
   ]},
   { label: "Marketing", icon: Megaphone, tabs: [
     { href: "/marketing", label: "Réseaux" }, { href: "/marketing/idees", label: "Idées" }, { href: "/marketing/veille", label: "Veille" },
-    { href: "/marketing/formulaires", label: "Formulaires" }, { href: "/marketing/liens", label: "Liens" }, { href: "/marketing/sources", label: "Sources" },
+    { href: "/marketing/formulaires", label: "Formulaires" }, { href: "/marketing/liens", label: "Liens" }, { href: "/marketing/sources", label: "Sources" }, { href: "/marketing/ads", label: "Ads" },
   ]},
   { label: "Prospection", icon: Target, tabs: [
-    { href: "/prospection", label: "Performance" }, { href: "/prospection/pipeline", label: "Pipeline", count: "followUps" }, { href: "/prospection/inbox", label: "Messagerie" },
+    { href: "/prospection", label: "Performance" }, { href: "/prospection/pipeline", label: "Pipeline", count: "followUps" }, { href: "/prospection/inbox", label: "Messagerie" }, { href: "/prospection/vitesse", label: "Vitesse", count: "stale" },
   ]},
   { label: "Sales", icon: Handshake, tabs: [
     { href: "/sales", label: "Closing" }, { href: "/sales/rdv", label: "Rendez-vous", count: "rdvTodo" }, { href: "/sales/paiements", label: "Paiements" },
@@ -30,11 +32,11 @@ const POLES: Pole[] = [
   { label: "Finance", icon: Wallet, tabs: [
     { href: "/finance", label: "Rentabilité" }, { href: "/finance/transactions", label: "Transactions", count: "uncategorized" }, { href: "/finance/banque", label: "Banque" },
   ]},
-  { label: "Savoir", icon: BookOpen, tabs: [{ href: "/savoir", label: "Base de connaissances" }, { href: "/savoir/carte", label: "Carte du système" }] },
+  { label: "Savoir", icon: BookOpen, tabs: [{ href: "/savoir", label: "Base de connaissances" }] },
 ];
 const SETTINGS: Pole = { label: "Réglages", icon: Settings, tabs: [{ href: "/reglages", label: "Réglages" }] };
 // pages de détail sans onglet propre → onglet parent
-const ALIAS: [string, string][] = [["/prospection/leads", "/prospection/pipeline"]];
+const ALIAS: [string, string][] = [["/prospection/leads", "/prospection/pipeline"], ["/assistant", "/jarvis"], ["/savoir/carte", "/jarvis"]];
 
 function locate(path: string) {
   let p = path;
@@ -47,10 +49,13 @@ function locate(path: string) {
   return best ?? { pole: POLES[0], tab: POLES[0].tabs[0] };
 }
 
-export function Shell({ company, user, counts, logout, children }: {
-  company: string; user: { name: string; role: string }; counts: Counts; logout: () => Promise<void>; children: React.ReactNode;
+export function Shell({ company, user, counts, sections, logout, children }: {
+  company: string; user: { name: string; role: string; avatarUrl?: string | null }; counts: Counts; sections: SectionKey[]; logout: () => Promise<void>; children: React.ReactNode;
 }) {
   const path = usePathname();
+  // seules les pages autorisées pour ce membre apparaissent dans le menu
+  const ok = (href: string) => { const s = sectionOf(href); return s === null || sections.includes(s); };
+  const poles = POLES.map((p) => ({ ...p, tabs: p.tabs.filter((t) => ok(t.href)) })).filter((p) => p.tabs.length > 0);
   const { pole, tab } = locate(path);
   // les deux icônes sont rendues, le CSS du template montre la bonne selon html[data-theme]
   const toggleTheme = () => {
@@ -74,7 +79,7 @@ export function Shell({ company, user, counts, logout, children }: {
         </Link>
         <nav className="tabs" aria-label={pole.label}>
           <div className="tabs__track">
-            {pole.tabs.map((t) => (
+            {pole.tabs.filter((t) => ok(t.href)).map((t) => (
               <Link key={t.href} className="tab" href={t.href} aria-current={t.href === tab.href ? "page" : undefined}>
                 {t.label}{t.count && counts[t.count] > 0 && <span className="tab__count">{counts[t.count]}</span>}
               </Link>
@@ -94,7 +99,7 @@ export function Shell({ company, user, counts, logout, children }: {
           </Link>
           <Link href="/prospection/pipeline#nouveau" className="btn btn--ink hidden sm:inline-flex"><Plus size={17} aria-hidden="true" /> Nouveau lead</Link>
           <Link href="/reglages" className="me grid place-items-center" title={`${user.name} · ${user.role} — réglages`} aria-label={`${user.name}, réglages`}>
-            <span className="av av--md av--t3">{initials}</span>
+            {user.avatarUrl ? <img src={user.avatarUrl} alt="" width={40} height={40} /> : <span className="av av--md av--t3">{initials}</span>}
           </Link>
         </div>
       </header>
@@ -110,7 +115,7 @@ export function Shell({ company, user, counts, logout, children }: {
           <button type="button" className="nav__close" onClick={close} aria-label="Fermer le menu"><X size={18} aria-hidden="true" /></button>
         </div>
         <div className="nav__scroll">
-          {POLES.map((p) => (
+          {poles.map((p) => (
             <div key={p.label} className="nav__group">
               <div className="nav__label"><p.icon size={14} aria-hidden="true" />{p.label}</div>
               {p.tabs.map((t) => (
@@ -123,18 +128,18 @@ export function Shell({ company, user, counts, logout, children }: {
           ))}
         </div>
         <div className="nav__foot">
-          <Link href="/reglages" onClick={close} className="nav__link" aria-current={pole === SETTINGS ? "page" : undefined}><Settings size={16} aria-hidden="true" /> Réglages</Link>
+          <Link href="/reglages" onClick={close} className="nav__link" aria-current={pole === SETTINGS ? "page" : undefined}><Settings size={16} aria-hidden="true" /> {user.role === "Administrateur" ? "Réglages" : "Mon profil"}</Link>
           <button type="button" className="nav__link dock__theme w-full" onClick={toggleTheme}>
             <Moon size={16} className="ico--moon" aria-hidden="true" /><Sun size={16} className="ico--sun" aria-hidden="true" /> Thème clair / sombre
           </button>
           <form action={logout}><button type="submit" className="nav__link w-full"><LogOut size={16} aria-hidden="true" /> Se déconnecter</button></form>
-          <div className="nav__me"><span className="av av--sm av--t3">{initials}</span><span className="min-w-0"><b className="block truncate text-[13px]">{user.name}</b><small className="block truncate text-[11px] opacity-60">{user.role}</small></span></div>
+          <div className="nav__me">{user.avatarUrl ? <img src={user.avatarUrl} alt="" width={28} height={28} className="h-7 w-7 rounded-full object-cover" /> : <span className="av av--sm av--t3">{initials}</span>}<span className="min-w-0"><b className="block truncate text-[13px]">{user.name}</b><small className="block truncate text-[11px] opacity-60">{user.role}</small></span></div>
         </div>
       </aside>
 
       <nav className="dock" aria-label="Pôles">
-        {POLES.map((p) => (
-          <Link key={p.label} href={p.tabs[0].href} className="dock__btn" aria-label={p.label} aria-current={p === pole ? "page" : undefined}>
+        {poles.map((p) => (
+          <Link key={p.label} href={p.tabs[0].href} className="dock__btn" aria-label={p.label} aria-current={p.label === pole.label ? "page" : undefined}>
             <p.icon size={18} aria-hidden="true" /><span className="dock__tip">{p.label}</span>
           </Link>
         ))}

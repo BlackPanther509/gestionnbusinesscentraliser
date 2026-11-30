@@ -26,6 +26,10 @@ export const INTEGRATIONS = [
     { key: "META_ACCESS_TOKEN", label: "Token d'accès long (Page/Instagram)", secret: true, help: "developers.facebook.com → app Business → instagram_basic, instagram_manage_insights, instagram_content_publish, pages_read_engagement" },
     { key: "INSTAGRAM_BUSINESS_ID", label: "ID du compte Instagram Business", secret: false, help: "Graph API Explorer : me/accounts?fields=instagram_business_account" },
   ]},
+  { group: "Publicité Meta (Ads Manager — Facebook & Instagram Ads)", keys: [
+    { key: "META_ADS_ACCOUNT_ID", label: "ID du compte publicitaire (act_…)", secret: false, help: "Gestionnaire de publicités → menu des comptes → numéro du compte. Paramètres d'URL à mettre sur tes pubs : utm_source=facebook&utm_medium=ads&utm_campaign={{campaign.name}}&utm_content={{ad.id}}" },
+    { key: "META_ADS_TOKEN", label: "Token avec la permission ads_read", secret: true, help: "Utilisateur système Business Manager (n'expire pas) ou token long. Si vide, le token Instagram ci-dessus est utilisé." },
+  ]},
   { group: "YouTube", keys: [
     { key: "YOUTUBE_API_KEY", label: "Clé API YouTube Data v3", secret: true, help: "console.cloud.google.com → API YouTube Data v3 → Identifiants" },
     { key: "YOUTUBE_CHANNEL_ID", label: "ID de la chaîne (UC…)", secret: false, help: "youtube.com/account_advanced" },

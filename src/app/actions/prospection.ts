@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
+import { requireSection } from "@/lib/auth";
 import { recordMessage, sendUnipileMessage, syncUnipile } from "@/lib/integrations/unipile";
 import { suggestReplies, runAgent } from "@/lib/agents";
 import { getConfig } from "@/lib/config";
@@ -10,7 +10,7 @@ import { s, so, d, msg } from "./_h";
 import type { LeadStatus, Platform } from "@prisma/client";
 
 export async function saveLead(fd: FormData) {
-  const me = await requireUser();
+  const me = await requireSection("prospection");
   const id = s(fd, "id");
   const data = {
     name: s(fd, "name"), email: so(fd, "email"), phone: so(fd, "phone"), handle: so(fd, "handle"), profileUrl: so(fd, "profileUrl"),
@@ -29,7 +29,7 @@ export async function saveLead(fd: FormData) {
 }
 
 export async function setLeadStatus(id: string, status: LeadStatus) {
-  await requireUser();
+  await requireSection("prospection");
   const lead = await db.lead.findUniqueOrThrow({ where: { id } });
   const now = new Date();
   await db.lead.update({
@@ -45,14 +45,14 @@ export async function setLeadStatus(id: string, status: LeadStatus) {
 }
 
 export async function deleteLead(id: string) {
-  await requireUser();
+  await requireSection("prospection");
   await db.lead.delete({ where: { id } });
   redirect("/prospection/pipeline");
 }
 
 /** Envoi d'un message : via Unipile si la conversation est connectée, sinon simple journalisation. */
 export async function sendMessage(fd: FormData) {
-  const me = await requireUser();
+  const me = await requireSection("prospection");
   const lead = await db.lead.findUniqueOrThrow({ where: { id: s(fd, "leadId") } });
   const text = s(fd, "text");
   const direction = s(fd, "direction") || "OUT";
@@ -74,20 +74,20 @@ export async function sendMessage(fd: FormData) {
 }
 
 export async function suggestRepliesAction(leadId: string) {
-  await requireUser();
+  await requireSection("prospection");
   try { return { ok: true as const, ...(await suggestReplies(leadId)) }; }
   catch (e) { return { ok: false as const, error: msg(e) }; }
 }
 
 export async function syncInboxAction() {
-  await requireUser();
+  await requireSection("prospection");
   try { await runAgent("synchro-messagerie", async () => `${await syncUnipile()} messages`); }
   catch (e) { redirect(`/prospection/inbox?error=${encodeURIComponent(msg(e))}`); }
   revalidatePath("/prospection/inbox");
 }
 
 export async function bookAppointment(fd: FormData) {
-  const me = await requireUser();
+  const me = await requireSection("prospection");
   const lead = await db.lead.findUniqueOrThrow({ where: { id: s(fd, "leadId") } });
   await db.appointment.create({
     data: { leadId: lead.id, startAt: d(fd, "startAt") || new Date(), closerId: so(fd, "closerId"), setterId: lead.setterId ?? (me.role === "SETTER" ? me.id : null), meetingUrl: so(fd, "meetingUrl") },

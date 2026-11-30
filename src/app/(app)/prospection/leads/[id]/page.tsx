@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { PageHeader, Card, Badge, Empty } from "@/components/ui";
+import { PageHeader, Card, Badge, Empty, Stat } from "@/components/ui";
+import { Since } from "@/components/since";
 import { Submit } from "@/components/forms";
 import { saveLead, deleteLead, bookAppointment } from "@/app/actions/prospection";
 import { LEAD_STATUS_LABEL, PLATFORM_LABEL, dateTimeFr, dateFr, eur } from "@/lib/utils";
@@ -13,7 +14,12 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
     include: { setter: true, trackingLink: true, post: true, appointments: { include: { closer: true }, orderBy: { startAt: "desc" } }, deals: { include: { offer: true, payments: true } }, calls: true, submissions: { include: { form: true } }, client: true, _count: { select: { messages: true } } },
   });
   if (!lead) notFound();
-  const [users, links] = await Promise.all([db.user.findMany({ where: { active: true } }), db.trackingLink.findMany()]);
+  const [users, links, posts] = await Promise.all([
+    db.user.findMany({ where: { active: true } }), db.trackingLink.findMany(),
+    db.post.findMany({ orderBy: { publishedAt: "desc" }, take: 60, include: { account: { select: { platform: true } } } }),
+  ]);
+  const paid = lead.deals.flatMap((d) => d.payments).filter((p) => p.status === "succeeded").reduce((s, p) => s + p.amount, 0);
+  const contracted = lead.deals.reduce((s, d) => s + d.amountContracted, 0);
   const local = (d?: Date | null) => (d ? new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : "");
   return (
     <>
@@ -22,6 +28,12 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
         <Link href={`/prospection/inbox?lead=${lead.id}`} className="btn-ghost">💬 Conversation ({lead._count.messages})</Link>
         {lead.client && <Link href={`/delivery/${lead.client.id}`} className="btn">Fiche client →</Link>}
       </PageHeader>
+      <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Stat highlight label="Payé" value={eur(paid)} hint={contracted ? `sur ${eur(contracted)} contractés` : "Aucune vente pour l'instant"} />
+        <Stat label="Reste à encaisser" value={eur(Math.max(0, contracted - paid))} tone={contracted - paid > 0 ? "warn" : undefined} />
+        <Stat label={lead.status === "NEW" && !lead.contactedAt ? "Non contacté depuis" : "Dans cette étape depuis"} value={<Since date={lead.status === "NEW" && !lead.contactedAt ? lead.createdAt : lead.stageChangedAt} warnAfterH={lead.status === "NEW" && !lead.contactedAt ? 24 : undefined} />} hint={LEAD_STATUS_LABEL[lead.status]} />
+        <Stat label="Délai de premier contact" value={lead.contactedAt ? <Since date={lead.createdAt} until={lead.contactedAt} /> : "—"} hint={lead.contactedAt ? `contacté le ${dateTimeFr(lead.contactedAt)}` : "pas encore contacté"} />
+      </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card title="Informations" className="lg:col-span-2">
           <form action={saveLead} className="grid grid-cols-1 gap-3 md:grid-cols-3">
@@ -36,6 +48,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
             <div><label className="label">Statut</label><select name="status" defaultValue={lead.status} className="input">{Object.entries(LEAD_STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
             <div><label className="label">Setter</label><select name="setterId" defaultValue={lead.setterId || ""} className="input"><option value="">—</option>{users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></div>
             <div><label className="label">Lien de tracking</label><select name="trackingLinkId" defaultValue={lead.trackingLinkId || ""} className="input"><option value="">—</option>{links.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></div>
+            <div><label className="label">Post d&apos;origine</label><select name="postId" defaultValue={lead.postId || ""} className="input"><option value="">—</option>{posts.map((p) => <option key={p.id} value={p.id}>{PLATFORM_LABEL[p.account.platform]} · {dateFr(p.publishedAt)} · {(p.caption || p.format || "post").slice(0, 40)}</option>)}</select></div>
             <div><label className="label">Prochaine relance</label><input type="datetime-local" name="nextFollowUpAt" defaultValue={local(lead.nextFollowUpAt)} className="input" /></div>
             <div className="md:col-span-3"><label className="label">Accroche</label><input name="hook" defaultValue={lead.hook || ""} className="input" /></div>
             <div className="md:col-span-2"><label className="label">Notes</label><textarea name="notes" defaultValue={lead.notes || ""} rows={3} className="input" /></div>
@@ -48,6 +61,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
           <Card title="Parcours">
             <ul className="space-y-1.5 text-sm">
               <li>Source : <b>{PLATFORM_LABEL[lead.channel]}</b> {lead.trackingLink && <>via <b>{lead.trackingLink.name}</b></>}</li>
+              {(lead.adName || lead.adId) && <li>Pub : <b>{lead.adName || lead.adId}</b>{lead.campaignName && <> · campagne {lead.campaignName}</>}</li>}
               {lead.post && <li>Post : <a href={lead.post.url || "#"} className="text-indigo-600 underline" target="_blank">{(lead.post.caption || "").slice(0, 50)}</a></li>}
               <li>Contacté : {dateTimeFr(lead.contactedAt)}</li>
               <li>A répondu : {dateTimeFr(lead.repliedAt)}</li>

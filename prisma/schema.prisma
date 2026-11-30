@@ -26,6 +26,11 @@ model User {
   setterRate       Float    @default(0) // % commission en tant que setter
   closerRate       Float    @default(0) // % commission en tant que closer
   active           Boolean  @default(true)
+  avatarUrl        String? // photo de profil (data URL redimensionnée côté navigateur)
+  permissions      String[] @default([]) // sections autorisées (ignoré pour les ADMIN)
+  inviteToken      String?
+  invitedAt        DateTime?
+  joinedAt         DateTime?
   createdAt        DateTime @default(now())
 
   leadsSet         Lead[]        @relation("LeadSetter")
@@ -40,6 +45,8 @@ model User {
   messages         Message[]
   trackingLinks    TrackingLink[]
   sessions         CoachingSession[]
+
+  @@index([inviteToken])
 }
 
 model Setting {
@@ -265,9 +272,15 @@ model Lead {
   postId          String?
   post            Post?        @relation(fields: [postId], references: [id], onDelete: SetNull)
   utm             Json?
+  adId            String? // pub d'origine (utm_content = id de la pub)
+  adName          String?
+  campaignName    String?
+  stageChangedAt  DateTime     @default(now()) // entrée dans l'étape actuelle
+  alertSentAt     DateTime? // alerte « non contacté > 24 h » déjà envoyée
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
 
+  events          LeadEvent[]
   messages        Message[]
   appointments    Appointment[]
   deals           Deal[]
@@ -277,6 +290,42 @@ model Lead {
 
   @@index([status])
   @@index([email])
+}
+
+/// Historique des changements d'étape (temps passé par étape, vitesse de traitement)
+model LeadEvent {
+  id     String   @id @default(cuid())
+  leadId String
+  lead   Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  from   String?
+  to     String
+  at     DateTime @default(now())
+
+  @@index([leadId, at])
+}
+
+/// Performances publicitaires par pub et par jour (Meta Ads ou saisie manuelle)
+model AdInsight {
+  id           String   @id @default(cuid())
+  platform     String   @default("META") // META | GOOGLE | TIKTOK | LINKEDIN | OTHER
+  accountId    String?
+  campaignId   String?
+  campaignName String?
+  adsetId      String?
+  adsetName    String?
+  adId         String
+  adName       String?
+  thumbnailUrl String?
+  date         DateTime @db.Date
+  spend        Float    @default(0)
+  impressions  Int      @default(0)
+  clicks       Int      @default(0)
+  reach        Int      @default(0)
+  platformLeads Int     @default(0) // leads déclarés par la régie
+  updatedAt    DateTime @updatedAt
+
+  @@unique([platform, adId, date])
+  @@index([date])
 }
 
 model Message {

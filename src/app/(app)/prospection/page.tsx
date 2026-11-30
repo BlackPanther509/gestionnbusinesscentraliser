@@ -2,7 +2,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { PageHeader, Card, Stat, Grid, RangePicker, Empty, Bar } from "@/components/ui";
 import { Funnel, LineC } from "@/components/charts";
-import { fmtPct, rangeFrom, PLATFORM_LABEL, LEAD_STATUS_LABEL, startOfDay, groupCount, cn } from "@/lib/utils";
+import { eur, fmtPct, rangeFrom, PLATFORM_LABEL, LEAD_STATUS_LABEL, startOfDay, groupCount, cn } from "@/lib/utils";
 import { funnelOf, dayKeys } from "@/lib/metrics";
 import type { Platform, Prisma } from "@prisma/client";
 
@@ -11,7 +11,7 @@ export default async function ProspectionPage({ searchParams }: { searchParams: 
   const { from, label, days } = rangeFrom(sp.range);
   const where: Prisma.LeadWhereInput = { createdAt: { gte: from }, ...(sp.channel ? { channel: sp.channel as Platform } : {}), ...(sp.setter ? { setterId: sp.setter } : {}) };
   const [leads, users, msgsToday, todayLeads, todayAppts] = await Promise.all([
-    db.lead.findMany({ where, include: { appointments: true, setter: true } }),
+    db.lead.findMany({ where, include: { appointments: true, setter: true, deals: { select: { amountContracted: true, payments: { where: { status: "succeeded" }, select: { amount: true } } } } } }),
     db.user.findMany({ where: { active: true } }),
     db.message.findMany({ where: { sentAt: { gte: startOfDay() } }, include: { lead: true } }),
     db.lead.findMany({ where: { OR: [{ contactedAt: { gte: startOfDay() } }, { repliedAt: { gte: startOfDay() } }] } }),
@@ -24,11 +24,12 @@ export default async function ProspectionPage({ searchParams }: { searchParams: 
   const outbound = leads.filter((l) => l.medium === "SETTING");
   const replied = outbound.filter((l) => l.repliedAt).length;
 
-  type R = { k: string; leads: number; contacted: number; replied: number; booked: number; won: number };
+  type R = { k: string; leads: number; contacted: number; replied: number; booked: number; won: number; contracted: number; cash: number };
   const agg = (key: (l: (typeof leads)[number]) => string) => {
     const m = new Map<string, R>();
     for (const l of leads) {
-      const k = key(l); const r = m.get(k) || { k, leads: 0, contacted: 0, replied: 0, booked: 0, won: 0 };
+      const k = key(l); const r = m.get(k) || { k, leads: 0, contacted: 0, replied: 0, booked: 0, won: 0, contracted: 0, cash: 0 };
+      r.contracted += l.deals.reduce((s, d) => s + d.amountContracted, 0); r.cash += l.deals.flatMap((d) => d.payments).reduce((s, p) => s + p.amount, 0);
       r.leads++; if (l.contactedAt) r.contacted++; if (l.repliedAt) r.replied++; if (l.appointments.length) r.booked++; if (l.status === "WON") r.won++;
       m.set(k, r);
     }
@@ -56,18 +57,18 @@ export default async function ProspectionPage({ searchParams }: { searchParams: 
         <RangePicker base="/prospection" current={sp.range} extra={(sp.channel ? `&channel=${sp.channel}` : "") + (sp.setter ? `&setter=${sp.setter}` : "")} />
       </PageHeader>
       <div className="mb-4 flex flex-wrap gap-1 text-xs">
-        <Link href={q({ channel: undefined })} className={cn("btn-ghost btn-sm", !sp.channel && "!bg-zinc-100")}>Tous canaux</Link>
-        {["INSTAGRAM", "LINKEDIN", "TIKTOK", "YOUTUBE", "EMAIL", "WEBSITE"].map((c) => <Link key={c} href={q({ channel: c })} className={cn("btn-ghost btn-sm", sp.channel === c && "!bg-zinc-100")}>{PLATFORM_LABEL[c]}</Link>)}
+        <Link href={q({ channel: undefined })} className={cn("btn-ghost btn-sm", !sp.channel && "is-on")}>Tous canaux</Link>
+        {["INSTAGRAM", "LINKEDIN", "TIKTOK", "YOUTUBE", "EMAIL", "WEBSITE"].map((c) => <Link key={c} href={q({ channel: c })} className={cn("btn-ghost btn-sm", sp.channel === c && "is-on")}>{PLATFORM_LABEL[c]}</Link>)}
         <span className="mx-2 text-zinc-300">|</span>
-        <Link href={q({ setter: undefined })} className={cn("btn-ghost btn-sm", !sp.setter && "!bg-zinc-100")}>Toute l&apos;équipe</Link>
-        {users.filter((u) => u.role !== "DELIVERY").map((u) => <Link key={u.id} href={q({ setter: u.id })} className={cn("btn-ghost btn-sm", sp.setter === u.id && "!bg-zinc-100")}>{u.name}</Link>)}
+        <Link href={q({ setter: undefined })} className={cn("btn-ghost btn-sm", !sp.setter && "is-on")}>Toute l&apos;équipe</Link>
+        {users.filter((u) => u.role !== "DELIVERY").map((u) => <Link key={u.id} href={q({ setter: u.id })} className={cn("btn-ghost btn-sm", sp.setter === u.id && "is-on")}>{u.name}</Link>)}
       </div>
       <Grid cols={5}>
         <Stat label="Leads" value={f.total} hint={`${outbound.length} en prospection sortante`} />
         <Stat label="Taux de réponse (sortant)" value={fmtPct(replied, outbound.filter((l) => l.contactedAt).length)} />
         <Stat label="RDV réservés" value={f.booked} hint={`${fmtPct(f.booked, f.total)} des leads`} />
         <Stat label="Délai moyen de réponse" value={delays.length ? (avgDelay < 1 ? `${Math.round(avgDelay * 60)} min` : `${avgDelay.toFixed(1)} h`) : "—"} hint="entre la réponse du prospect et la nôtre" tone={avgDelay > 12 ? "bad" : avgDelay > 3 ? "warn" : "good"} />
-        <Stat label="Ventes" value={f.won} hint={`${fmtPct(f.won, f.total)} lead → client`} />
+        <Stat label="Ventes" value={f.won} hint={`${eur(leads.flatMap((l) => l.deals).flatMap((d) => d.payments).reduce((s, p) => s + p.amount, 0))} encaissés · ${fmtPct(f.won, f.total)} lead → client`} />
       </Grid>
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card title="Entonnoir : où on perd les leads"><Funnel steps={[{ label: "Leads", value: f.total }, { label: "Contactés", value: f.contacted }, { label: "Ont répondu", value: f.replied }, { label: "RDV réservé", value: f.booked }, { label: "RDV tenu", value: f.showed }, { label: "Signés", value: f.won }]} /></Card>
@@ -81,9 +82,9 @@ export default async function ProspectionPage({ searchParams }: { searchParams: 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
         {[["Par canal", byChannel], ["Par setter", bySetter]].map(([t, rows]) => (
           <Card key={t as string} title={t as string}>
-            <table className="table"><thead><tr><th></th><th>Leads</th><th>Réponse</th><th>RDV</th><th>Lead→RDV</th><th>Ventes</th></tr></thead><tbody>
-              {(rows as R[]).map((r) => <tr key={r.k}><td className="font-medium">{r.k}</td><td>{r.leads}</td><td>{fmtPct(r.replied, r.contacted)}</td><td>{r.booked}</td><td>{fmtPct(r.booked, r.leads)}</td><td>{r.won}</td></tr>)}
-            </tbody></table>
+            <div className="overflow-x-auto"><table className="table"><thead><tr><th></th><th>Leads</th><th>Réponse</th><th>RDV</th><th>Lead→RDV</th><th>Ventes</th><th>Encaissé</th><th>Contracté</th></tr></thead><tbody>
+              {(rows as R[]).map((r) => <tr key={r.k}><td className="font-medium">{r.k}</td><td>{r.leads}</td><td>{fmtPct(r.replied, r.contacted)}</td><td>{r.booked}</td><td>{fmtPct(r.booked, r.leads)}</td><td>{r.won}</td><td className="font-semibold">{eur(r.cash)}</td><td>{eur(r.contracted)}</td></tr>)}
+            </tbody></table></div>
           </Card>
         ))}
         <Card title="Accroches qui font répondre">

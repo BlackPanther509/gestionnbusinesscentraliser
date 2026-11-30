@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 import { db } from "./db";
 import type { Role, User } from "@prisma/client";
+import { canAccess, type SectionKey } from "./permissions";
 
 const COOKIE = "pilotage_session";
 const secret = () => new TextEncoder().encode(process.env.AUTH_SECRET || "insecure-dev-secret-please-set-AUTH_SECRET");
@@ -55,3 +56,27 @@ export async function requireUser(roles?: Role[]): Promise<User> {
 }
 
 export const SESSION_COOKIE = COOKIE;
+
+/** Le propriétaire = le premier administrateur créé (celui qui a fait la configuration initiale). */
+export async function ownerId(): Promise<string | null> {
+  const o = await db.user.findFirst({ where: { role: "ADMIN" }, orderBy: { createdAt: "asc" }, select: { id: true } });
+  return o?.id ?? null;
+}
+
+export async function isOwner(u: { id: string }) {
+  return (await ownerId()) === u.id;
+}
+
+/** Seul le propriétaire gère l'équipe et les accès. */
+export async function requireOwner(): Promise<User> {
+  const u = await requireUser(["ADMIN"]);
+  if (!(await isOwner(u))) throw new Error("Seul le propriétaire du compte peut gérer l'équipe et les accès.");
+  return u;
+}
+
+/** Membre connecté ET autorisé sur cette section (vérifié aussi dans chaque action serveur). */
+export async function requireSection(section: SectionKey): Promise<User> {
+  const u = await requireUser();
+  if (!canAccess(u, section)) throw new Error("Tu n'as pas accès à cette section. Demande l'accès au propriétaire du compte.");
+  return u;
+}

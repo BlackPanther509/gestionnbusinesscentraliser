@@ -2,20 +2,19 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
-import { assistantChat } from "@/lib/agents";
+import { requireUser, requireSection } from "@/lib/auth";
 import { startOfDay } from "@/lib/utils";
 import { s, so, n, d, msg } from "./_h";
 
 export async function saveDoc(fd: FormData) {
-  await requireUser();
+  await requireSection("savoir");
   const id = s(fd, "id");
   const data = { folder: s(fd, "folder") || "Général", title: s(fd, "title"), content: s(fd, "content"), tags: s(fd, "tags").split(",").map((t) => t.trim()).filter(Boolean) };
   const doc = id ? await db.knowledgeDoc.update({ where: { id }, data }) : await db.knowledgeDoc.create({ data });
   redirect(`/savoir?doc=${doc.id}`);
 }
 export async function deleteDoc(id: string) {
-  await requireUser();
+  await requireSection("savoir");
   await db.knowledgeDoc.delete({ where: { id } });
   redirect("/savoir");
 }
@@ -60,8 +59,12 @@ export async function deleteHabit(id: string) {
   revalidatePath("/perso");
 }
 
-export async function askAssistant(history: { role: "user" | "assistant"; content: string }[]) {
-  await requireUser();
-  try { return { ok: true as const, text: await assistantChat(history) }; }
-  catch (e) { return { ok: false as const, error: msg(e) }; }
+
+export async function askJarvis(history: { role: "user" | "assistant"; content: string }[]) {
+  await requireSection("jarvis");
+  try {
+    const { jarvisChat } = await import("@/lib/jarvis");
+    const r = await jarvisChat(history.slice(-20));
+    return { ok: true as const, text: r.text, used: r.used };
+  } catch (e) { return { ok: false as const, error: msg(e) }; }
 }

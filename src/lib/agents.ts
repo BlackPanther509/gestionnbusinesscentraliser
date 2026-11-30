@@ -193,20 +193,6 @@ export async function businessSnapshot() {
 - Top contenus : ${posts.map((p) => `[${p.account.platform}] ${p.views} vues « ${(p.caption || "").slice(0, 60)} »`).join(" ; ") || "—"}`;
 }
 
-export async function assistantChat(history: { role: "user" | "assistant"; content: string }[]) {
-  const [snap, kb] = await Promise.all([businessSnapshot(), knowledge(undefined, 60000)]);
-  return ask("", {
-    system: `Tu es le copilote IA de l'entreprise : tu as accès à ses données et à sa base de connaissances. Réponds en français, de façon concrète et actionnable, avec des chiffres quand c'est utile. Si une donnée manque, dis-le.
-
-${snap}
-
-## Base de connaissances
-${kb}`,
-    messages: history.map((m) => ({ role: m.role, content: m.content })),
-    effort: "medium",
-  });
-}
-
 // ───────── Automatisations sans IA ─────────
 /** Leads contactés sans réponse depuis N jours → passent "À relancer". */
 export async function scheduleFollowUps() {

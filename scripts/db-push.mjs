@@ -22,6 +22,15 @@ for (const url of candidates) {
       env: { ...process.env, DATABASE_URL: url, DATABASE_URL_UNPOOLED: url },
     });
     console.log(`DB_PUSH_OK host=${host}`);
+    // Rattrapage idempotent : un lead sans historique d'étape prend sa dernière activité connue comme date d'entrée dans l'étape
+    try {
+      execSync("npx prisma db execute --stdin --schema prisma/schema.prisma", {
+        input: `UPDATE "Lead" SET "stageChangedAt" = COALESCE("lastMessageAt", "contactedAt", "createdAt") WHERE NOT EXISTS (SELECT 1 FROM "LeadEvent" e WHERE e."leadId" = "Lead"."id");`,
+        stdio: ["pipe", "inherit", "inherit"],
+        env: { ...process.env, DATABASE_URL: url, DATABASE_URL_UNPOOLED: url },
+      });
+      console.log("BACKFILL_OK");
+    } catch { console.log("BACKFILL_SKIPPED"); }
     process.exit(0);
   } catch {
     console.log(`DB_PUSH_FAILED host=${host}`);
