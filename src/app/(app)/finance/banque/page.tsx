@@ -1,28 +1,23 @@
 import { db } from "@/lib/db";
 import { PageHeader, Card, Badge, Empty, Notice } from "@/components/ui";
 import { Submit } from "@/components/forms";
-import { connectBank, syncBankAction, importCsvAction, deleteBankAccount, syncMercuryAction } from "@/app/actions/finance";
-import { listInstitutions } from "@/lib/integrations/bank";
+import { importCsvAction, deleteBankAccount, syncMercuryAction, syncAirwallexAction } from "@/app/actions/finance";
 import { getConfig } from "@/lib/config";
 import { eur, dateTimeFr } from "@/lib/utils";
 
 export default async function BankPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const sp = await searchParams;
   const accounts = await db.bankAccount.findMany({ include: { _count: { select: { transactions: true } } } });
-  const gc = await getConfig("GOCARDLESS_SECRET_ID");
+  const airwallex = await getConfig("AIRWALLEX_API_KEY");
   const mercury = await getConfig("MERCURY_API_TOKEN");
-  let banks: { id: string; name: string }[] = [];
-  let bankErr = "";
-  if (gc) { try { banks = await listInstitutions("FR"); } catch (e) { bankErr = (e as Error).message; } }
   return (
     <>
-      <PageHeader title="Banque" subtitle="Mercury, banques européennes (DSP2) ou relevé CSV — synchronisation quotidienne automatique.">
+      <PageHeader title="Banque" subtitle="Mercury, Airwallex ou relevé CSV — synchronisation quotidienne automatique.">
         {mercury && <form action={syncMercuryAction}><Submit className="btn" pendingText="Synchro Mercury…">↻ Synchroniser Mercury</Submit></form>}
-        {accounts.some((a) => a.provider === "GOCARDLESS") && <form action={syncBankAction}><Submit className="btn-ghost" pendingText="Synchro…">↻ Synchroniser</Submit></form>}
+        {airwallex && <form action={syncAirwallexAction}><Submit className="btn" pendingText="Synchro Airwallex…">↻ Synchroniser Airwallex</Submit></form>}
       </PageHeader>
       {sp.ok && <Notice tone="green">{sp.ok} élément(s) importé(s) ✔</Notice>}
       {sp.error && <Notice tone="red">{sp.error}</Notice>}
-      {bankErr && <Notice tone="red">GoCardless : {bankErr}</Notice>}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card title="Comptes connectés" className="lg:col-span-2">
           {accounts.length ? <table className="table"><thead><tr><th>Compte</th><th>Source</th><th>Solde</th><th>Opérations</th><th>Synchro</th><th></th></tr></thead><tbody>
@@ -44,14 +39,19 @@ export default async function BankPage({ searchParams }: { searchParams: Promise
               </div>
             )}
           </Card>
-          <Card title="Autre banque (Europe)">
-            {gc ? (
-              <form action={connectBank} className="space-y-2">
-                <select name="institutionId" required className="input">{banks.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select>
-                <Submit pendingText="Redirection…">Connecter (redirection vers ta banque)</Submit>
-                <p className="text-xs text-zinc-500">Accès en lecture seule, valable 90 jours puis à renouveler (règle DSP2).</p>
-              </form>
-            ) : <p className="text-sm text-zinc-500">Ajoute tes identifiants GoCardless Bank Account Data (gratuit) dans Réglages → Intégrations.</p>}
+          <Card title="Airwallex">
+            {airwallex ? (
+              <div className="space-y-2 text-sm">
+                <p className="text-muted">Clé Airwallex enregistrée. Un compte par devise (EUR, USD…) avec son solde ; les paiements carte ne sont comptés qu&apos;une fois.</p>
+                <form action={syncAirwallexAction}><Submit className="btn w-full" pendingText="Synchro…">Importer mes comptes Airwallex</Submit></form>
+              </div>
+            ) : (
+              <div className="space-y-2 text-sm text-muted">
+                <p>1. Sur <b>webapp.airwallex.com</b> → Paramètres → <b>Développeur</b> → <b>Clés API</b> → Créer une clé restreinte avec la lecture des <b>soldes (Balances)</b>.</p>
+                <p>2. Colle le <b>Client ID</b> et la <b>clé API</b> dans <a className="underline" href="/reglages?tab=integrations">Réglages → Intégrations → Banque Airwallex</a>.</p>
+                <p>3. Reviens ici et clique « Importer mes comptes Airwallex ».</p>
+              </div>
+            )}
           </Card>
           <Card title="Importer un relevé CSV">
             <form action={importCsvAction} className="space-y-2">

@@ -45,9 +45,9 @@ export const INTEGRATIONS = [
   { group: "Banque Mercury", keys: [
     { key: "MERCURY_API_TOKEN", label: "Jeton API Mercury (lecture seule)", secret: true, help: "app.mercury.com → Settings → API Tokens → Add token → « Read Only » (pas besoin de liste d'IP). Colle le jeton complet (secret-token:mercury_production_…)." },
   ]},
-  { group: "Banque (GoCardless Bank Account Data)", keys: [
-    { key: "GOCARDLESS_SECRET_ID", label: "Secret ID", secret: true, help: "bankaccountdata.gocardless.com → User secrets (gratuit, banques UE dont Qonto, Shine, BNP…)" },
-    { key: "GOCARDLESS_SECRET_KEY", label: "Secret Key", secret: true, help: "" },
+  { group: "Banque Airwallex", keys: [
+    { key: "AIRWALLEX_CLIENT_ID", label: "Client ID Airwallex", secret: false, help: "webapp.airwallex.com → Paramètres → Développeur → Clés API → Créer une clé (restreinte, permission de lecture « Balances / Solde » suffit)." },
+    { key: "AIRWALLEX_API_KEY", label: "Clé API Airwallex", secret: true, help: "Affichée une seule fois à la création : copie-la tout de suite." },
   ]},
   { group: "Sécurité", keys: [
     { key: "WEBHOOK_TOKEN", label: "Jeton webhooks génériques", secret: true, help: "Généré automatiquement — à mettre dans les URLs Unipile / Zapier / Make" },

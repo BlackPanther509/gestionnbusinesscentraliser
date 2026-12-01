@@ -129,6 +129,18 @@ export async function runHealthChecks(): Promise<Check[]> {
     return { ok: true, detail: `${accs.length} compte(s) : ${accs.map((a) => `${a.nickname || a.name} (${Math.round(a.currentBalance || 0)} $)`).join(", ")}` };
   });
 
+  const awxId = await c("AIRWALLEX_CLIENT_ID"), awxKey = await c("AIRWALLEX_API_KEY");
+  if (awxKey) await safe("AIRWALLEX_API_KEY", "Banque Airwallex", async () => {
+    if (!awxId) return { ok: false, detail: "Clé présente mais Client ID manquant." };
+    const r = await fetch("https://api.airwallex.com/api/v1/authentication/login", { method: "POST", headers: { "x-client-id": awxId.trim(), "x-api-key": awxKey.trim() }, signal: AbortSignal.timeout(T) });
+    if (!r.ok) return { ok: false, detail: `Connexion refusée par Airwallex (${r.status}).`, fix: "Vérifie le Client ID et la clé API (Airwallex → Paramètres → Développeur → Clés API)." };
+    const { token } = (await r.json()) as { token: string };
+    const b = await get("https://api.airwallex.com/api/v1/balances/current", { Authorization: `Bearer ${token}` });
+    if (!b.ok) return { ok: false, detail: `Clé valide mais pas d'accès aux soldes (${b.status}).`, fix: "Donne à la clé la permission de lecture « Balances »." };
+    const list = ((b.body as unknown as { currency: string; total_amount?: number }[]) || []).filter((x) => x.total_amount);
+    return { ok: true, detail: list.length ? `Soldes : ${list.map((x) => `${Math.round(x.total_amount || 0)} ${x.currency}`).join(", ")}` : "Connecté (aucun solde)." };
+  });
+
   const msgs = await db.message.count().catch(() => 0);
   if (uniKey && !msgs) out.push({ key: "UNIPILE_SYNC", label: "Messages importés", ok: false, detail: "Aucun message importé pour l'instant.", fix: "Prospection → Messagerie → « Connecter et importer »." });
 

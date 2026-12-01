@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { runAgent, runCompetitorWatch, generateContentIdeas, scheduleFollowUps, categorizeTransactions } from "@/lib/agents";
 import { syncAllSocial, publishIdea } from "@/lib/integrations/social";
-import { syncBank } from "@/lib/integrations/bank";
 import { syncFathom } from "@/lib/integrations/fathom";
 import { db } from "@/lib/db";
 import { sendStaleLeadAlerts } from "@/lib/alerts";
@@ -40,7 +39,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ job: str
   }
   if (job === "daily") {
     if (await getConfig("MERCURY_API_TOKEN")) await step("synchro-mercury", async () => { const { syncMercury } = await import("@/lib/integrations/mercury"); return `${await syncMercury()} opérations Mercury`; });
-    if (await getConfig("GOCARDLESS_SECRET_ID")) await step("synchro-banque", async () => `${await syncBank()} opérations`);
+    if (await getConfig("AIRWALLEX_API_KEY")) await step("synchro-airwallex", async () => { const { syncAirwallex } = await import("@/lib/integrations/airwallex"); return `${await syncAirwallex()} opérations Airwallex`; });
     if (await getConfig("META_ADS_ACCOUNT_ID")) await step("synchro-ads", () => syncMetaAds(3));
     if (await getConfig("UNIPILE_API_KEY")) await step("synchro-messagerie", async () => { const { syncUnipile } = await import("@/lib/integrations/unipile"); const { syncYouTubeComments } = await import("@/lib/conversations"); return `${await syncUnipile()} messages, ${await syncYouTubeComments().catch(() => 0)} commentaires YouTube`; });
     if (await getConfig("FATHOM_API_KEY")) await step("synchro-appels", async () => `${await syncFathom()} appels`);

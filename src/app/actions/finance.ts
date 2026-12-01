@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireUser, requireSection } from "@/lib/auth";
 import { categorizeTransactions, runAgent } from "@/lib/agents";
-import { createRequisition, syncBank, importCsv } from "@/lib/integrations/bank";
+import { importCsv } from "@/lib/integrations/bank";
 import { s, so, n, d, msg } from "./_h";
 
 export async function setCategory(fd: FormData) {
@@ -49,20 +49,6 @@ export async function runCategorize() {
   revalidatePath("/finance/transactions");
 }
 
-export async function connectBank(fd: FormData) {
-  await requireSection("finance"); await requireUser(["ADMIN"]);
-  let link = "";
-  try { link = await createRequisition(s(fd, "institutionId")); }
-  catch (e) { redirect(`/finance/banque?error=${encodeURIComponent(msg(e))}`); }
-  redirect(link);
-}
-
-export async function syncBankAction() {
-  await requireSection("finance");
-  try { await runAgent("synchro-banque", async () => `${await syncBank()} opérations`); }
-  catch (e) { redirect(`/finance/banque?error=${encodeURIComponent(msg(e))}`); }
-  revalidatePath("/finance/banque");
-}
 
 export async function importCsvAction(fd: FormData) {
   await requireSection("finance");
@@ -85,7 +71,18 @@ export async function syncMercuryAction() {
   let n = 0;
   try {
     const { syncMercury } = await import("@/lib/integrations/mercury");
-    await runAgent("synchro-banque", async () => { n = await syncMercury(); return `Mercury : ${n} opérations`; });
+    await runAgent("synchro-mercury", async () => { n = await syncMercury(); return `Mercury : ${n} opérations`; });
+  } catch (e) { redirect(`/finance/banque?error=${encodeURIComponent((e as Error).message)}`); }
+  revalidatePath("/finance");
+  redirect(`/finance/banque?ok=${n}`);
+}
+
+export async function syncAirwallexAction() {
+  await requireSection("finance");
+  let n = 0;
+  try {
+    const { syncAirwallex } = await import("@/lib/integrations/airwallex");
+    await runAgent("synchro-airwallex", async () => { n = await syncAirwallex(); return `Airwallex : ${n} opérations`; });
   } catch (e) { redirect(`/finance/banque?error=${encodeURIComponent((e as Error).message)}`); }
   revalidatePath("/finance");
   redirect(`/finance/banque?ok=${n}`);
