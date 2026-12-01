@@ -10,12 +10,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const { range } = await searchParams;
   const { from, label } = rangeFrom(range);
   const year = new Date(); year.setMonth(year.getMonth() - 11); year.setDate(1); year.setHours(0, 0, 0, 0);
-  const [leads, appts, deals, payments, txYear, payYear, clients, upcoming, followUps, runs, settingsCount] = await Promise.all([
+  const [leads, appts, deals, payments, payYear, clients, upcoming, followUps, runs, settingsCount] = await Promise.all([
     db.lead.findMany({ where: { createdAt: { gte: from } } }),
     db.appointment.findMany({ where: { startAt: { gte: from } } }),
     db.deal.findMany({ where: { signedAt: { gte: from } } }),
     db.payment.findMany({ where: { paidAt: { gte: from }, status: "succeeded" } }),
-    db.transaction.findMany({ where: { date: { gte: year } } }),
     db.payment.findMany({ where: { paidAt: { gte: year }, status: "succeeded" } }),
     db.client.findMany({ where: { status: { in: ["ONBOARDING", "ACTIVE"] } }, include: { sessions: true, milestones: true, requests: true, calls: true } }),
     db.appointment.findMany({ where: { startAt: { gte: new Date() }, status: "SCHEDULED" }, include: { lead: true, closer: true }, orderBy: { startAt: "asc" }, take: 6 }),
@@ -32,14 +31,12 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const R = 66, C = 2 * Math.PI * R;
   const cash = payments.reduce((s, p) => s + p.amount, 0);
   const contracted = deals.reduce((s, d) => s + d.amountContracted, 0);
-  const expenses = txYear.filter((t) => t.date >= from && t.amount < 0 && t.category !== "Transfert interne").reduce((s, t) => s - t.amount, 0);
   const showed = appts.filter((a) => a.status === "SHOWED").length;
   const won = appts.filter((a) => a.outcome === "WON").length;
   const f = funnelOf(leads, appts);
   const months = lastMonths(12).map((k) => ({
     mois: monthLabel(k),
     encaisse: payYear.filter((p) => monthKey(p.paidAt) === k).reduce((s, p) => s + p.amount, 0),
-    depenses: txYear.filter((t) => monthKey(t.date) === k && t.amount < 0 && t.category !== "Transfert interne").reduce((s, t) => s - t.amount, 0),
   }));
   const health = clients.map((c) => ({ c, h: clientHealth(c) })).sort((a, b) => a.h.score - b.h.score);
   const today = startOfDay();
@@ -56,7 +53,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       )}
       <Grid cols={4}>
         <Stat label="Cash encaissé" value={eur(cash)} hint={`${eur(contracted)} contractés`} />
-        <Stat label="Résultat (encaissé − dépenses)" value={eur(cash - expenses)} hint={`${eur(expenses)} de dépenses`} tone={cash - expenses >= 0 ? "good" : "bad"} />
+        <Stat label="Encaissé ce mois" value={eur(monthCash)} hint={goalTarget ? `${goalPct} % de l'objectif (${eur(goalTarget)})` : "objectif à définir dans Réglages"} tone="good" />
         <Stat label="Leads" value={num(leads.length)} hint={`${appts.length} RDV planifiés`} />
         <Stat label="Taux de closing" value={fmtPct(won, showed)} hint={`${won} ventes / ${showed} RDV tenus · présence ${fmtPct(appts.filter((a) => a.startAt < new Date() && a.status === "SHOWED").length, appts.filter((a) => a.startAt < new Date() && a.status !== "CANCELED").length)}`} />
       </Grid>
@@ -81,8 +78,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             </div>
           )}
         </section>
-        <Card title="Encaissements vs dépenses (12 mois)" className="lg:col-span-6">
-          <BarC data={months} x="mois" series={[{ key: "encaisse", label: "Encaissé", color: "#2f7a52" }, { key: "depenses", label: "Dépenses", color: "#c8431f" }]} />
+        <Card title="Encaissé par mois (12 mois)" className="lg:col-span-6">
+          <BarC data={months} x="mois" series={[{ key: "encaisse", label: "Encaissé", color: "#2f7a52" }]} />
         </Card>
         <Card title="Entonnoir global" className="lg:col-span-3">
           <Funnel steps={[{ label: "Leads", value: f.total }, { label: "Contactés", value: f.contacted }, { label: "Réponses", value: f.replied }, { label: "RDV pris", value: f.booked }, { label: "RDV tenus", value: f.showed }, { label: "Signés", value: f.won }]} />

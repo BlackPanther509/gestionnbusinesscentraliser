@@ -2,7 +2,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { after } from "next/server";
 import { maybeCheckAlerts } from "@/lib/alerts";
-import { requireUser } from "@/lib/auth";
+import { requireUser, isOwner } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { allowedSections, canAccess, sectionOf, homeOf } from "@/lib/permissions";
 import { redirect } from "next/navigation";
@@ -26,13 +26,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     db.lead.count({ where: { status: "NEW", createdAt: { lt: new Date(now.getTime() - 24 * 36e5) } } }),
     db.conversation.count({ where: { status: "PENDING" } }),
   ]);
-  const allowed = canAccess(user, sectionOf(path));
+  const owner = await isOwner(user);
+  const allowed = canAccess(user, sectionOf(path), owner);
   // l'Aperçu n'est pas ouvert à ce membre : il arrive directement sur sa section
-  if (!allowed && path === "/" && homeOf(user) !== "/") redirect(homeOf(user));
+  if (!allowed && path === "/" && homeOf(user, owner) !== "/") redirect(homeOf(user, owner));
   after(() => maybeCheckAlerts());
   return (
     <Shell company={company?.value || "Ummiz Dashboard"} user={{ name: user.name, role: ROLE[user.role], avatarUrl: user.avatarUrl }}
-      counts={{ followUps, rdvTodo, requests, uncategorized, tasks, stale, toSort }} sections={allowedSections(user)} logout={logout}>
+      counts={{ followUps, rdvTodo, requests, uncategorized, tasks, stale, toSort }} sections={allowedSections(user, owner)} logout={logout}>
       <LiveRefresh />
       {allowed ? children : (
         <div className="card mx-auto mt-10 max-w-lg text-center">

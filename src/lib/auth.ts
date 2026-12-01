@@ -88,6 +88,6 @@ export async function requireOwner(): Promise<User> {
 /** Membre connecté ET autorisé sur cette section (vérifié aussi dans chaque action serveur). */
 export async function requireSection(section: SectionKey): Promise<User> {
   const u = await requireUser();
-  if (!canAccess(u, section)) throw new Error("Tu n'as pas accès à cette section. Demande l'accès au propriétaire du compte.");
+  if (!canAccess(u, section, await isOwner(u))) throw new Error("Tu n'as pas accès à cette section. Demande l'accès au propriétaire du compte.");
   return u;
 }

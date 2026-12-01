@@ -42,6 +42,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ job: str
     if (await getConfig("AIRWALLEX_API_KEY")) await step("synchro-airwallex", async () => { const { syncAirwallex } = await import("@/lib/integrations/airwallex"); return `${await syncAirwallex()} opérations Airwallex`; });
     if (await getConfig("META_ADS_ACCOUNT_ID")) await step("synchro-ads", () => syncMetaAds(3));
     if (await getConfig("UNIPILE_API_KEY")) await step("synchro-messagerie", async () => { const { syncUnipile } = await import("@/lib/integrations/unipile"); const { syncYouTubeComments } = await import("@/lib/conversations"); return `${await syncUnipile()} messages, ${await syncYouTubeComments().catch(() => 0)} commentaires YouTube`; });
+    // compte rendu bancaire : chaque lundi matin, pour la semaine écoulée (lundi → dimanche)
+    if (new Date().getDay() === 1 && (await getConfig("RESEND_API_KEY"))) await step("compte-rendu-banque", async () => { const { sendWeeklyReport } = await import("@/lib/comptable"); return sendWeeklyReport(); });
     if (await getConfig("FATHOM_API_KEY")) await step("synchro-appels", async () => `${await syncFathom()} appels`);
     if (hasAI) {
       await step("categorisation-compta", async () => `${await categorizeTransactions()} opérations catégorisées`);

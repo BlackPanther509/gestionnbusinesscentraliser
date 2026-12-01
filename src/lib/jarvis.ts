@@ -17,6 +17,7 @@ export const AGENTS: { job: string; label: string; what: string }[] = [
   { job: "publication-programmee", label: "Publication", what: "Publie les contenus programmés" },
   { job: "synchro-appels", label: "Analyse appels", what: "Récupère les appels et les analyse" },
   { job: "synchro-mercury", label: "Synchro Mercury", what: "Comptes, soldes et opérations Mercury" },
+  { job: "compte-rendu-banque", label: "Comptable IA", what: "Compte rendu bancaire chaque lundi par email" },
   { job: "synchro-airwallex", label: "Synchro Airwallex", what: "Soldes et opérations Airwallex" },
   { job: "categorisation-compta", label: "Comptable IA", what: "Catégorise les dépenses" },
   { job: "veille-concurrentielle", label: "Veille concurrents", what: "Analyse ce que publient tes concurrents" },

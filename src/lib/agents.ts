@@ -44,9 +44,18 @@ export async function categorizeTransactions() {
   for (let i = 0; i < left.length; i += 60) {
     const batch = left.slice(i, i + 60);
     const txt = await ask(
-      `Catégorise ces opérations bancaires d'une entreprise de services/coaching${company ? ` (${company})` : ""}.
+      `Catégorise ces opérations bancaires d'un entrepreneur (activité de services/coaching${company ? ` : ${company}` : ""}) : il y a des dépenses pro ET des dépenses perso.
 Catégories autorisées : ${EXPENSE_CATEGORIES.join(" | ")}.
-Règles : montant positif venant d'un client/Stripe = "Revenus clients" ; Meta/Facebook/Google Ads/TikTok Ads = "Publicité" ; SaaS (Notion, Calendly, Slack, Google Workspace, Canva, OpenAI, Anthropic…) = "Logiciels & abonnements" ; URSSAF/DGFIP/impôts = "Impôts & charges sociales" ; virement entre comptes propres = "Transfert interne".
+Règles :
+- montant positif venant d'un client/Stripe = "Revenus clients" ; virement entre comptes propres (Mercury, Airwallex, Qonto…) = "Transfert interne" ;
+- Meta/Facebook/Google Ads/TikTok Ads = "Publicité" ; outils pro (Notion, Calendly, Slack, Google Workspace, Canva, OpenAI, Anthropic, Vercel, Zapier…) = "Logiciels & abonnements" ;
+- URSSAF/DGFIP/impôts = "Impôts & charges sociales" ; frais de tenue de compte, change, commissions bancaires = "Frais bancaires" ;
+- Netflix, Spotify, Disney+, Apple, Amazon Prime, salle de sport en abonnement, téléphone = "Abonnements perso" ;
+- restaurants, cafés, fast-food, Uber Eats, Deliveroo, Just Eat = "Restaurants & livraison" ;
+- Carrefour, Lidl, Auchan, Leclerc, Monoprix, Franprix, Intermarché, épiceries, supérettes = "Supermarché & courses" ;
+- Amazon (hors Prime), Zara, vêtements, high-tech grand public, cadeaux, shopping = "Achats perso" ;
+- Uber, Bolt, taxis, SNCF, avions, hôtels, Airbnb, essence, péage, parking = "Transport & voyages" ;
+- loyer, électricité, eau, internet = "Logement & factures" ; pharmacie, médecin, sport ponctuel = "Santé & sport".
 Réponds UNIQUEMENT en JSON : {"items":[{"id":"…","category":"…"}]}
 
 ${batch.map((t) => `${t.id} | ${t.date.toISOString().slice(0, 10)} | ${t.amount} € | ${t.label} | ${t.counterparty || ""}`).join("\n")}`,

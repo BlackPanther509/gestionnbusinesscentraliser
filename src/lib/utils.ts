@@ -37,10 +37,32 @@ export const LEAD_STATUS_LABEL: Record<string, string> = {
   NEW: "À contacter", CONTACTED: "Contacté", REPLIED: "A répondu", CONVERSATION: "En conversation",
   FOLLOW_UP: "À relancer", BOOKED: "RDV pris", WON: "Signé", LOST: "Perdu", NO_FIT: "Pas qualifié",
 };
-export const EXPENSE_CATEGORIES = [
-  "Revenus clients", "Publicité", "Logiciels & abonnements", "Prestataires & freelances", "Salaires & commissions",
-  "Impôts & charges sociales", "Frais bancaires", "Formation", "Déplacements & repas", "Matériel", "Transfert interne", "Autre",
-];
+/** Catégories d'opérations : business d'abord, puis dépenses perso, chacune avec sa couleur. */
+export const CATEGORY_COLORS: Record<string, string> = {
+  "Revenus clients": "#2f9e6a",
+  "Publicité": "#e4572e",
+  "Logiciels & abonnements": "#5b6cff",
+  "Prestataires & freelances": "#8e5bd9",
+  "Salaires & commissions": "#b5487b",
+  "Impôts & charges sociales": "#6b6f73",
+  "Frais bancaires": "#9aa0a6",
+  "Formation": "#1fa3a3",
+  "Matériel": "#7a6a52",
+  "Abonnements perso": "#3b82f6",
+  "Restaurants & livraison": "#f59e0b",
+  "Supermarché & courses": "#84cc16",
+  "Achats perso": "#ec4899",
+  "Transport & voyages": "#06b6d4",
+  "Logement & factures": "#a16207",
+  "Santé & sport": "#10b981",
+  "Transfert interne": "#c7c9cc",
+  "Autre": "#8e918c",
+};
+export const EXPENSE_CATEGORIES = Object.keys(CATEGORY_COLORS);
+/** Anciennes catégories regroupées dans les nouvelles. */
+export const LEGACY_CATEGORY: Record<string, string> = { "Déplacements & repas": "Restaurants & livraison" };
+export const PERSONAL_CATEGORIES = ["Abonnements perso", "Restaurants & livraison", "Supermarché & courses", "Achats perso", "Transport & voyages", "Logement & factures", "Santé & sport"];
+export const catColor = (c?: string | null) => CATEGORY_COLORS[LEGACY_CATEGORY[c || ""] || c || "Autre"] || CATEGORY_COLORS.Autre;
 
 export function groupCount<T>(arr: T[], key: (t: T) => string | null | undefined) {
   const m = new Map<string, number>();

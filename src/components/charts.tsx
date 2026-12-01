@@ -39,12 +39,12 @@ export function BarC({ data, x, series, height = 240, stacked }: { data: Row[]; 
   );
 }
 
-export function PieC({ data, height = 240 }: { data: { name: string; value: number }[]; height?: number }) {
+export function PieC({ data, height = 240, colors }: { data: { name: string; value: number }[]; height?: number; colors?: string[] }) {
   return (
     <ResponsiveContainer width="100%" height={height}>
       <PieChart>
         <Pie data={data} dataKey="value" nameKey="name" innerRadius="55%" outerRadius="85%" paddingAngle={2}>
-          {data.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+          {data.map((_, i) => <Cell key={i} fill={colors?.[i] || COLORS[i % COLORS.length]} />)}
         </Pie>
         <Tooltip formatter={fmt} {...TIP} />
         <Legend wrapperStyle={{ fontSize: 11 }} />

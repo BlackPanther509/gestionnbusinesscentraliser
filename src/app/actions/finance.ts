@@ -87,3 +87,30 @@ export async function syncAirwallexAction() {
   revalidatePath("/finance");
   redirect(`/finance/banque?ok=${n}`);
 }
+
+export async function askComptable(history: { role: "user" | "assistant"; content: string }[]) {
+  await requireSection("finance");
+  try {
+    const { comptableChat } = await import("@/lib/comptable");
+    return { ok: true as const, text: await comptableChat(history.slice(-16)) };
+  } catch (e) { const { aiError } = await import("@/lib/ai"); return { ok: false as const, error: aiError(e) }; }
+}
+
+export async function sendWeeklyReportAction() {
+  await requireSection("finance");
+  let m = "";
+  try { const { sendWeeklyReport } = await import("@/lib/comptable"); m = await runAgent("compte-rendu-banque", () => sendWeeklyReport(true)); }
+  catch (e) { redirect(`/finance/banque?error=${encodeURIComponent(msg(e))}`); }
+  redirect(`/finance/banque?notice=${encodeURIComponent(m)}`);
+}
+
+/** Relance la catégorisation par l'IA (les catégories choisies à la main sont conservées). */
+export async function recategorizeAction() {
+  await requireSection("finance");
+  await db.transaction.updateMany({ where: { categorizedBy: "AI" }, data: { category: null, categorizedBy: null } });
+  let n = 0;
+  try { n = await runAgent("categorisation-compta", () => categorizeTransactions()); }
+  catch (e) { redirect(`/finance/banque?error=${encodeURIComponent(msg(e))}`); }
+  revalidatePath("/finance");
+  redirect(`/finance/banque?notice=${encodeURIComponent(`${n} opérations recatégorisées`)}`);
+}
