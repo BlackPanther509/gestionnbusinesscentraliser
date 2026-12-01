@@ -42,6 +42,9 @@ export const INTEGRATIONS = [
     { key: "UNIPILE_DSN", label: "DSN Unipile (ex : api8.unipile.com:13851)", secret: false, help: "dashboard.unipile.com" },
     { key: "UNIPILE_API_KEY", label: "Clé API Unipile", secret: true, help: "Webhook messages : {APP_URL}/api/webhooks/unipile?token={WEBHOOK_TOKEN}" },
   ]},
+  { group: "Banque Mercury", keys: [
+    { key: "MERCURY_API_TOKEN", label: "Jeton API Mercury (lecture seule)", secret: true, help: "app.mercury.com → Settings → API Tokens → Add token → « Read Only » (pas besoin de liste d'IP). Colle le jeton complet (secret-token:mercury_production_…)." },
+  ]},
   { group: "Banque (GoCardless Bank Account Data)", keys: [
     { key: "GOCARDLESS_SECRET_ID", label: "Secret ID", secret: true, help: "bankaccountdata.gocardless.com → User secrets (gratuit, banques UE dont Qonto, Shine, BNP…)" },
     { key: "GOCARDLESS_SECRET_KEY", label: "Secret Key", secret: true, help: "" },

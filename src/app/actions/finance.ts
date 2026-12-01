@@ -79,3 +79,14 @@ export async function deleteBankAccount(id: string) {
   await db.bankAccount.delete({ where: { id } });
   revalidatePath("/finance/banque");
 }
+
+export async function syncMercuryAction() {
+  await requireSection("finance");
+  let n = 0;
+  try {
+    const { syncMercury } = await import("@/lib/integrations/mercury");
+    await runAgent("synchro-banque", async () => { n = await syncMercury(); return `Mercury : ${n} opérations`; });
+  } catch (e) { redirect(`/finance/banque?error=${encodeURIComponent((e as Error).message)}`); }
+  revalidatePath("/finance");
+  redirect(`/finance/banque?ok=${n}`);
+}

@@ -39,6 +39,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ job: str
     await step("synchro-reseaux", syncAllSocial);
   }
   if (job === "daily") {
+    if (await getConfig("MERCURY_API_TOKEN")) await step("synchro-mercury", async () => { const { syncMercury } = await import("@/lib/integrations/mercury"); return `${await syncMercury()} opérations Mercury`; });
     if (await getConfig("GOCARDLESS_SECRET_ID")) await step("synchro-banque", async () => `${await syncBank()} opérations`);
     if (await getConfig("META_ADS_ACCOUNT_ID")) await step("synchro-ads", () => syncMetaAds(3));
     if (await getConfig("UNIPILE_API_KEY")) await step("synchro-messagerie", async () => { const { syncUnipile } = await import("@/lib/integrations/unipile"); const { syncYouTubeComments } = await import("@/lib/conversations"); return `${await syncUnipile()} messages, ${await syncYouTubeComments().catch(() => 0)} commentaires YouTube`; });

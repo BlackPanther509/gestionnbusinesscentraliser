@@ -121,6 +121,14 @@ export async function runHealthChecks(): Promise<Check[]> {
     return { ok: true, detail: `Comptes : ${used.map((a) => `${a.type}${a.name ? ` (${a.name})` : ""}${a.sources?.some((s) => s.status && s.status !== "OK") ? " ⚠ à reconnecter" : ""}`).join(", ")}` };
   });
 
+  const mercury = await c("MERCURY_API_TOKEN");
+  if (mercury) await safe("MERCURY_API_TOKEN", "Banque Mercury", async () => {
+    const r = await get("https://api.mercury.com/api/v1/accounts", { Authorization: `Bearer ${mercury.trim()}` });
+    if (!r.ok) return { ok: false, detail: `Refusé par Mercury (${r.status}) : ${errOf(r.body)}`, fix: "app.mercury.com → Settings → API Tokens → nouveau jeton « Read Only », colle-le en entier (secret-token:…)." };
+    const accs = ((r.body?.accounts as { name?: string; nickname?: string; currentBalance?: number }[]) || []);
+    return { ok: true, detail: `${accs.length} compte(s) : ${accs.map((a) => `${a.nickname || a.name} (${Math.round(a.currentBalance || 0)} $)`).join(", ")}` };
+  });
+
   const msgs = await db.message.count().catch(() => 0);
   if (uniKey && !msgs) out.push({ key: "UNIPILE_SYNC", label: "Messages importés", ok: false, detail: "Aucun message importé pour l'instant.", fix: "Prospection → Messagerie → « Connecter et importer »." });
 

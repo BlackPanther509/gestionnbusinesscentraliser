@@ -16,6 +16,7 @@ export const AGENTS: { job: string; label: string; what: string }[] = [
   { job: "synchro-reseaux", label: "Réseaux sociaux", what: "Abonnés et performances des posts" },
   { job: "publication-programmee", label: "Publication", what: "Publie les contenus programmés" },
   { job: "synchro-appels", label: "Analyse appels", what: "Récupère les appels et les analyse" },
+  { job: "synchro-mercury", label: "Synchro Mercury", what: "Comptes, soldes et opérations Mercury" },
   { job: "synchro-banque", label: "Synchro banque", what: "Importe les opérations bancaires" },
   { job: "categorisation-compta", label: "Comptable IA", what: "Catégorise les dépenses" },
   { job: "veille-concurrentielle", label: "Veille concurrents", what: "Analyse ce que publient tes concurrents" },
@@ -26,7 +27,7 @@ const CONNECTORS = [
   { key: "ANTHROPIC_API_KEY", label: "Claude" }, { key: "STRIPE_SECRET_KEY", label: "Stripe" }, { key: "CALENDLY_TOKEN", label: "Calendly" },
   { key: "FATHOM_API_KEY", label: "Fathom" }, { key: "META_ADS_ACCOUNT_ID", label: "Ads Manager" }, { key: "META_ACCESS_TOKEN", label: "Instagram" },
   { key: "YOUTUBE_API_KEY", label: "YouTube" }, { key: "TIKTOK_ACCESS_TOKEN", label: "TikTok" }, { key: "UNIPILE_API_KEY", label: "Messagerie" },
-  { key: "GOCARDLESS_SECRET_ID", label: "Banque" }, { key: "RESEND_API_KEY", label: "Emails" },
+  { key: "MERCURY_API_TOKEN", label: "Mercury" }, { key: "GOCARDLESS_SECRET_ID", label: "Banque" }, { key: "RESEND_API_KEY", label: "Emails" },
 ];
 
 export async function systemStatus() {

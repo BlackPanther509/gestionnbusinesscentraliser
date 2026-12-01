@@ -30,6 +30,7 @@ const KEY_FORMAT: Record<string, [RegExp, string]> = {
   STRIPE_WEBHOOK_SECRET: [/^whsec_\w+$/, "Le secret webhook Stripe commence par whsec_."],
   RESEND_API_KEY: [/^re_\w+$/, "La clé Resend commence par re_."],
   META_ADS_ACCOUNT_ID: [/^(act_)?\d{6,}([\s,;]+(act_)?\d{6,})*$/, "ID de compte publicitaire : chiffres (act_123…), plusieurs séparés par des virgules."],
+  MERCURY_API_TOKEN: [/^(secret-token:)?mercury_(production|sandbox)_\S+$/, "Le jeton Mercury commence par secret-token:mercury_production_…"],
   YOUTUBE_CHANNEL_ID: [/^UC[\w-]{20,}$/, "L'ID de chaîne YouTube commence par UC."],
   EMAIL_FROM: [/^([^<>@]+<)?[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}>?$/i, "Expéditeur : Nom <adresse@tondomaine.com>."],
 };
