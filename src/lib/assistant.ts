@@ -79,6 +79,20 @@ const TOOLS: Tool[] = [
   },
   {
     section: "prospection",
+    def: { name: "supprimer_prospect", description: "Supprime définitivement un prospect du pipeline (avec son historique). Uniquement si l'utilisateur l'a demandé explicitement. Si plusieurs prospects correspondent, renvoie la liste : demande alors lequel.", input_schema: { type: "object", properties: { prospect: { type: "string", description: "id ou nom exact" } }, required: ["prospect"] } },
+    run: async (i) => {
+      const q = str(i.prospect);
+      const byId = await db.lead.findUnique({ where: { id: q } }).catch(() => null);
+      const matches = byId ? [byId] : await db.lead.findMany({ where: { OR: [{ name: { equals: q, mode: "insensitive" } }, { handle: { equals: q.replace(/^@/, ""), mode: "insensitive" } }, { email: { equals: q, mode: "insensitive" } }] }, take: 5 });
+      const list = matches.length ? matches : await db.lead.findMany({ where: { name: { contains: q, mode: "insensitive" } }, take: 5 });
+      if (list.length !== 1) return { result: { erreur: list.length ? "plusieurs prospects correspondent, demande lequel" : "prospect introuvable", candidats: list.map((l) => ({ id: l.id, nom: l.name, etape: LEAD_STATUS_LABEL[l.status], canal: PLATFORM_LABEL[l.channel] })) } };
+      const lead = list[0];
+      await db.lead.delete({ where: { id: lead.id } });
+      return { result: { supprime: lead.name }, ui: { path: "/prospection/pipeline", target: `[data-drop="${lead.status}"]`, label: `Supprimé : ${lead.name}` } };
+    },
+  },
+  {
+    section: "prospection",
     def: { name: "ajouter_note", description: "Ajoute une note (et optionnellement une date de relance) sur la fiche d'un prospect.", input_schema: { type: "object", properties: { prospect: { type: "string" }, note: { type: "string" }, relance_le: { type: "string", description: "date ISO" } }, required: ["prospect"] } },
     run: async (i) => {
       const lead = await findLead(i.prospect);
@@ -169,6 +183,8 @@ export async function runAssistant(history: { role: "user" | "assistant"; conten
   const system = `Tu es l'assistant de travail (cowork) de l'application Ummiz Dashboard. Tu agis directement dans l'app pour ${c.user.name} (${c.owner ? "propriétaire, accès complet" : `rôle ${c.user.role}`}).
 - Exécute ce qu'on te demande avec tes outils, étape par étape, puis confirme en une ou deux phrases ce que tu as fait (avec les liens ou montants utiles).
 - Retrouve toujours un prospect avec chercher_prospects avant d'agir s'il y a un doute ; si plusieurs correspondent, demande lequel.
+- Les demandes peuvent être dictées à la voix : tolère les fautes de transcription sur les noms (cherche le plus proche) et réponds en phrases courtes, faciles à écouter.
+- Supprimer un prospect est définitif : fais-le seulement si on te le demande clairement.
 - N'invente jamais un id, une date ou un montant ; demande ce qui manque.
 - Pages que tu peux ouvrir : ${pages.join(", ")}.
 - ${c.owner ? "" : "Les finances, la banque et Jarvis sont réservés au propriétaire : si on te le demande, réponds que ce n'est pas accessible."}

@@ -11,6 +11,8 @@ const statusOf = (data: unknown): LeadStatus | undefined => {
   return undefined;
 };
 
+const MEDIUM: Record<string, string> = { ADS: "Pub", FORM: "Formulaire", INBOUND: "Inbound", SETTING: "Prospection", BIO: "Lien bio", REFERRAL: "Recommandation" };
+
 /**
  * Client Prisma de l'app. Chaque changement d'étape d'un lead — quel que soit
  * l'endroit du code qui le fait (pipeline, messagerie, Calendly, vente, relances
@@ -27,10 +29,10 @@ export const db = base.$extends({
         // nouveau prospect dans le pipeline : cloche + notification sur le téléphone (sans bloquer la création)
         if (id) {
           const lead = r as { name?: string; channel?: string; setterId?: string | null; medium?: string };
-          const job = () => import("./notify").then(({ notify }) => notify({
-            kind: "LEAD", title: `Nouveau prospect : ${lead.name || "sans nom"}`,
-            body: `${lead.channel ? lead.channel.charAt(0) + lead.channel.slice(1).toLowerCase() : ""}${lead.medium ? ` · ${lead.medium.toLowerCase()}` : ""} — à contacter`,
-            href: `/prospection/leads/${id}`, to: [lead.setterId],
+          const job = () => Promise.all([import("./notify"), import("./utils")]).then(([{ notify }, u]) => notify({
+            kind: "LEAD", title: "🎯 Nouveau prospect",
+            body: [lead.name || "Sans nom", lead.channel ? (u.PLATFORM_LABEL as Record<string, string>)[lead.channel] || lead.channel : "", lead.medium ? MEDIUM[lead.medium] || lead.medium.toLowerCase() : ""].filter(Boolean).join(" · ") + " — à contacter",
+            href: `/prospection/leads/${id}`, to: [lead.setterId], tag: `lead-${id}`,
           })).catch(() => {});
           // après la réponse quand on est dans une requête (Vercel garde la fonction active), sinon tout de suite
           import("next/server").then(({ after }) => { try { after(job); } catch { void job(); } }).catch(() => void job());

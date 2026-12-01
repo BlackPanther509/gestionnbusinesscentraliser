@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { DragBoard } from "@/components/board";
-import { MessageCircle } from "lucide-react";
+import { MessageCircle, Trash2 } from "lucide-react";
 import { Since } from "@/components/since";
 import { db } from "@/lib/db";
 import { PageHeader, Card, Avatar } from "@/components/ui";
 import { Submit, AutoForm } from "@/components/forms";
-import { saveLead, changeLeadStatus, setLeadStatus } from "@/app/actions/prospection";
+import { saveLead, changeLeadStatus, setLeadStatus, removeLead } from "@/app/actions/prospection";
 import { LEAD_STATUS_LABEL, PLATFORM_LABEL, dateFr, cn, eur, CHANNEL_OPTIONS } from "@/lib/utils";
 import type { LeadStatus, Platform, Prisma } from "@prisma/client";
 
@@ -98,6 +98,9 @@ export default async function Pipeline({ searchParams }: { searchParams: Promise
                         <select name="status" defaultValue={l.status} aria-label={`Étape de ${l.name}`}>{Object.entries(LEAD_STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
                       </AutoForm>
                       <Link href={`/prospection/inbox?lead=${l.id}`} className="inline-grid h-8 w-8 shrink-0 place-items-center rounded-full border border-current/30 hover:bg-current/10" title="Ouvrir la conversation" aria-label={`Conversation avec ${l.name}`}><MessageCircle size={15} /></Link>
+                      <form action={removeLead.bind(null, l.id)} className="shrink-0">
+                        <Submit pendingText="…" confirm={`Supprimer ${l.name} du pipeline ? (historique et messages compris)`} className="inline-grid h-8 w-8 place-items-center rounded-full border border-current/30 hover:bg-[color-mix(in_srgb,var(--tomato)_18%,transparent)] hover:text-[var(--tomato)]"><Trash2 size={14} aria-label={`Supprimer ${l.name}`} /></Submit>
+                      </form>
                     </div>
                   </div>
                 ))}

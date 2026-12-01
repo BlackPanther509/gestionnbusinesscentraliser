@@ -40,9 +40,9 @@ export async function pushToUser(userId: string, payload: { title: string; body:
  * Notification dans la cloche + push sur téléphone.
  * `to` : liste d'ids de membres ; le propriétaire est toujours inclus.
  */
-export async function notify(n: { kind: string; title: string; body?: string; href?: string; to?: (string | null | undefined)[]; push?: boolean }) {
+export async function notify(n: { kind: string; title: string; body?: string; href?: string; to?: (string | null | undefined)[]; push?: boolean; tag?: string }) {
   const owner = await ownerId();
   const users = [...new Set([owner, ...(n.to || [])].filter(Boolean) as string[])];
   await db.notification.createMany({ data: users.map((userId) => ({ userId, kind: n.kind, title: n.title, body: n.body || "", href: n.href })) });
-  if (n.push !== false) await Promise.all(users.map((u) => pushToUser(u, { title: n.title, body: n.body || "", href: n.href, tag: n.kind }).catch(() => 0)));
+  if (n.push !== false) await Promise.all(users.map((u) => pushToUser(u, { title: n.title, body: n.body || "", href: n.href, tag: n.tag || `${n.kind}-${Date.now()}` }).catch(() => 0)));
 }

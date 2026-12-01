@@ -44,6 +44,13 @@ export async function setLeadStatus(id: string, status: LeadStatus) {
   revalidatePath("/prospection/pipeline");
 }
 
+/** Suppression depuis le pipeline : la carte disparaît, on reste sur la page. */
+export async function removeLead(id: string) {
+  await requireSection("prospection");
+  await db.lead.delete({ where: { id } }).catch(() => {});
+  revalidatePath("/prospection/pipeline");
+}
+
 export async function deleteLead(id: string) {
   await requireSection("prospection");
   await db.lead.delete({ where: { id } });

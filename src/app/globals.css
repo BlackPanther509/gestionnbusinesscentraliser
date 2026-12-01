@@ -270,7 +270,11 @@
   .cowork-fab, .cowork-pill { bottom: calc(100px + env(safe-area-inset-bottom)); right: 14px; }
   .cowork-panel { right: 8px; left: 8px; width: auto; bottom: calc(96px + env(safe-area-inset-bottom)); height: min(70vh, 560px); }
 }
-.cowork-cursor { position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; opacity: 0; transform: translate(-100px, -100px); filter: drop-shadow(0 3px 6px rgba(0,0,0,.35)); }
+.cowork-cursor { position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; opacity: 0; transform: translate3d(-100px, -100px, 0); transition: opacity .25s ease; will-change: transform; filter: drop-shadow(0 3px 6px rgba(0,0,0,.35)); }
+.cowork-cursor svg { transition: transform .18s cubic-bezier(.2,.8,.2,1); transform-origin: 3px 2px; }
+.cowork-cursor[data-click] svg { transform: scale(.82); }
+.cowork-mic[data-on] { background: var(--tomato) !important; color: #fff !important; animation: cowork-mic 1.2s ease-in-out infinite; }
+@keyframes cowork-mic { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--tomato) 25%, transparent); } }
 .cowork-cursor__tag { position: absolute; left: 22px; top: 18px; white-space: nowrap; max-width: 240px; overflow: hidden; text-overflow: ellipsis; padding: 4px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: #6d4aff; color: #fff; box-shadow: 0 6px 14px -6px rgba(109,74,255,.7); }
 .cowork-cursor::after { content: ""; position: absolute; left: -8px; top: -8px; width: 28px; height: 28px; border-radius: 999px; border: 2px solid #6d4aff; opacity: 0; transform: scale(.4); }
 .cowork-cursor[data-click]::after { animation: cowork-click .38s ease-out; }
