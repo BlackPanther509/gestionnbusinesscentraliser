@@ -23,6 +23,7 @@ export async function upsertCharge(stripe: Stripe, ch: Stripe.Charge) {
   const amount = (ch.amount - refunded) / 100;
   const status = ch.status === "succeeded" ? (ch.refunded ? "refunded" : "succeeded") : ch.status;
   const email = await emailOf(stripe, ch);
+  const isNew = !(await db.payment.findUnique({ where: { externalId: ch.id }, select: { id: true } }));
   const p = await db.payment.upsert({
     where: { externalId: ch.id },
     create: {
@@ -40,6 +41,10 @@ export async function upsertCharge(stripe: Stripe, ch: Stripe.Charge) {
   }
   if (status === "refunded") await db.commission.deleteMany({ where: { paymentId: p.id, status: "DUE" } });
   else await attachPayment(p.id);
+  if (isNew && status === "succeeded" && Date.now() - ch.created * 1000 < 2 * 864e5) {
+    const { notify } = await import("../notify");
+    await notify({ kind: "PAYMENT", title: `💰 Paiement reçu : ${new Intl.NumberFormat("fr-FR", { style: "currency", currency: ch.currency.toUpperCase() }).format(amount)}`, body: email || ch.description || "", href: "/sales/paiements" }).catch(() => {});
+  }
   return p;
 }
 

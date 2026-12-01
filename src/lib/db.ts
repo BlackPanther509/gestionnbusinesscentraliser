@@ -24,6 +24,17 @@ export const db = base.$extends({
         const r = await query(args);
         const id = (r as { id?: string }).id;
         if (id) await base.leadEvent.create({ data: { leadId: id, from: null, to: statusOf(args.data) ?? "NEW" } }).catch(() => {});
+        // nouveau prospect dans le pipeline : cloche + notification sur le téléphone (sans bloquer la création)
+        if (id) {
+          const lead = r as { name?: string; channel?: string; setterId?: string | null; medium?: string };
+          const job = () => import("./notify").then(({ notify }) => notify({
+            kind: "LEAD", title: `Nouveau prospect : ${lead.name || "sans nom"}`,
+            body: `${lead.channel ? lead.channel.charAt(0) + lead.channel.slice(1).toLowerCase() : ""}${lead.medium ? ` · ${lead.medium.toLowerCase()}` : ""} — à contacter`,
+            href: `/prospection/leads/${id}`, to: [lead.setterId],
+          })).catch(() => {});
+          // après la réponse quand on est dans une requête (Vercel garde la fonction active), sinon tout de suite
+          import("next/server").then(({ after }) => { try { after(job); } catch { void job(); } }).catch(() => void job());
+        }
         return r;
       },
       async update({ args, query }) {

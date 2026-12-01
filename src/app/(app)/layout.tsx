@@ -8,6 +8,8 @@ import { allowedSections, canAccess, sectionOf, homeOf } from "@/lib/permissions
 import { redirect } from "next/navigation";
 import { Shell } from "@/components/shell";
 import { LiveRefresh } from "@/components/live";
+import { Cowork } from "@/components/cowork";
+import { getConfig } from "@/lib/config";
 import { logout } from "../actions/auth";
 
 const ROLE: Record<string, string> = { ADMIN: "Administrateur", SETTER: "Setter", CLOSER: "Closer", DELIVERY: "Delivery" };
@@ -35,6 +37,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <Shell company={company?.value || "Ummiz Dashboard"} user={{ name: user.name, role: ROLE[user.role], avatarUrl: user.avatarUrl }}
       counts={{ followUps, rdvTodo, requests, uncategorized, tasks, stale, toSort }} sections={allowedSections(user, owner)} logout={logout}>
       <LiveRefresh />
+      <Cowork ready={!!(await getConfig("ANTHROPIC_API_KEY"))?.startsWith("sk-ant-")} firstName={user.name.split(" ")[0]} />
       {allowed ? children : (
         <div className="card mx-auto mt-10 max-w-lg text-center">
           <h1 className="head__title !text-2xl">Accès non autorisé</h1>

@@ -700,3 +700,30 @@ model ConvMessage {
   externalId     String?      @unique
   sentAt         DateTime     @default(now())
 }
+
+/** Notifications de l'app (cloche) — userId vide = pour le propriétaire. */
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String?
+  kind      String // LEAD | MESSAGE | PAYMENT | RDV | ALERT | ASSISTANT
+  title     String
+  body      String    @default("")
+  href      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt, createdAt])
+}
+
+/** Appareils abonnés aux notifications push (iPhone en app installée, Android, ordinateur). */
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  device    String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}

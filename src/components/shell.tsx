@@ -5,8 +5,9 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { sectionOf, type SectionKey } from "@/lib/permissions";
+import { NotificationBell } from "./bell";
 import {
-  LayoutDashboard, Megaphone, Target, Handshake, Briefcase, Wallet, BookOpen, Settings, Moon, Sun, LogOut, Search, Bell, Plus, Menu, X,
+  LayoutDashboard, Megaphone, Target, Handshake, Briefcase, Wallet, BookOpen, Settings, Moon, Sun, LogOut, Search, Plus, Menu, X,
 } from "lucide-react";
 
 export type Counts = { followUps: number; rdvTodo: number; requests: number; uncategorized: number; tasks: number; stale: number; toSort: number };
@@ -64,7 +65,6 @@ export function Shell({ company, user, counts, sections, logout, children }: {
     d.dataset.theme = next;
     try { localStorage.setItem("pilotage:theme", next); } catch {}
   };
-  const alerts = counts.followUps + counts.rdvTodo + counts.requests;
   const initials = user.name.split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase();
   const [menuOpen, setMenuOpen] = useState(false);
   const close = () => setMenuOpen(false);
@@ -94,9 +94,7 @@ export function Shell({ company, user, counts, sections, logout, children }: {
             <Search size={16} aria-hidden="true" />
             <input name="q" placeholder="Rechercher un lead…" aria-label="Rechercher un lead" />
           </form>
-          <Link href="/" className="ibtn ibtn--glass" aria-label={`${alerts} éléments à traiter`} title={`${alerts} éléments à traiter`}>
-            <Bell size={18} aria-hidden="true" />{alerts > 0 && <span className="dot-badge" />}
-          </Link>
+          <NotificationBell />
           <Link href="/prospection/pipeline#nouveau" className="btn btn--ink hidden sm:inline-flex"><Plus size={17} aria-hidden="true" /> Nouveau lead</Link>
           <Link href="/reglages" className="me grid place-items-center" title={`${user.name} · ${user.role} — réglages`} aria-label={`${user.name}, réglages`}>
             {user.avatarUrl ? <img src={user.avatarUrl} alt="" width={40} height={40} /> : <span className="av av--md av--t3">{initials}</span>}

@@ -5,12 +5,17 @@ type Incoming = { chatId: string; platform: Platform; name: string; profileUrl?:
 
 /** Message d'une personne pas encore dans le CRM : rangé dans « À trier », rien n'arrive dans le pipeline. */
 export async function storeConversationMessage(m: Incoming) {
+  const existed = await db.conversation.findUnique({ where: { externalChatId: m.chatId }, select: { id: true } });
   const conv = await db.conversation.upsert({
     where: { externalChatId: m.chatId },
     create: { externalChatId: m.chatId, platform: m.platform, name: m.name || "Inconnu", profileUrl: m.profileUrl, handle: m.handle, context: m.context },
     update: { ...(m.name && m.name !== "Inconnu" ? { name: m.name } : {}), ...(m.profileUrl ? { profileUrl: m.profileUrl } : {}) },
   });
   if (m.externalId && (await db.convMessage.findUnique({ where: { externalId: m.externalId } }))) return conv;
+  if (!existed && !m.outgoing) {
+    const { notify } = await import("./notify");
+    await notify({ kind: "MESSAGE", title: `Nouveau message ${m.platform === "YOUTUBE" ? "YouTube" : m.platform.charAt(0) + m.platform.slice(1).toLowerCase()} : ${m.name}`, body: m.text.slice(0, 120), href: `/prospection/inbox?vue=trier&conv=${conv.id}` }).catch(() => {});
+  }
   await db.convMessage.create({ data: { conversationId: conv.id, direction: m.outgoing ? "OUT" : "IN", text: m.text, externalId: m.externalId, sentAt: m.at } });
   const newer = !conv.lastMessageAt || m.at >= conv.lastMessageAt;
   return db.conversation.update({
