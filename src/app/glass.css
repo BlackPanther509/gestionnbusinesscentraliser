@@ -1,24 +1,24 @@
 /* =========================================================================
    HABILLAGE DU DASHBOARD — deux espaces, deux identités.
-   Tenacity (par défaut) : verre poli sur fond noir, accent rouge braise.
+   Tenacity (par défaut) : verre poli sur fond noir, accent ambre (couleurs du logo Tenacity Circle).
    METAELITE (/agence)   : verre poli en noir, blanc et gris (bas du fichier).
    Chargé après le thème « Rapport » : il ne change ni la structure ni les
    classes. Pour revenir à l'ancien look : retirer l'import dans layout.tsx.
    ========================================================================= */
 
 :root {
-  /* le fond : des lueurs de braise et de gris derrière le verre, sans image */
+  /* le fond : des lueurs ambrées et grises derrière le verre, sans image */
   --wall:
-    radial-gradient(48vmax 40vmax at 100% 0%, rgba(232, 64, 28, .34), transparent 62%),
+    radial-gradient(48vmax 40vmax at 100% 0%, rgba(245, 166, 35, .36), transparent 62%),
     radial-gradient(44vmax 38vmax at 0% 6%, rgba(255, 255, 255, .95), transparent 60%),
-    radial-gradient(54vmax 44vmax at 12% 100%, rgba(238, 120, 80, .3), transparent 62%),
+    radial-gradient(54vmax 44vmax at 12% 100%, rgba(255, 195, 90, .32), transparent 62%),
     radial-gradient(42vmax 36vmax at 96% 94%, rgba(150, 150, 152, .5), transparent 60%),
-    radial-gradient(36vmax 28vmax at 50% 46%, rgba(255, 226, 214, .6), transparent 64%),
+    radial-gradient(36vmax 28vmax at 50% 46%, rgba(255, 236, 200, .6), transparent 64%),
     linear-gradient(160deg, #f4f3ef, #e2e0db);
   --sheen: linear-gradient(135deg, rgba(255, 255, 255, .7) 0%, rgba(255, 255, 255, .16) 16%, rgba(255, 255, 255, 0) 40%, rgba(255, 255, 255, 0) 72%, rgba(255, 255, 255, .28) 100%); --title-glow: 0 1px 18px rgba(255, 255, 255, .55);
 
-  --brand: #e8401c; --brand-hi: #f26038; --brand-lo: #d23410; --on-brand: #ffffff; --glow: rgba(232, 64, 28, .6);
-  --accent: #c2330f; --butter-text: #c2330f;
+  --brand: #f5a623; --brand-hi: #ffc35a; --brand-lo: #dc8e0c; --on-brand: #17130a; --glow: rgba(245, 166, 35, .6);
+  --accent: #8a5200; --butter-text: #8a5200;
 
   --bg: #ecebe6;
   --glass: rgba(255, 255, 255, .3); --glass-2: rgba(255, 255, 255, .62); --glass-3: rgba(255, 255, 255, .86);
@@ -27,7 +27,7 @@
 
   /* arêtes du verre : haut et gauche éclairés, bas et droite dans l'ombre */
   --edge: rgba(255, 255, 255, .95) rgba(255, 255, 255, .5) rgba(255, 255, 255, .38) rgba(255, 255, 255, .8);
-  --shadow: inset 0 1px 0 rgba(255, 255, 255, .95), inset 1px 0 0 rgba(255, 255, 255, .4), inset 0 -1px 0 rgba(0, 0, 0, .06), inset 0 0 26px rgba(255, 255, 255, .25), 0 24px 50px -30px rgba(40, 14, 6, .45);
+  --shadow: inset 0 1px 0 rgba(255, 255, 255, .95), inset 1px 0 0 rgba(255, 255, 255, .4), inset 0 -1px 0 rgba(0, 0, 0, .06), inset 0 0 26px rgba(255, 255, 255, .25), 0 24px 50px -30px rgba(40, 28, 6, .45);
   --shadow-pop: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 0 26px rgba(255, 255, 255, .25), 0 30px 70px -24px rgba(0, 0, 0, .5);
 
   --pill: var(--brand); --on-pill: var(--on-brand);
@@ -42,14 +42,14 @@
 }
 :root[data-theme="dark"] {
   --wall:
-    radial-gradient(46vmax 40vmax at 100% 0%, rgba(232, 64, 28, .62), transparent 62%),
+    radial-gradient(46vmax 40vmax at 100% 0%, rgba(245, 166, 35, .5), transparent 62%),
     radial-gradient(44vmax 38vmax at 0% 4%, rgba(110, 110, 114, .5), transparent 60%),
-    radial-gradient(54vmax 44vmax at 10% 100%, rgba(190, 48, 18, .5), transparent 62%),
+    radial-gradient(54vmax 44vmax at 10% 100%, rgba(200, 122, 10, .42), transparent 62%),
     radial-gradient(42vmax 36vmax at 98% 96%, rgba(92, 92, 96, .55), transparent 60%),
-    radial-gradient(40vmax 30vmax at 48% 44%, rgba(120, 44, 26, .4), transparent 66%),
-    linear-gradient(160deg, #1a1717, #0c0c0c);
+    radial-gradient(40vmax 30vmax at 48% 44%, rgba(120, 78, 14, .34), transparent 66%),
+    linear-gradient(160deg, #17150f, #0d0d0d);
   --sheen: linear-gradient(135deg, rgba(255, 255, 255, .26) 0%, rgba(255, 255, 255, .06) 16%, rgba(255, 255, 255, 0) 40%, rgba(255, 255, 255, 0) 72%, rgba(255, 255, 255, .1) 100%); --title-glow: 0 1px 14px rgba(0, 0, 0, .7);
-  --accent: #ff7a57; --butter-text: #ff7a57;
+  --accent: #f5a623; --butter-text: #f5a623;
   --bg: #121212;
   --glass: rgba(255, 255, 255, .05); --glass-2: rgba(255, 255, 255, .1); --glass-3: rgba(30, 28, 28, .88); --solid: rgba(22, 21, 21, .9);
   --well: rgba(255, 255, 255, .07); --line: rgba(255, 255, 255, .1); --line-2: rgba(255, 255, 255, .2); --rim: rgba(255, 255, 255, .16);
@@ -221,7 +221,7 @@ body:has(.app[data-space="agence"]) {
 
 /* =========================================================================
    TENACITY : dans le menu, l'entrée active reste discrète avec un repère
-   rouge, et les libellés de groupe sont en gris.
+   ambre, et les libellés de groupe sont en gris.
    ========================================================================= */
 @layer components {
   .app[data-space="tenacity"] .nav__link[aria-current="page"] { background: var(--well); color: var(--text); box-shadow: inset 3px 0 0 var(--brand); }
