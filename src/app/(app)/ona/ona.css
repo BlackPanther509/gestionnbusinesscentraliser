@@ -23,8 +23,8 @@
 .ona-hud {
   position: relative; overflow: hidden; height: clamp(380px, 52vw, 620px); border-radius: 26px; isolation: isolate;
   background:
-    radial-gradient(60% 55% at 50% 48%, rgba(232, 64, 28, .16), transparent 70%),
-    radial-gradient(120% 90% at 50% 110%, rgba(232, 64, 28, .12), transparent 60%),
+    radial-gradient(60% 55% at 50% 48%, color-mix(in srgb, var(--ona) 16%, transparent), transparent 70%),
+    radial-gradient(120% 90% at 50% 110%, color-mix(in srgb, var(--ona) 12%, transparent), transparent 60%),
     linear-gradient(180deg, #100b09, #070504);
   border: 1px solid; border-color: rgba(255, 255, 255, .28) rgba(255, 255, 255, .09) rgba(255, 255, 255, .06) rgba(255, 255, 255, .18);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 0 90px rgba(0, 0, 0, .55), 0 40px 80px -40px rgba(0, 0, 0, .9), 0 0 60px -30px var(--ona);
@@ -35,7 +35,7 @@
 /* vignette */
 .ona-hud::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(90% 80% at 50% 50%, transparent 55%, rgba(0, 0, 0, .6)); }
 .ona-hud__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.ona-hud__scan { position: absolute; left: 0; right: 0; top: 0; height: 34%; pointer-events: none; background: linear-gradient(180deg, transparent 80%, rgba(255, 179, 156, .035) 94%, rgba(255, 179, 156, .16) 99.4%, transparent); animation: ona-scan 6.5s linear infinite; mix-blend-mode: screen; }
+.ona-hud__scan { position: absolute; left: 0; right: 0; top: 0; height: 34%; pointer-events: none; background: linear-gradient(180deg, transparent 80%, color-mix(in srgb, var(--ona-hot) 4%, transparent) 94%, color-mix(in srgb, var(--ona-hot) 16%, transparent) 99.4%, transparent); animation: ona-scan 6.5s linear infinite; mix-blend-mode: screen; }
 .ona-hud[data-mode="thinking"] .ona-hud__scan { animation-duration: 1.6s; }
 .ona-corner { position: absolute; width: 20px; height: 20px; border: 1.5px solid var(--ona-hot); opacity: .45; pointer-events: none; filter: drop-shadow(0 0 6px var(--ona)); }
 .ona-corner--tl { top: 12px; left: 12px; border-right: 0; border-bottom: 0; border-top-left-radius: 8px; }
@@ -85,19 +85,19 @@
 .ona .jv-title::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ona); box-shadow: 0 0 10px var(--ona); }
 .ona .jv-kpi { position: relative; overflow: hidden; padding: 13px 14px 12px 16px; border-radius: 14px; background: rgba(255, 255, 255, .04); border: 1px solid var(--ona-line); transition: border-color .2s, background-color .2s; }
 .ona .jv-kpi::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 2px; border-radius: 2px; background: var(--ona); box-shadow: 0 0 10px var(--ona); }
-.ona .jv-kpi:hover { background: rgba(232, 64, 28, .09); border-color: rgba(232, 64, 28, .45); }
+.ona .jv-kpi:hover { background: color-mix(in srgb, var(--ona) 9%, transparent); border-color: color-mix(in srgb, var(--ona) 45%, transparent); }
 .ona .jv-kpi span { display: block; font: 600 9.5px/1.3 var(--ona-mono); letter-spacing: .14em; text-transform: uppercase; }
 .ona .jv-kpi b { display: block; margin-top: 6px; font-size: 23px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: #fff; }
 .ona .jv-chip { border: 1px solid rgba(255, 255, 255, .16); color: #eadfda; border-radius: 999px; padding: 6px 12px; font-size: 12.5px; text-align: left; background: rgba(255, 255, 255, .03); transition: border-color .15s, background-color .15s, color .15s; }
-.ona .jv-chip:hover:not(:disabled) { background: rgba(232, 64, 28, .14); border-color: rgba(232, 64, 28, .6); color: #fff; }
+.ona .jv-chip:hover:not(:disabled) { background: color-mix(in srgb, var(--ona) 14%, transparent); border-color: color-mix(in srgb, var(--ona) 60%, transparent); color: #fff; }
 .ona .jv-chip:disabled { opacity: .45; }
 .ona .jv-input { width: 100%; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .16); color: var(--ona-ink); border-radius: 999px; padding: 12px 18px; font-size: 14px; outline: none; }
-.ona .jv-input:focus { border-color: var(--ona); box-shadow: 0 0 0 3px rgba(232, 64, 28, .22), 0 0 24px -6px var(--ona); }
+.ona .jv-input:focus { border-color: var(--ona); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ona) 22%, transparent), 0 0 24px -6px var(--ona); }
 .ona .jv-input::placeholder { color: #7f746f; }
-.ona .jv-btn { border-radius: 999px; padding: 12px 16px; font-weight: 700; font-size: 13px; color: #fff; background: linear-gradient(180deg, #f26038, #e8401c 58%, #d23410); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 10px 24px -12px var(--ona); }
+.ona .jv-btn { border-radius: 999px; padding: 12px 16px; font-weight: 700; font-size: 13px; color: #fff; background: linear-gradient(180deg, color-mix(in srgb, var(--ona) 82%, #fff), var(--ona) 58%, color-mix(in srgb, var(--ona) 86%, #000)); color: var(--ona-on, #fff); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 10px 24px -12px var(--ona); }
 .ona .jv-btn:disabled { opacity: .45; }
 /* micro : un anneau qui s'allume, ondes quand il écoute */
-.ona .jv-mic { position: relative; width: 54px; height: 54px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; color: #fff; background: radial-gradient(circle at 50% 30%, #2a1c18, #0d0908); border: 1px solid rgba(255, 179, 156, .55); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 0 0 4px rgba(232, 64, 28, .14), 0 0 26px -4px var(--ona); transition: transform .15s; }
+.ona .jv-mic { position: relative; width: 54px; height: 54px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; color: #fff; background: radial-gradient(circle at 50% 30%, #2a1c18, #0d0908); border: 1px solid color-mix(in srgb, var(--ona-hot) 55%, transparent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 0 0 4px color-mix(in srgb, var(--ona) 14%, transparent), 0 0 26px -4px var(--ona); transition: transform .15s; }
 .ona .jv-mic:hover:not(:disabled) { transform: scale(1.05); }
 .ona .jv-mic:disabled { opacity: .45; }
 .ona .jv-mic[data-on="true"] { color: #04161a; background: radial-gradient(circle at 50% 30%, #e9fbff, var(--ona-ice)); border-color: #fff; box-shadow: 0 0 0 4px rgba(168, 236, 255, .2), 0 0 34px var(--ona-ice); animation: none; }
@@ -109,10 +109,10 @@
 .ona .jv-panel .md-answer strong { color: #fff; }
 
 /* ── Conversation ── */
-.ona-me { margin-left: auto; width: fit-content; max-width: 85%; padding: 10px 16px; border-radius: 18px 18px 4px 18px; font-size: 13.5px; background: linear-gradient(180deg, rgba(232, 64, 28, .26), rgba(232, 64, 28, .14)); border: 1px solid rgba(232, 64, 28, .5); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14); animation: ona-in .3s ease-out both; }
+.ona-me { margin-left: auto; width: fit-content; max-width: 85%; padding: 10px 16px; border-radius: 18px 18px 4px 18px; font-size: 13.5px; background: linear-gradient(180deg, color-mix(in srgb, var(--ona) 26%, transparent), color-mix(in srgb, var(--ona) 14%, transparent)); border: 1px solid color-mix(in srgb, var(--ona) 50%, transparent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14); animation: ona-in .3s ease-out both; }
 .ona-me--live { font-style: italic; opacity: .75; background: none; border: 1px dashed rgba(168, 236, 255, .55); box-shadow: none; }
 .ona-it { max-width: 95%; padding-left: 14px; border-left: 2px solid var(--ona); animation: ona-in .45s ease-out both; }
-.ona-tag { border-radius: 4px; padding: 3px 7px; font: 700 9.5px/1 var(--ona-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--ona-hot); background: rgba(232, 64, 28, .13); border: 1px solid rgba(232, 64, 28, .3); }
+.ona-tag { border-radius: 4px; padding: 3px 7px; font: 700 9.5px/1 var(--ona-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--ona-hot); background: color-mix(in srgb, var(--ona) 13%, transparent); border: 1px solid color-mix(in srgb, var(--ona) 30%, transparent); }
 .ona-wave { display: inline-flex; align-items: center; gap: 3px; height: 18px; }
 .ona-wave i { width: 3px; height: 100%; border-radius: 2px; background: var(--ona-hot); box-shadow: 0 0 8px var(--ona); animation: ona-bar .9s ease-in-out infinite; }
 .ona-wave i:nth-child(2) { animation-delay: .1s; } .ona-wave i:nth-child(3) { animation-delay: .2s; } .ona-wave i:nth-child(4) { animation-delay: .3s; } .ona-wave i:nth-child(5) { animation-delay: .4s; }

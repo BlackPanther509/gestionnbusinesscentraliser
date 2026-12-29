@@ -141,7 +141,7 @@ export function OnaConsole({ nodes, level, alerts, online, ready }: { nodes: Nod
           </div>
           <div className="flex items-center gap-1.5">
             {supported.tts && <button type="button" onClick={toggleVoice} className="jv-chip !px-2.5" title={voiceOn ? "Couper la voix d’Ona" : "Activer la voix d’Ona"} aria-label="Voix d’Ona">{voiceOn ? <Volume2 size={15} /> : <VolumeX size={15} />}</button>}
-            {supported.stt && <button type="button" onClick={() => setHandsFree((h) => !h)} className="jv-chip" style={handsFree ? { background: "rgba(232,64,28,.22)", borderColor: "#ff7a57", color: "#fff" } : undefined} title="Conversation mains libres : Ona répond à voix haute puis t'écoute à nouveau">Mains libres {handsFree ? "ON" : "OFF"}</button>}
+            {supported.stt && <button type="button" onClick={() => setHandsFree((h) => !h)} className="jv-chip" style={handsFree ? { background: "color-mix(in srgb, var(--ona) 22%, transparent)", borderColor: "var(--ona-hot)", color: "#fff" } : undefined} title="Conversation mains libres : Ona répond à voix haute puis t'écoute à nouveau">Mains libres {handsFree ? "ON" : "OFF"}</button>}
             {msgs.length > 0 && <button type="button" onClick={() => { setMsgs([]); setErr(null); window.speechSynthesis?.cancel(); }} className="jv-chip !px-2.5" title="Nouvelle conversation" aria-label="Nouvelle conversation"><RotateCcw size={14} /></button>}
           </div>
         </div>
