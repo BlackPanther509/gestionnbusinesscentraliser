@@ -133,7 +133,7 @@ export function OnaConsole({ nodes, level, alerts, online, ready }: { nodes: Nod
         <OnaHud nodes={nodes} level={level} alerts={alerts} online={online} mode={mode} />
       </div>
 
-      <section className="jv-panel flex h-[600px] flex-col xl:col-span-2 xl:h-auto xl:min-h-[520px]">
+      <section className="jv-panel flex h-[600px] flex-col xl:col-span-2 xl:h-auto xl:min-h-[520px] xl:max-h-[620px]">
         <div className="flex items-center justify-between gap-2 border-b border-white/10 px-5 py-3.5">
           <div>
             <div className="jv-title">Canal vocal · Ona</div>
@@ -141,7 +141,7 @@ export function OnaConsole({ nodes, level, alerts, online, ready }: { nodes: Nod
           </div>
           <div className="flex items-center gap-1.5">
             {supported.tts && <button type="button" onClick={toggleVoice} className="jv-chip !px-2.5" title={voiceOn ? "Couper la voix d’Ona" : "Activer la voix d’Ona"} aria-label="Voix d’Ona">{voiceOn ? <Volume2 size={15} /> : <VolumeX size={15} />}</button>}
-            {supported.stt && <button type="button" onClick={() => setHandsFree((h) => !h)} className="jv-chip" style={handsFree ? { background: "rgba(94,231,255,.15)", borderColor: "#5ee7ff" } : undefined} title="Conversation mains libres : Ona répond à voix haute puis t'écoute à nouveau">Mains libres {handsFree ? "ON" : "OFF"}</button>}
+            {supported.stt && <button type="button" onClick={() => setHandsFree((h) => !h)} className="jv-chip" style={handsFree ? { background: "rgba(232,64,28,.22)", borderColor: "#ff7a57", color: "#fff" } : undefined} title="Conversation mains libres : Ona répond à voix haute puis t'écoute à nouveau">Mains libres {handsFree ? "ON" : "OFF"}</button>}
             {msgs.length > 0 && <button type="button" onClick={() => { setMsgs([]); setErr(null); window.speechSynthesis?.cancel(); }} className="jv-chip !px-2.5" title="Nouvelle conversation" aria-label="Nouvelle conversation"><RotateCcw size={14} /></button>}
           </div>
         </div>
@@ -154,14 +154,14 @@ export function OnaConsole({ nodes, level, alerts, online, ready }: { nodes: Nod
             </div>
           )}
           {msgs.map((m, i) => m.role === "user"
-            ? <div key={i} className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md px-4 py-2.5 text-[13.5px]" style={{ background: "rgba(94,231,255,.12)", border: "1px solid rgba(94,231,255,.3)" }}>{m.content}</div>
-            : <div key={i} className="max-w-[95%]">
-                {m.used?.length ? <div className="mb-1.5 flex flex-wrap gap-1.5">{m.used.map((u) => <span key={u} className="rounded-full px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider" style={{ background: "rgba(108,197,154,.12)", color: "#9fe0c0" }}>{TOOL_LABEL[u] || u}</span>)}</div> : null}
-                <div className="md-answer text-[13.5px] leading-relaxed text-[#e8f3ee]"><Markdown text={m.content} /></div>
+            ? <div key={i} className="ona-me">{m.content}</div>
+            : <div key={i} className="ona-it">
+                {m.used?.length ? <div className="mb-1.5 flex flex-wrap gap-1.5">{m.used.map((u) => <span key={u} className="ona-tag">{TOOL_LABEL[u] || u}</span>)}</div> : null}
+                <div className="md-answer text-[13.5px] leading-relaxed"><Markdown text={m.content} /></div>
                 {supported.tts && <button type="button" onClick={() => speak(m.content, false)} className="jv-muted mt-1 inline-flex items-center gap-1 text-[11.5px] hover:text-white"><Volume2 size={12} /> Écouter</button>}
               </div>)}
-          {interim && <div className="ml-auto w-fit max-w-[85%] rounded-2xl px-4 py-2.5 text-[13.5px] italic opacity-70" style={{ border: "1px dashed rgba(94,231,255,.5)" }}>{interim}</div>}
-          {pending && <div className="jv-muted flex items-center gap-2 text-[13px]"><span className="inline-block h-2 w-2 animate-pulse rounded-full bg-[#6cc59a]" />Analyse des données…</div>}
+          {interim && <div className="ona-me ona-me--live">{interim}</div>}
+          {pending && <div className="jv-muted flex items-center gap-3 text-[13px]"><span className="ona-wave" aria-hidden="true"><i /><i /><i /><i /><i /></span>Analyse des données en direct…</div>}
           {err && <div className="rounded-xl px-3 py-2 text-[13px]" style={{ background: "rgba(255,122,89,.12)", color: "#ffb4a0" }}>{err}</div>}
         </div>
 
