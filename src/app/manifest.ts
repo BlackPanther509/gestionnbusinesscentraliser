@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 /** Rend l'app installable sur téléphone (écran d'accueil, plein écran, sans barre du navigateur). */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Ummiz Dashboard",
-    short_name: "Ummiz",
+    name: "Tenacity Dashboard",
+    short_name: "Tenacity",
     description: "Pilotage du business : marketing, prospection, sales, delivery, finance.",
     start_url: "/",
     scope: "/",

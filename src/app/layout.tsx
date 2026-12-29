@@ -2,10 +2,10 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Ummiz Dashboard",
+  title: "Tenacity Dashboard",
   description: "Système de pilotage : marketing, prospection, sales, delivery, finance, savoir.",
-  applicationName: "Ummiz Dashboard",
-  appleWebApp: { capable: true, title: "Ummiz", statusBarStyle: "black-translucent" },
+  applicationName: "Tenacity Dashboard",
+  appleWebApp: { capable: true, title: "Tenacity", statusBarStyle: "black-translucent" },
   formatDetection: { telephone: false },
 };
 

@@ -5,7 +5,7 @@ const WEBMAIL = /@(gmail|googlemail|hotmail|outlook|live|yahoo|icloud|me|aol|pro
 export async function sendEmail(to: string, subject: string, html: string): Promise<{ ok: boolean; error?: string }> {
   const key = await getConfig("RESEND_API_KEY");
   if (!key) return { ok: false, error: "Emails non configurés : ajoute ta clé Resend dans Réglages → Intégrations" };
-  const company = (await getConfig("COMPANY_NAME")) || "Ummiz";
+  const company = (await getConfig("COMPANY_NAME")) || "Tenacity";
   let from = (await getConfig("EMAIL_FROM")) || "";
   let replyTo: string | undefined;
   // Resend refuse d'envoyer « depuis » une adresse Gmail/Hotmail : on envoie depuis l'adresse de test
@@ -22,7 +22,7 @@ export async function sendEmail(to: string, subject: string, html: string): Prom
   if (!r.ok) {
     const t = await r.text();
     if (/only send testing emails|verify a domain|domain is not verified/i.test(t))
-      return { ok: false, error: "Resend n'envoie qu'à ta propre adresse tant que ton nom de domaine n'est pas vérifié. Vérifie ton domaine sur resend.com → Domains, puis mets EMAIL_FROM = Ummiz <contact@tondomaine.com>" };
+      return { ok: false, error: "Resend n'envoie qu'à ta propre adresse tant que ton nom de domaine n'est pas vérifié. Vérifie ton domaine sur resend.com → Domains, puis mets EMAIL_FROM = Tenacity <contact@tondomaine.com>" };
     if (r.status === 401 || r.status === 403) return { ok: false, error: `Clé Resend refusée (${r.status}) : ${t.slice(0, 160)}` };
     return { ok: false, error: `Resend ${r.status} : ${t.slice(0, 200)}` };
   }

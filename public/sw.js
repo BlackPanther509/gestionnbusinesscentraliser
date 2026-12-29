@@ -1,9 +1,9 @@
-/* Service worker Ummiz : notifications push (iPhone en app installée, Android, ordinateur). */
+/* Service worker Tenacity : notifications push (iPhone en app installée, Android, ordinateur). */
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 
 self.addEventListener("push", (event) => {
-  let d = { title: "Ummiz", body: "", href: "/" };
+  let d = { title: "Tenacity", body: "", href: "/" };
   try { d = { ...d, ...event.data.json() }; } catch { if (event.data) d.body = event.data.text(); }
   // chaque prospect = sa propre notification (elles s'empilent comme sur Airtable) + pastille sur l'icône
   event.waitUntil(self.registration.showNotification(d.title, {

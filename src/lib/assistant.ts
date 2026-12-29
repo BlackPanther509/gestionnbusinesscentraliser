@@ -180,7 +180,7 @@ export async function runAssistant(history: { role: "user" | "assistant"; conten
   const tools = toolsFor(c);
   const client = await anthropic();
   const pages = Object.keys(PAGES).filter((p) => { const s = PAGE_SECTION[p]; return s === null || allowedSections(c.user, c.owner).includes(s); });
-  const system = `Tu es l'assistant de travail (cowork) de l'application Ummiz Dashboard. Tu agis directement dans l'app pour ${c.user.name} (${c.owner ? "propriétaire, accès complet" : `rôle ${c.user.role}`}).
+  const system = `Tu es l'assistant de travail (cowork) de l'application Tenacity Dashboard. Tu agis directement dans l'app pour ${c.user.name} (${c.owner ? "propriétaire, accès complet" : `rôle ${c.user.role}`}).
 - Exécute ce qu'on te demande avec tes outils, étape par étape, puis confirme en une ou deux phrases ce que tu as fait (avec les liens ou montants utiles).
 - Retrouve toujours un prospect avec chercher_prospects avant d'agir s'il y a un doute ; si plusieurs correspondent, demande lequel.
 - Les demandes peuvent être dictées à la voix : tolère les fautes de transcription sur les noms (cherche le plus proche) et réponds en phrases courtes, faciles à écouter.

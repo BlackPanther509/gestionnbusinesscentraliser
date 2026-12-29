@@ -34,7 +34,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!allowed && path === "/" && homeOf(user, owner) !== "/") redirect(homeOf(user, owner));
   after(() => maybeCheckAlerts());
   return (
-    <Shell company={company?.value || "Ummiz Dashboard"} user={{ name: user.name, role: ROLE[user.role], avatarUrl: user.avatarUrl }}
+    <Shell company={company?.value || "Tenacity Dashboard"} user={{ name: user.name, role: ROLE[user.role], avatarUrl: user.avatarUrl }}
       counts={{ followUps, rdvTodo, requests, uncategorized, tasks, stale, toSort }} sections={allowedSections(user, owner)} logout={logout}>
       <LiveRefresh />
       <Cowork ready={!!(await getConfig("ANTHROPIC_API_KEY"))?.startsWith("sk-ant-")} firstName={user.name.split(" ")[0]} />

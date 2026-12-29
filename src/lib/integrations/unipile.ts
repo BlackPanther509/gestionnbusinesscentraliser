@@ -106,7 +106,7 @@ export async function ensureUnipileWebhook() {
   if ((await getConfig("UNIPILE_WEBHOOK_URL")) === url) return "déjà actif";
   const list = await uni("/webhooks").catch(() => ({ items: [] }));
   const exists = (list.items || []).some((w: { request_url?: string }) => w.request_url === url);
-  if (!exists) await uni("/webhooks", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ request_url: url, source: "messaging", name: "Ummiz Dashboard" }) });
+  if (!exists) await uni("/webhooks", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ request_url: url, source: "messaging", name: "Tenacity Dashboard" }) });
   await setConfig("UNIPILE_WEBHOOK_URL", url);
   return exists ? "déjà actif" : "créé";
 }

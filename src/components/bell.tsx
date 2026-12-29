@@ -89,8 +89,8 @@ export function NotificationBell() {
           {push !== "on" && push !== "unknown" && (
             <div className="border-b border-zinc-200 px-4 py-3 text-[12.5px]">
               {push === "off" && <button type="button" disabled={busy} onClick={enablePush} className="btn btn-sm inline-flex w-full items-center justify-center gap-2"><Smartphone size={15} /> {busy ? "Activation…" : "Recevoir les notifications sur cet appareil"}</button>}
-              {push === "ios-install" && <p className="text-muted">📱 Sur iPhone : touche <b>Partager</b> → <b>Sur l&apos;écran d&apos;accueil</b>, ouvre Ummiz depuis l&apos;icône, puis reviens ici pour activer les notifications.</p>}
-              {push === "denied" && <p className="text-muted">Notifications bloquées : autorise-les dans Réglages iPhone → Notifications → Ummiz (ou dans les réglages du navigateur).</p>}
+              {push === "ios-install" && <p className="text-muted">📱 Sur iPhone : touche <b>Partager</b> → <b>Sur l&apos;écran d&apos;accueil</b>, ouvre Tenacity depuis l&apos;icône, puis reviens ici pour activer les notifications.</p>}
+              {push === "denied" && <p className="text-muted">Notifications bloquées : autorise-les dans Réglages iPhone → Notifications → Tenacity (ou dans les réglages du navigateur).</p>}
               {push === "unsupported" && <p className="text-muted">Ce navigateur ne gère pas les notifications push.</p>}
             </div>
           )}

@@ -48,15 +48,15 @@ export async function runHealthChecks(): Promise<Check[]> {
     const r = await get("https://api.resend.com/domains", { Authorization: `Bearer ${resend}` });
     // clé « envoi seulement » : valide, mais elle ne peut pas lister les domaines
     if (!r.ok && /restricted to only send/i.test(errOf(r.body))) {
-      if (!from || WEBMAIL.test(from)) return { ok: false, detail: "Clé d'envoi valide, mais l'expéditeur est une adresse Gmail/Hotmail : Resend n'enverra qu'à ta propre adresse.", fix: "resend.com → Domains → Add domain (ton nom de domaine), puis mets EMAIL_FROM = Ummiz <contact@tondomaine.com>." };
+      if (!from || WEBMAIL.test(from)) return { ok: false, detail: "Clé d'envoi valide, mais l'expéditeur est une adresse Gmail/Hotmail : Resend n'enverra qu'à ta propre adresse.", fix: "resend.com → Domains → Add domain (ton nom de domaine), puis mets EMAIL_FROM = Tenacity <contact@tondomaine.com>." };
       return { ok: true, detail: `Clé d'envoi valide · expéditeur ${from} (vérifie que ce domaine est validé dans Resend → Domains).` };
     }
     if (!r.ok) return { ok: false, detail: `Clé Resend refusée (${r.status}) : ${errOf(r.body)}` };
     const domains = ((r.body?.data as { name: string; status: string }[]) || []);
     const verified = domains.filter((d) => d.status === "verified").map((d) => d.name);
     const fromDomain = from.match(/@([^>\s]+)/)?.[1]?.toLowerCase() || "";
-    if (!from) return { ok: false, detail: "Aucun expéditeur (EMAIL_FROM).", fix: verified.length ? `Mets par exemple : Ummiz <contact@${verified[0]}>` : "Vérifie d'abord ton domaine dans Resend." };
-    if (WEBMAIL.test(from)) return { ok: false, detail: `L'expéditeur est une adresse Gmail/Hotmail : Resend refuse d'envoyer avec, donc tes invitations ne partent pas.`, fix: verified.length ? `Remplace EMAIL_FROM par une adresse de ton domaine vérifié, ex : Ummiz <contact@${verified[0]}>` : "resend.com → Domains → Add domain (ton nom de domaine), ajoute les enregistrements DNS affichés, puis mets EMAIL_FROM = Ummiz <contact@tondomaine.com>." };
+    if (!from) return { ok: false, detail: "Aucun expéditeur (EMAIL_FROM).", fix: verified.length ? `Mets par exemple : Tenacity <contact@${verified[0]}>` : "Vérifie d'abord ton domaine dans Resend." };
+    if (WEBMAIL.test(from)) return { ok: false, detail: `L'expéditeur est une adresse Gmail/Hotmail : Resend refuse d'envoyer avec, donc tes invitations ne partent pas.`, fix: verified.length ? `Remplace EMAIL_FROM par une adresse de ton domaine vérifié, ex : Tenacity <contact@${verified[0]}>` : "resend.com → Domains → Add domain (ton nom de domaine), ajoute les enregistrements DNS affichés, puis mets EMAIL_FROM = Tenacity <contact@tondomaine.com>." };
     if (!verified.includes(fromDomain)) return { ok: false, detail: `Le domaine ${fromDomain} n'est pas vérifié dans Resend.`, fix: "resend.com → Domains → vérifie ce domaine (enregistrements DNS)." };
     return { ok: true, detail: `Envoi depuis ${from} (domaine vérifié).` };
   });
