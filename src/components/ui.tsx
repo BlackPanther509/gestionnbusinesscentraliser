@@ -33,7 +33,7 @@ export function Card({ title, action, children, className }: { title?: React.Rea
 /** Tuile de chiffre. `highlight` = le bloc vert pin du template (un seul par page). */
 export function Stat({ label, value, hint, tone, highlight }: { label: string; value: React.ReactNode; hint?: React.ReactNode; tone?: "good" | "bad" | "warn"; highlight?: boolean }) {
   return (
-    <div className={cn("card flex flex-col justify-between !p-[18px]", highlight && "!border-transparent")} style={highlight ? { background: "var(--pine)", color: "var(--on-pine)" } : undefined}>
+    <div className={cn("card flex flex-col justify-between !p-[18px]", highlight && "!border-transparent")} style={highlight ? { background: "linear-gradient(160deg, var(--brand-hi, var(--pine)), var(--brand, var(--pine)) 60%, var(--brand-lo, var(--pine)))", color: "var(--on-brand, var(--on-pine))" } : undefined}>
       <div className={cn("text-[12.5px] font-semibold", highlight ? "opacity-80" : "text-muted")}>{label}</div>
       <div className={cn("mt-3 text-[clamp(24px,2.2vw,32px)] font-semibold leading-none tracking-[-0.03em] tabular-nums",
         !highlight && tone === "good" && "text-emerald-600", !highlight && tone === "bad" && "text-red-600", !highlight && tone === "warn" && "text-amber-600")}>{value}</div>
