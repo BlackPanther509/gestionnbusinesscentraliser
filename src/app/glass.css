@@ -166,36 +166,48 @@
 }
 
 /* =========================================================================
-   ESPACE METAELITE (agence) : mêmes panneaux de verre, autre identité.
+   ESPACE METAELITE (agence) : mêmes panneaux de verre, en noir, blanc et gris.
    S'active dès que la page affichée appartient à l'agence (/agence…).
    ========================================================================= */
 body:has(.app[data-space="agence"]) {
-  --brand: #9c79fd; --brand-hi: #c0a8ff; --brand-lo: #7a52f0; --on-brand: #120634; --glow: rgba(124, 82, 240, .8);
-  --accent: #270979; --butter-text: #270979;
-  --color-indigo-50: color-mix(in srgb, var(--brand) 14%, transparent);
-  --color-indigo-100: color-mix(in srgb, var(--brand) 22%, transparent);
-  --color-indigo-200: color-mix(in srgb, var(--brand) 38%, transparent);
-  --color-indigo-500: var(--brand);
+  /* monochrome : verre dépoli gris perle, pilules noires, aucune couleur */
+  --brand: #1a1a1b; --brand-hi: #3a3a3c; --brand-lo: #050505; --on-brand: #ffffff; --glow: rgba(0, 0, 0, .45);
+  --accent: #111112; --butter-text: #111112;
+  --bg: #dcdcdb;
+  --glass: rgba(255, 255, 255, .42); --glass-2: rgba(255, 255, 255, .6); --glass-3: rgba(255, 255, 255, .86);
+  --text: #111112; --muted: #55565a; --faint: #84858a;
+  --dock: rgba(52, 52, 54, .78);
+  --shadow: inset 0 1px 0 rgba(255, 255, 255, .9), inset 1px 0 0 rgba(255, 255, 255, .4), inset 0 -1px 0 rgba(0, 0, 0, .06), inset 0 0 26px rgba(255, 255, 255, .25), 0 24px 50px -30px rgba(0, 0, 0, .45);
+  --shadow-pop: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 0 26px rgba(255, 255, 255, .25), 0 30px 70px -24px rgba(0, 0, 0, .5);
+  --color-indigo-50: rgba(0, 0, 0, .05); --color-indigo-100: rgba(0, 0, 0, .09); --color-indigo-200: rgba(0, 0, 0, .16); --color-indigo-500: #1a1a1b;
   --wall:
-    radial-gradient(46vmax 40vmax at 8% 4%, rgba(156, 121, 253, .6), transparent 62%),
-    radial-gradient(40vmax 36vmax at 96% 10%, rgba(39, 9, 121, .34), transparent 60%),
-    radial-gradient(52vmax 44vmax at 78% 96%, rgba(156, 121, 253, .5), transparent 62%),
-    radial-gradient(38vmax 34vmax at 10% 92%, rgba(86, 190, 255, .26), transparent 60%),
-    radial-gradient(30vmax 26vmax at 48% 46%, rgba(214, 200, 255, .55), transparent 64%),
-    linear-gradient(160deg, #f1eefb, #e6e1f5);
+    radial-gradient(50vmax 42vmax at 4% 0%, rgba(255, 255, 255, .95), transparent 62%),
+    radial-gradient(44vmax 38vmax at 100% 10%, rgba(150, 150, 152, .55), transparent 60%),
+    radial-gradient(56vmax 46vmax at 84% 100%, rgba(255, 255, 255, .85), transparent 62%),
+    radial-gradient(42vmax 36vmax at 2% 96%, rgba(140, 140, 143, .5), transparent 60%),
+    radial-gradient(36vmax 28vmax at 50% 46%, rgba(176, 176, 178, .5), transparent 64%),
+    linear-gradient(160deg, #e9e9e8, #cfcfce);
 }
 :root[data-theme="dark"] body:has(.app[data-space="agence"]) {
-  --accent: #c0a8ff; --butter-text: #c0a8ff;
+  --brand: #f1f1f1; --brand-hi: #ffffff; --brand-lo: #cfcfd1; --on-brand: #111112; --glow: rgba(255, 255, 255, .28);
+  --accent: #f1f1f1; --butter-text: #f1f1f1;
+  --bg: #1a1a1b;
+  --glass: rgba(255, 255, 255, .08); --glass-2: rgba(255, 255, 255, .1); --glass-3: rgba(34, 34, 36, .88);
+  --text: #f7f7f7; --muted: #c6c6c9; --faint: #97979b;
+  --dock: rgba(255, 255, 255, .07);
+  --shadow: inset 0 1px 0 rgba(255, 255, 255, .4), inset 1px 0 0 rgba(255, 255, 255, .12), inset 0 -1px 0 rgba(0, 0, 0, .25), inset 0 0 34px rgba(255, 255, 255, .05), 0 26px 54px -28px rgba(0, 0, 0, .8);
+  --shadow-pop: inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 0 28px rgba(255, 255, 255, .05), 0 32px 80px -22px rgba(0, 0, 0, .9);
+  --color-indigo-50: rgba(255, 255, 255, .06); --color-indigo-100: rgba(255, 255, 255, .1); --color-indigo-200: rgba(255, 255, 255, .18); --color-indigo-500: #f1f1f1;
   --wall:
-    radial-gradient(44vmax 38vmax at 6% 2%, rgba(124, 82, 240, .75), transparent 62%),
-    radial-gradient(40vmax 36vmax at 98% 8%, rgba(39, 9, 121, .9), transparent 60%),
-    radial-gradient(54vmax 44vmax at 80% 100%, rgba(156, 121, 253, .55), transparent 62%),
-    radial-gradient(40vmax 36vmax at 6% 96%, rgba(40, 140, 230, .34), transparent 60%),
-    radial-gradient(42vmax 30vmax at 46% 40%, rgba(96, 52, 214, .55), transparent 66%),
-    radial-gradient(30vmax 26vmax at 30% 70%, rgba(156, 121, 253, .3), transparent 64%),
-    linear-gradient(160deg, #120a26, #07040f);
+    radial-gradient(48vmax 40vmax at 4% 0%, rgba(150, 150, 154, .6), transparent 62%),
+    radial-gradient(42vmax 36vmax at 100% 6%, rgba(96, 96, 100, .7), transparent 60%),
+    radial-gradient(56vmax 44vmax at 82% 100%, rgba(140, 140, 144, .5), transparent 62%),
+    radial-gradient(42vmax 36vmax at 4% 98%, rgba(80, 80, 84, .7), transparent 60%),
+    radial-gradient(44vmax 32vmax at 46% 42%, rgba(120, 120, 124, .42), transparent 66%),
+    linear-gradient(160deg, #2a2a2c, #151516);
 }
-.space-mark { display: inline-grid; place-items: center; flex: none; font-size: 12.5px; font-weight: 800; letter-spacing: .02em; color: #fff; background: linear-gradient(150deg, #9c79fd, #270979); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45); }
+@media (max-width: 760px) { :root[data-theme="dark"] body:has(.app[data-space="agence"]) { --dock: rgba(40, 40, 42, .82); } }
+.space-mark { display: inline-grid; place-items: center; flex: none; font-size: 12.5px; font-weight: 800; letter-spacing: .02em; color: #fff; background: linear-gradient(150deg, #3a3a3c, #050505); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35); }
 
 /* le bouton pour passer d'un espace à l'autre, en un clic */
 .space { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--glass-2); border: 1px solid; border-color: var(--edge); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4); -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--sat)); backdrop-filter: blur(var(--blur)) saturate(var(--sat)); }
@@ -206,3 +218,4 @@ body:has(.app[data-space="agence"]) {
 .nav__space .space { display: flex; background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .16); box-shadow: none; }
 .nav__space .space a { flex: 1; text-align: center; color: rgba(255, 255, 255, .7); }
 .nav__space .space a[aria-current="true"] { color: var(--on-brand); }
+.app[data-space="agence"] .nav__label, .app[data-space="agence"] .nav__label svg { color: rgba(255, 255, 255, .62) !important; text-shadow: none; }
