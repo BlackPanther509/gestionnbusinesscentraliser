@@ -1,30 +1,38 @@
 /* =========================================================================
    HABILLAGE DU DASHBOARD — deux espaces, deux identités.
-   Tenacity (par défaut) : noir mat, panneaux plats, accent rouge braise.
-   METAELITE (/agence)   : verre dépoli en noir, blanc et gris (bas du fichier).
+   Tenacity (par défaut) : verre sur fond noir, accent rouge braise.
+   METAELITE (/agence)   : verre en noir, blanc et gris (bas du fichier).
    Chargé après le thème « Rapport » : il ne change ni la structure ni les
    classes. Pour revenir à l'ancien look : retirer l'import dans layout.tsx.
    ========================================================================= */
 
 :root {
-  --wall: radial-gradient(70vmax 46vmax at 100% 0%, rgba(232, 64, 28, .07), transparent 62%), #f2f3ee;
-  --sheen: linear-gradient(transparent, transparent); --title-glow: none;
+  /* le fond : des lueurs de braise et de gris derrière le verre, sans image */
+  --wall:
+    radial-gradient(48vmax 40vmax at 100% 0%, rgba(232, 64, 28, .34), transparent 62%),
+    radial-gradient(44vmax 38vmax at 0% 6%, rgba(255, 255, 255, .95), transparent 60%),
+    radial-gradient(54vmax 44vmax at 12% 100%, rgba(238, 120, 80, .3), transparent 62%),
+    radial-gradient(42vmax 36vmax at 96% 94%, rgba(150, 150, 152, .5), transparent 60%),
+    radial-gradient(36vmax 28vmax at 50% 46%, rgba(255, 226, 214, .6), transparent 64%),
+    linear-gradient(160deg, #f4f3ef, #e2e0db);
+  --sheen: linear-gradient(150deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, 0) 38%); --title-glow: 0 1px 18px rgba(255, 255, 255, .55);
 
-  --brand: #e8401c; --brand-hi: #ee4d28; --brand-lo: #d83814; --on-brand: #ffffff; --glow: rgba(232, 64, 28, .45);
+  --brand: #e8401c; --brand-hi: #f26038; --brand-lo: #d23410; --on-brand: #ffffff; --glow: rgba(232, 64, 28, .6);
   --accent: #c2330f; --butter-text: #c2330f;
 
-  --bg: #f2f3ee;
-  --glass: #f9f9f7; --glass-2: #ffffff; --glass-3: #ffffff;
-  --well: rgba(0, 0, 0, .05); --line: rgba(0, 0, 0, .08); --line-2: rgba(0, 0, 0, .14); --rim: rgba(0, 0, 0, .06);
-  --text: #161617; --muted: #5b5c61; --faint: #8a8b90;
+  --bg: #ecebe6;
+  --glass: rgba(255, 255, 255, .44); --glass-2: rgba(255, 255, 255, .62); --glass-3: rgba(255, 255, 255, .86);
+  --well: rgba(23, 25, 26, .07); --line: rgba(23, 25, 26, .1); --line-2: rgba(23, 25, 26, .18); --rim: rgba(255, 255, 255, .7);
+  --text: #161617; --muted: #55565a; --faint: #84858a;
 
-  --edge: rgba(0, 0, 0, .08);
-  --shadow: 0 1px 2px rgba(0, 0, 0, .04);
-  --shadow-pop: 0 24px 60px -24px rgba(0, 0, 0, .3);
+  /* arêtes du verre : haut et gauche éclairés, bas et droite dans l'ombre */
+  --edge: rgba(255, 255, 255, .95) rgba(255, 255, 255, .5) rgba(255, 255, 255, .38) rgba(255, 255, 255, .8);
+  --shadow: inset 0 1px 0 rgba(255, 255, 255, .95), inset 1px 0 0 rgba(255, 255, 255, .4), inset 0 -1px 0 rgba(0, 0, 0, .06), inset 0 0 26px rgba(255, 255, 255, .25), 0 24px 50px -30px rgba(40, 14, 6, .45);
+  --shadow-pop: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 0 26px rgba(255, 255, 255, .25), 0 30px 70px -24px rgba(0, 0, 0, .5);
 
   --pill: var(--brand); --on-pill: var(--on-brand);
-  --dock: #161617; --on-dock: #f4f4f2;
-  --blur: 0px; --sat: 100%;
+  --dock: rgba(24, 22, 22, .78); --on-dock: #f4f4f2;
+  --blur: 22px; --sat: 180%;
 
   /* l'ancien « indigo » de l'app (accent) suit la couleur de marque */
   --color-indigo-50: color-mix(in srgb, var(--brand) 14%, transparent);
@@ -33,18 +41,36 @@
   --color-indigo-500: var(--brand);
 }
 :root[data-theme="dark"] {
-  --wall: radial-gradient(70vmax 46vmax at 100% 0%, rgba(232, 64, 28, .09), transparent 62%), #121212;
-  --accent: #ff6a45; --butter-text: #ff6a45;
+  --wall:
+    radial-gradient(46vmax 40vmax at 100% 0%, rgba(232, 64, 28, .62), transparent 62%),
+    radial-gradient(44vmax 38vmax at 0% 4%, rgba(110, 110, 114, .5), transparent 60%),
+    radial-gradient(54vmax 44vmax at 10% 100%, rgba(190, 48, 18, .5), transparent 62%),
+    radial-gradient(42vmax 36vmax at 98% 96%, rgba(92, 92, 96, .55), transparent 60%),
+    radial-gradient(40vmax 30vmax at 48% 44%, rgba(120, 44, 26, .4), transparent 66%),
+    linear-gradient(160deg, #1a1717, #0c0c0c);
+  --sheen: linear-gradient(150deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .02) 36%, rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, .05)); --title-glow: 0 1px 14px rgba(0, 0, 0, .7);
+  --accent: #ff7a57; --butter-text: #ff7a57;
   --bg: #121212;
-  --glass: #1b1b1d; --glass-2: #222224; --glass-3: #232325; --solid: #1b1b1d;
-  --well: rgba(255, 255, 255, .05); --line: rgba(255, 255, 255, .07); --line-2: rgba(255, 255, 255, .13); --rim: rgba(255, 255, 255, .06);
-  --text: #f4f4f2; --muted: #a3a3a8; --faint: #707076;
-  --plain: rgba(255, 255, 255, .07);
-  --edge: rgba(255, 255, 255, .08);
-  --shadow: 0 1px 2px rgba(0, 0, 0, .3);
-  --shadow-pop: 0 32px 80px -22px rgba(0, 0, 0, .9);
+  --glass: rgba(255, 255, 255, .075); --glass-2: rgba(255, 255, 255, .1); --glass-3: rgba(30, 28, 28, .88); --solid: rgba(22, 21, 21, .9);
+  --well: rgba(255, 255, 255, .07); --line: rgba(255, 255, 255, .1); --line-2: rgba(255, 255, 255, .2); --rim: rgba(255, 255, 255, .16);
+  --text: #f6f5f3; --muted: #c4c3c4; --faint: #939296;
+  --plain: rgba(255, 255, 255, .1);
+  --edge: rgba(255, 255, 255, .5) rgba(255, 255, 255, .16) rgba(255, 255, 255, .1) rgba(255, 255, 255, .32);
+  --shadow: inset 0 1px 0 rgba(255, 255, 255, .42), inset 1px 0 0 rgba(255, 255, 255, .12), inset 0 -1px 0 rgba(0, 0, 0, .25), inset 0 0 34px rgba(255, 255, 255, .05), 0 26px 54px -28px rgba(0, 0, 0, .85);
+  --shadow-pop: inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 0 28px rgba(255, 255, 255, .05), 0 32px 80px -22px rgba(0, 0, 0, .95);
   --pill: var(--brand); --on-pill: var(--on-brand);
-  --dock: #161617;
+  --dock: rgba(255, 255, 255, .06);
+  --blur: 20px; --sat: 170%;
+}
+/* téléphone : flou allégé (il coûte cher sur les petits processeurs) */
+@media (max-width: 760px) {
+  :root { --blur: 12px; --sat: 150%; }
+  :root[data-theme="dark"] { --blur: 10px; --dock: rgba(26, 24, 24, .8); }
+}
+/* réglage système « réduire la transparence » : surfaces pleines, sans flou */
+@media (prefers-reduced-transparency: reduce) {
+  :root { --glass: #f6f5f2; --glass-2: #ffffff; --dock: #1a1919; --blur: 0px; }
+  :root[data-theme="dark"] { --glass: #1d1c1c; --glass-2: #262525; --dock: #161515; }
 }
 
 @layer components {
@@ -190,14 +216,10 @@ body:has(.app[data-space="agence"]) {
 .app[data-space="agence"] .nav__label, .app[data-space="agence"] .nav__label svg { color: rgba(255, 255, 255, .62) !important; text-shadow: none; }
 
 /* =========================================================================
-   TENACITY : noir mat. Menu et barre du bas plats, entrée active discrète
-   avec un repère rouge, libellés de groupe en gris.
+   TENACITY : dans le menu, l'entrée active reste discrète avec un repère
+   rouge, et les libellés de groupe sont en gris.
    ========================================================================= */
 @layer components {
-  .app[data-space="tenacity"] :is(.nav, .dock) { background: var(--dock) !important; border-color: rgba(255, 255, 255, .08) !important; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .app[data-space="tenacity"] .nav__link[aria-current="page"] { background: rgba(255, 255, 255, .08); color: #ffffff; box-shadow: inset 3px 0 0 var(--brand); }
-  .app[data-space="tenacity"] :is(.btn, .btn--ink, .tab[aria-current="page"], .tabs__pill, .ibtn[aria-pressed="true"]) { box-shadow: 0 8px 20px -12px var(--glow); }
-  .app[data-space="tenacity"] .tile { background-image: none; border-color: transparent; box-shadow: none; }
+  .app[data-space="tenacity"] .nav__link[aria-current="page"] { background: rgba(255, 255, 255, .1); color: #ffffff; box-shadow: inset 3px 0 0 var(--brand), inset 0 1px 0 rgba(255, 255, 255, .14); }
 }
-.app[data-space="tenacity"] .nav__label, .app[data-space="tenacity"] .nav__label svg { color: rgba(255, 255, 255, .42) !important; text-shadow: none; }
-.app[data-space="tenacity"] .cowork-fab { box-shadow: 0 14px 32px -10px rgba(0, 0, 0, .55); }
+.app[data-space="tenacity"] .nav__label, .app[data-space="tenacity"] .nav__label svg { color: rgba(255, 255, 255, .5) !important; text-shadow: none; }
