@@ -25,12 +25,8 @@ export function createOna(cv: HTMLCanvasElement, opt: { main: string; hot: strin
   let E = 0.35, spin = 1, cool = 0, talk = 0, think = 0;
   let hover: string | null = null, focus = "";
   let ptx = 0, pty = 0, tx = 0, ty = 0; // pointeur (−1…1) et sa version lissée : l'orbe s'incline vers lui
-  const shocks: number[] = [];
   const pos = new Map<string, { x: number; y: number }>();
-  // poussière en suspension et étincelles arrachées à la surface
-  let seed = 11;
-  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const dust = Array.from({ length: 110 }, () => ({ x: rnd(), y: rnd(), z: 0.2 + rnd() * 0.8, p: rnd() * TAU }));
+  // étincelles arrachées à la surface
   type Spark = { x: number; y: number; vx: number; vy: number; life: number; max: number };
   const sparks: Spark[] = [];
 
@@ -50,7 +46,6 @@ export function createOna(cv: HTMLCanvasElement, opt: { main: string; hot: strin
     ph += spin * dt;
     tx += (ptx - tx) * (1 - Math.pow(0.02, dt)); ty += (pty - ty) * (1 - Math.pow(0.02, dt));
     for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]; s.life += dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 0.985; s.vy = s.vy * 0.985 - 6 * dt; if (s.life > s.max) sparks.splice(i, 1); }
-    while (shocks.length && T - shocks[0] > 1.6) shocks.shift();
   };
 
   const voiceNow = () => mode === "speaking" ? 0.5 + 0.5 * Math.sin(T * 7.3) * Math.sin(T * 2.1) : mode === "listening" ? 0.5 + 0.5 * Math.sin(T * 11) * Math.sin(T * 3.7) : 0;
@@ -64,27 +59,10 @@ export function createOna(cv: HTMLCanvasElement, opt: { main: string; hot: strin
     const R = Math.min(h * 0.185, w * 0.135) * (0.55 + 0.45 * boot) * (1 + 0.05 * voice);
     x.globalCompositeOperation = "lighter";
 
-    // ── décor : faisceaux, halo, poussière, reflet au sol ──
-    x.save(); x.translate(cx, cy); x.rotate(T * 0.03);
-    for (let i = 0; i < 9; i++) {
-      const a = (i / 9) * TAU, sp = 0.09 + 0.05 * Math.sin(T * 0.4 + i), L = Math.max(w, h) * 0.75;
-      const g = x.createLinearGradient(0, 0, Math.cos(a) * L, Math.sin(a) * L);
-      g.addColorStop(0, `rgba(${MAIN},${0.05 * boot})`); g.addColorStop(0.7, `rgba(${MAIN},${0.012 * boot})`); g.addColorStop(1, `rgba(${MAIN},0)`);
-      x.fillStyle = g; x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(a - sp) * L, Math.sin(a - sp) * L); x.lineTo(Math.cos(a + sp) * L, Math.sin(a + sp) * L); x.closePath(); x.fill();
-    }
-    x.restore();
-    const halo = x.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 3.6);
-    halo.addColorStop(0, `rgba(${MAIN},${0.34 + 0.14 * voice})`); halo.addColorStop(0.42, `rgba(${MAIN},.09)`); halo.addColorStop(1, `rgba(${MAIN},0)`);
+    // ── fond : une simple lueur douce autour de l'orbe ──
+    const halo = x.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 3.4);
+    halo.addColorStop(0, `rgba(${MAIN},${0.3 + 0.12 * voice})`); halo.addColorStop(0.45, `rgba(${MAIN},.07)`); halo.addColorStop(1, `rgba(${MAIN},0)`);
     x.fillStyle = halo; x.fillRect(0, 0, w, h);
-    for (const d of dust) {
-      const dx = ((d.x + T * 0.004 * d.z + 1) % 1) * w - tx * 26 * d.z, dy = ((d.y - T * 0.006 * d.z + 1) % 1) * h - ty * 18 * d.z;
-      const tw = 0.5 + 0.5 * Math.sin(T * 1.3 + d.p);
-      const ds = 1 + 1.6 * d.z; x.fillStyle = `rgba(${HOT},${0.1 + 0.4 * d.z * tw})`; x.fillRect(dx, dy, ds, ds);
-    }
-    x.save(); x.translate(cx, cy + R * 1.62); x.scale(1, 0.17);
-    const fl = x.createRadialGradient(0, 0, 0, 0, 0, R * 2);
-    fl.addColorStop(0, `rgba(${HOT},${0.3 + 0.2 * voice})`); fl.addColorStop(0.4, `rgba(${MAIN},.14)`); fl.addColorStop(1, `rgba(${MAIN},0)`);
-    x.fillStyle = fl; x.beginPath(); x.arc(0, 0, R * 2, 0, TAU); x.fill(); x.restore();
 
     // ── les satellites ──
     const byRing = [nodes.filter((n) => n.ring === 0), nodes.filter((n) => n.ring === 1)];
@@ -169,12 +147,10 @@ export function createOna(cv: HTMLCanvasElement, opt: { main: string; hot: strin
     placed.filter((p) => !p.front).forEach(tress);
     placed.filter((p) => !p.front).forEach(agent);
 
-    // l'orbe masque ce qui passe derrière lui
-    x.globalCompositeOperation = "source-over";
-    const mask = x.createRadialGradient(cx, cy, R * 0.3, cx, cy, R * 1.08);
-    mask.addColorStop(0, "rgba(5,7,9,.92)"); mask.addColorStop(0.8, "rgba(5,7,9,.7)"); mask.addColorStop(1, "rgba(5,7,9,0)");
-    x.fillStyle = mask; x.beginPath(); x.arc(cx, cy, R * 1.08, 0, TAU); x.fill();
-    x.globalCompositeOperation = "lighter";
+    // l'intérieur de l'orbe est plein de lumière (aucun noir)
+    const fill = x.createRadialGradient(cx - R * 0.15, cy - R * 0.2, 0, cx, cy, R * 1.05);
+    fill.addColorStop(0, `rgba(${HOT},.5)`); fill.addColorStop(0.55, `rgba(${MAIN},.34)`); fill.addColorStop(0.9, `rgba(${MAIN},.16)`); fill.addColorStop(1, `rgba(${MAIN},0)`);
+    x.fillStyle = fill; x.beginPath(); x.arc(cx, cy, R * 1.05, 0, TAU); x.fill();
 
     // ── l'orbe de fils liquides ──
     const rot = t * 0.25 + tx * 0.5, tilt = 0.42 + ty * 0.3, ca = Math.cos(rot), sa = Math.sin(rot), ct = Math.cos(tilt), st = Math.sin(tilt);
@@ -218,17 +194,12 @@ export function createOna(cv: HTMLCanvasElement, opt: { main: string; hot: strin
     spec.addColorStop(0, "rgba(255,255,255,.3)"); spec.addColorStop(1, "rgba(255,255,255,0)");
     x.fillStyle = spec; x.beginPath(); x.arc(cx - R * 0.36, cy - R * 0.44, R * 0.55, 0, TAU); x.fill();
 
-    // étincelles arrachées à la surface, ondes de choc à chaque changement d'état
+    // étincelles arrachées à la surface
     if (!reduce) for (let i = 0; i < (lite ? 1 : 2); i++) if (Math.random() < 0.25 + Ev * 0.6 && sparks.length < 160) {
       const a = Math.random() * TAU, v = 18 + Math.random() * 50 * Ev;
       sparks.push({ x: cx + Math.cos(a) * R * 0.98, y: cy + Math.sin(a) * R * 0.98, vx: Math.cos(a) * v - Math.sin(a) * 22, vy: Math.sin(a) * v + Math.cos(a) * 22, life: 0, max: 0.8 + Math.random() * 1.3 });
     }
     for (const s of sparks) { const q = 1 - s.life / s.max; x.fillStyle = `rgba(${HOT},${0.85 * q})`; x.beginPath(); x.arc(s.x, s.y, 0.6 + 1.2 * q, 0, TAU); x.fill(); }
-    for (const s0 of shocks) {
-      const q = (T - s0) / 1.6, e = 1 - Math.pow(1 - q, 3);
-      x.strokeStyle = `rgba(${HOT},${0.7 * (1 - q)})`; x.lineWidth = 2.2 * (1 - q) + 0.4;
-      x.beginPath(); x.ellipse(cx, cy, R * (1 + e * 3.2), R * (1 + e * 3.2) * 0.62, 0, 0, TAU); x.stroke();
-    }
 
     placed.filter((p) => p.front).forEach(tress);
     placed.filter((p) => p.front).forEach(agent);
@@ -237,7 +208,7 @@ export function createOna(cv: HTMLCanvasElement, opt: { main: string; hot: strin
 
   return {
     resize, step, draw,
-    setMode(m: OnaMode) { if (m !== mode) { mode = m; if (!reduce) shocks.push(T); } },
+    setMode(m: OnaMode) { mode = m; },
     setNodes(n: OnaNode[]) { nodes = n; },
     /** Position du pointeur dans le canvas (ou null quand il sort). */
     pointer(px: number | null, py?: number) {
