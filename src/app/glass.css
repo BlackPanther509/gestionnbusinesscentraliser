@@ -1,5 +1,5 @@
 /* =========================================================================
-   LIQUID GLASS — habillage Tenacity (noir + ambre #F5A623).
+   LIQUID GLASS — habillage Tenacity (mauve et prune, verre lilas).
    Un fond de lumière colorée (aucune image), des panneaux de verre clair
    posés dessus : on voit la couleur à travers, avec flou et arêtes lumineuses.
    Chargé après le thème « Rapport » : il ne change ni la structure ni les
@@ -9,18 +9,18 @@
 :root {
   /* le fond : des nappes de lumière aux couleurs de la marque, sans image */
   --wall:
-    radial-gradient(46vmax 40vmax at 8% 4%, rgba(245, 166, 35, .62), transparent 62%),
-    radial-gradient(40vmax 36vmax at 96% 10%, rgba(255, 122, 69, .42), transparent 60%),
-    radial-gradient(52vmax 44vmax at 78% 96%, rgba(245, 166, 35, .5), transparent 62%),
-    radial-gradient(38vmax 34vmax at 10% 92%, rgba(120, 104, 220, .26), transparent 60%),
-    radial-gradient(30vmax 26vmax at 48% 46%, rgba(255, 214, 140, .5), transparent 64%),
-    linear-gradient(160deg, #f6f0e4, #ece4d6);
+    radial-gradient(48vmax 40vmax at 6% 0%, rgba(161, 135, 153, .62), transparent 62%),
+    radial-gradient(42vmax 36vmax at 98% 8%, rgba(203, 160, 150, .5), transparent 60%),
+    radial-gradient(54vmax 44vmax at 80% 100%, rgba(134, 112, 168, .5), transparent 62%),
+    radial-gradient(40vmax 34vmax at 8% 94%, rgba(222, 186, 160, .45), transparent 60%),
+    radial-gradient(34vmax 28vmax at 48% 44%, rgba(226, 212, 226, .7), transparent 64%),
+    linear-gradient(160deg, #efe8ee, #e2d8e2);
   --veil: none;
 
-  --brand: #f5a623; --brand-hi: #ffc35a; --brand-lo: #d98a0a; --on-brand: #17130a; --glow: rgba(245, 166, 35, .85);
-  --accent: #8a5200; --butter-text: #7a5200;
+  --brand: #b9a6e6; --brand-hi: #dccff6; --brand-lo: #9480d2; --on-brand: #1d1530; --glow: rgba(132, 108, 200, .7);
+  --accent: #5b4690; --butter-text: #5b4690;
 
-  --bg: #e9e4da;
+  --bg: #e6dde6;
   --glass: rgba(255, 255, 255, .4);
   --glass-2: rgba(255, 255, 255, .56);
   --glass-3: rgba(255, 255, 255, .82);
@@ -28,15 +28,15 @@
   --line: rgba(23, 25, 26, .1);
   --line-2: rgba(23, 25, 26, .18);
   --rim: rgba(255, 255, 255, .7);
-  --text: #141516; --muted: #4f524e; --faint: #7b7e79;
+  --text: #1c1620; --muted: #54495a; --faint: #7d7284;
 
   /* arêtes du verre : haut et gauche éclairés, bas et droite dans l'ombre */
   --edge: rgba(255, 255, 255, .9) rgba(255, 255, 255, .45) rgba(255, 255, 255, .35) rgba(255, 255, 255, .75);
-  --shadow: inset 0 1px 0 rgba(255, 255, 255, .85), inset 1px 0 0 rgba(255, 255, 255, .35), inset 0 -1px 0 rgba(120, 90, 40, .12), inset 0 0 26px rgba(255, 255, 255, .22), 0 24px 50px -28px rgba(40, 26, 6, .55);
-  --shadow-pop: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 0 26px rgba(255, 255, 255, .25), 0 30px 70px -22px rgba(30, 20, 5, .6);
+  --shadow: inset 0 1px 0 rgba(255, 255, 255, .85), inset 1px 0 0 rgba(255, 255, 255, .35), inset 0 -1px 0 rgba(80, 60, 110, .12), inset 0 0 26px rgba(255, 255, 255, .22), 0 24px 50px -28px rgba(40, 26, 50, .5);
+  --shadow-pop: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 0 26px rgba(255, 255, 255, .25), 0 30px 70px -22px rgba(30, 18, 40, .55);
 
   --pill: var(--brand); --on-pill: var(--on-brand);
-  --dock: rgba(18, 16, 14, .8); --on-dock: #fbf8f2;
+  --dock: rgba(58, 44, 66, .78); --on-dock: #fbf8f2;
   --blur: 22px; --sat: 180%;
 
   /* l'ancien « indigo » de l'app (accent) suit la couleur de marque */
@@ -47,16 +47,16 @@
 }
 :root[data-theme="dark"] {
   --wall:
-    radial-gradient(44vmax 38vmax at 6% 2%, rgba(245, 166, 35, .7), transparent 62%),
-    radial-gradient(40vmax 36vmax at 98% 8%, rgba(226, 87, 28, .5), transparent 60%),
-    radial-gradient(54vmax 44vmax at 80% 100%, rgba(245, 166, 35, .55), transparent 62%),
-    radial-gradient(40vmax 36vmax at 6% 96%, rgba(96, 74, 214, .38), transparent 60%),
-    radial-gradient(42vmax 30vmax at 46% 40%, rgba(214, 112, 22, .5), transparent 66%),
-    radial-gradient(30vmax 26vmax at 30% 70%, rgba(245, 166, 35, .3), transparent 64%),
-    linear-gradient(160deg, #17100a, #0a0806);
-  --accent: #f5a623; --butter-text: #f2c94c;
-  --bg: #0b0b0c;
-  --glass: rgba(255, 255, 255, .07);
+    radial-gradient(48vmax 40vmax at 4% 0%, rgba(141, 110, 122, .85), transparent 62%),
+    radial-gradient(42vmax 36vmax at 100% 6%, rgba(120, 99, 128, .8), transparent 60%),
+    radial-gradient(56vmax 44vmax at 82% 100%, rgba(166, 116, 96, .55), transparent 62%),
+    radial-gradient(42vmax 36vmax at 4% 98%, rgba(92, 72, 132, .7), transparent 60%),
+    radial-gradient(44vmax 32vmax at 46% 42%, rgba(161, 135, 153, .55), transparent 66%),
+    radial-gradient(28vmax 22vmax at 66% 62%, rgba(194, 150, 140, .32), transparent 64%),
+    linear-gradient(160deg, #40333f, #2a2130);
+  --accent: #d6c8f4; --butter-text: #d6c8f4;
+  --bg: #2d2332;
+  --glass: rgba(226, 208, 236, .13);
   --glass-2: rgba(255, 255, 255, .09);
   --glass-3: rgba(26, 24, 22, .86);
   --solid: rgba(22, 20, 18, .9);
@@ -64,13 +64,13 @@
   --line: rgba(255, 255, 255, .1);
   --line-2: rgba(255, 255, 255, .2);
   --rim: rgba(255, 255, 255, .16);
-  --text: #f6f3ee; --muted: #c4c1ba; --faint: #96938d;
+  --text: #faf6fb; --muted: #d8cbd8; --faint: #ad9fb0;
   --plain: rgba(255, 255, 255, .1);
   --edge: rgba(255, 255, 255, .5) rgba(255, 255, 255, .16) rgba(255, 255, 255, .1) rgba(255, 255, 255, .32);
-  --shadow: inset 0 1px 0 rgba(255, 255, 255, .42), inset 1px 0 0 rgba(255, 255, 255, .12), inset 0 -1px 0 rgba(0, 0, 0, .25), inset 0 0 34px rgba(255, 255, 255, .06), 0 26px 54px -28px rgba(0, 0, 0, .85);
+  --shadow: inset 0 1px 0 rgba(255, 255, 255, .42), inset 1px 0 0 rgba(255, 255, 255, .12), inset 0 -1px 0 rgba(0, 0, 0, .25), inset 0 0 34px rgba(255, 255, 255, .06), 0 26px 54px -28px rgba(20, 10, 26, .7);
   --shadow-pop: inset 0 1px 0 rgba(255, 255, 255, .26), inset 0 0 28px rgba(255, 255, 255, .05), 0 32px 80px -22px rgba(0, 0, 0, .95);
   --pill: var(--brand); --on-pill: var(--on-brand);
-  --dock: rgba(255, 255, 255, .06);
+  --dock: rgba(52, 40, 58, .42);
   --blur: 20px; --sat: 170%;
 }
 
@@ -116,7 +116,7 @@
   .btn, .btn--ink, .tab[aria-current="page"], .tabs__pill, .ibtn[aria-pressed="true"], .skip {
     background: linear-gradient(180deg, var(--brand-hi), var(--brand) 58%, var(--brand-lo));
     color: var(--on-brand); border-color: transparent;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -1px 0 rgba(120, 70, 0, .28), 0 10px 24px -12px var(--glow);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -1px 0 rgba(60, 40, 120, .28), 0 10px 24px -12px var(--glow);
   }
   .btn-ghost.is-on, .seg__btn.is-on {
     background: linear-gradient(180deg, var(--brand-hi), var(--brand) 58%, var(--brand-lo)) !important;
@@ -157,7 +157,7 @@
 /* téléphone : flou allégé (il coûte cher sur les petits processeurs) */
 @media (max-width: 760px) {
   :root { --blur: 12px; --sat: 150%; }
-  :root[data-theme="dark"] { --blur: 10px; --dock: rgba(20, 16, 13, .74); }
+  :root[data-theme="dark"] { --blur: 10px; --dock: rgba(52, 40, 58, .8); }
 }
 /* réglage système « réduire la transparence » : surfaces pleines, sans flou */
 @media (prefers-reduced-transparency: reduce) {
