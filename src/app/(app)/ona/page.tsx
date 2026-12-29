@@ -113,7 +113,7 @@ export default async function OnaPage() {
             const c = { ok: "#6ee7b7", error: "#ff5d47", idle: "#7b7f86", running: "#ffd166" }[n.state];
             return (
               <div key={n.id} className="ona-row">
-                <i className="h-2 w-2 shrink-0 rotate-45" style={{ background: c, boxShadow: n.state === "idle" ? undefined : `0 0 8px ${c}` }} aria-hidden="true" />
+                <i className="h-2 w-2 shrink-0 rounded-full" style={{ background: c, boxShadow: n.state === "idle" ? undefined : `0 0 8px ${c}` }} aria-hidden="true" />
                 <span className="min-w-0"><span className="block truncate text-[13px] font-semibold">{n.label}</span><span className="jv-muted block truncate text-[11.5px]">{n.ring === 0 ? "agent" : "connecteur"} · {n.detail}</span></span>
               </div>
             );
