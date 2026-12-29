@@ -35,9 +35,9 @@ const POLES: Pole[] = [
   ]},
   { label: "Savoir", icon: BookOpen, tabs: [{ href: "/savoir", label: "Base de connaissances" }] },
 ];
-// Espace Agence (Meta Elite) : un menu à part, sans rien de l'accompagnement
+// Espace Agence (METAELITE) : un menu à part, sans rien de l'accompagnement
 const POLES_AGENCE: Pole[] = [
-  { label: "Agence", icon: Building2, tabs: [{ href: "/agence", label: "Aperçu" }] },
+  { label: "METAELITE", icon: Building2, tabs: [{ href: "/agence", label: "Aperçu" }] },
 ];
 export type Space = "tenacity" | "agence";
 const spaceOf = (path: string): Space => (path === "/agence" || path.startsWith("/agence/") ? "agence" : "tenacity");
@@ -62,13 +62,13 @@ export function Shell({ company, user, counts, sections, logout, children }: {
   const path = usePathname();
   // seules les pages autorisées pour ce membre apparaissent dans le menu
   const ok = (href: string) => { const s = sectionOf(href); return s === null || sections.includes(s); };
-  // deux espaces dans le même outil : l'accompagnement (Tenacity) et l'agence (Meta Elite)
+  // deux espaces dans le même outil : l'accompagnement (Tenacity) et l'agence (METAELITE)
   const space = spaceOf(path);
   const canSwitch = sections.includes("agence");
   const source = space === "agence" ? POLES_AGENCE : POLES;
   const poles = source.map((p) => ({ ...p, tabs: p.tabs.filter((t) => ok(t.href)) })).filter((p) => p.tabs.length > 0);
   const { pole, tab } = locate(path, source);
-  const name = space === "agence" ? "Meta Elite" : company;
+  const name = space === "agence" ? "METAELITE" : company;
   const home = space === "agence" ? "/agence" : "/";
   const logo = (size: number, cls: string) => space === "agence"
     ? <span className={`space-mark ${cls}`} style={{ width: size, height: size }} aria-hidden="true">ME</span>
@@ -76,7 +76,7 @@ export function Shell({ company, user, counts, sections, logout, children }: {
   const switcher = canSwitch && (
     <div className="space" role="group" aria-label="Changer d'espace">
       <Link href="/" aria-current={space === "tenacity" ? "true" : undefined}>Tenacity</Link>
-      <Link href="/agence" aria-current={space === "agence" ? "true" : undefined}>Agence</Link>
+      <Link href="/agence" aria-current={space === "agence" ? "true" : undefined}>METAELITE</Link>
     </div>
   );
   // les deux icônes sont rendues, le CSS du template montre la bonne selon html[data-theme]

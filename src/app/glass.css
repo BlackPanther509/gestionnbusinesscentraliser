@@ -166,7 +166,7 @@
 }
 
 /* =========================================================================
-   ESPACE AGENCE (Meta Elite) : mêmes panneaux de verre, autre identité.
+   ESPACE METAELITE (agence) : mêmes panneaux de verre, autre identité.
    S'active dès que la page affichée appartient à l'agence (/agence…).
    ========================================================================= */
 body:has(.app[data-space="agence"]) {

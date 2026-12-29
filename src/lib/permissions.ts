@@ -10,7 +10,7 @@ export const SECTIONS = [
   { key: "delivery", label: "Delivery (clients)" },
   { key: "finance", label: "Banque & finances (réservé au propriétaire)" },
   { key: "savoir", label: "Base de connaissances" },
-  { key: "agence", label: "Espace Agence (réservé au propriétaire)" },
+  { key: "agence", label: "Espace METAELITE (réservé au propriétaire)" },
 ] as const;
 export type SectionKey = (typeof SECTIONS)[number]["key"];
 
