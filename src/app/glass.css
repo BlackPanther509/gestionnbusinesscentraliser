@@ -1,7 +1,7 @@
 /* =========================================================================
    HABILLAGE DU DASHBOARD — deux espaces, deux identités.
-   Tenacity (par défaut) : verre sur fond noir, accent rouge braise.
-   METAELITE (/agence)   : verre en noir, blanc et gris (bas du fichier).
+   Tenacity (par défaut) : verre poli sur fond noir, accent rouge braise.
+   METAELITE (/agence)   : verre poli en noir, blanc et gris (bas du fichier).
    Chargé après le thème « Rapport » : il ne change ni la structure ni les
    classes. Pour revenir à l'ancien look : retirer l'import dans layout.tsx.
    ========================================================================= */
@@ -15,13 +15,13 @@
     radial-gradient(42vmax 36vmax at 96% 94%, rgba(150, 150, 152, .5), transparent 60%),
     radial-gradient(36vmax 28vmax at 50% 46%, rgba(255, 226, 214, .6), transparent 64%),
     linear-gradient(160deg, #f4f3ef, #e2e0db);
-  --sheen: linear-gradient(150deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, 0) 38%); --title-glow: 0 1px 18px rgba(255, 255, 255, .55);
+  --sheen: linear-gradient(135deg, rgba(255, 255, 255, .7) 0%, rgba(255, 255, 255, .16) 16%, rgba(255, 255, 255, 0) 40%, rgba(255, 255, 255, 0) 72%, rgba(255, 255, 255, .28) 100%); --title-glow: 0 1px 18px rgba(255, 255, 255, .55);
 
   --brand: #e8401c; --brand-hi: #f26038; --brand-lo: #d23410; --on-brand: #ffffff; --glow: rgba(232, 64, 28, .6);
   --accent: #c2330f; --butter-text: #c2330f;
 
   --bg: #ecebe6;
-  --glass: rgba(255, 255, 255, .44); --glass-2: rgba(255, 255, 255, .62); --glass-3: rgba(255, 255, 255, .86);
+  --glass: rgba(255, 255, 255, .3); --glass-2: rgba(255, 255, 255, .62); --glass-3: rgba(255, 255, 255, .86);
   --well: rgba(23, 25, 26, .07); --line: rgba(23, 25, 26, .1); --line-2: rgba(23, 25, 26, .18); --rim: rgba(255, 255, 255, .7);
   --text: #161617; --muted: #55565a; --faint: #84858a;
 
@@ -32,7 +32,7 @@
 
   --pill: var(--brand); --on-pill: var(--on-brand);
   --dock: rgba(24, 22, 22, .78); --on-dock: #f4f4f2;
-  --blur: 22px; --sat: 180%;
+  --blur: 9px; --sat: 190%;
 
   /* l'ancien « indigo » de l'app (accent) suit la couleur de marque */
   --color-indigo-50: color-mix(in srgb, var(--brand) 14%, transparent);
@@ -48,10 +48,10 @@
     radial-gradient(42vmax 36vmax at 98% 96%, rgba(92, 92, 96, .55), transparent 60%),
     radial-gradient(40vmax 30vmax at 48% 44%, rgba(120, 44, 26, .4), transparent 66%),
     linear-gradient(160deg, #1a1717, #0c0c0c);
-  --sheen: linear-gradient(150deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .02) 36%, rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, .05)); --title-glow: 0 1px 14px rgba(0, 0, 0, .7);
+  --sheen: linear-gradient(135deg, rgba(255, 255, 255, .26) 0%, rgba(255, 255, 255, .06) 16%, rgba(255, 255, 255, 0) 40%, rgba(255, 255, 255, 0) 72%, rgba(255, 255, 255, .1) 100%); --title-glow: 0 1px 14px rgba(0, 0, 0, .7);
   --accent: #ff7a57; --butter-text: #ff7a57;
   --bg: #121212;
-  --glass: rgba(255, 255, 255, .075); --glass-2: rgba(255, 255, 255, .1); --glass-3: rgba(30, 28, 28, .88); --solid: rgba(22, 21, 21, .9);
+  --glass: rgba(255, 255, 255, .05); --glass-2: rgba(255, 255, 255, .1); --glass-3: rgba(30, 28, 28, .88); --solid: rgba(22, 21, 21, .9);
   --well: rgba(255, 255, 255, .07); --line: rgba(255, 255, 255, .1); --line-2: rgba(255, 255, 255, .2); --rim: rgba(255, 255, 255, .16);
   --text: #f6f5f3; --muted: #c4c3c4; --faint: #939296;
   --plain: rgba(255, 255, 255, .1);
@@ -60,12 +60,12 @@
   --shadow-pop: inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 0 28px rgba(255, 255, 255, .05), 0 32px 80px -22px rgba(0, 0, 0, .95);
   --pill: var(--brand); --on-pill: var(--on-brand);
   --dock: rgba(255, 255, 255, .06);
-  --blur: 20px; --sat: 170%;
+  --blur: 8px; --sat: 180%;
 }
 /* téléphone : flou allégé (il coûte cher sur les petits processeurs) */
 @media (max-width: 760px) {
-  :root { --blur: 12px; --sat: 150%; }
-  :root[data-theme="dark"] { --blur: 10px; --dock: rgba(26, 24, 24, .8); }
+  :root { --blur: 7px; --sat: 160%; }
+  :root[data-theme="dark"] { --blur: 6px; --dock: rgba(26, 24, 24, .8); }
 }
 /* réglage système « réduire la transparence » : surfaces pleines, sans flou */
 @media (prefers-reduced-transparency: reduce) {
@@ -156,14 +156,14 @@
    ========================================================================= */
 body:has(.app[data-space="agence"]) {
   /* monochrome : verre dépoli gris perle, pilules noires, aucune couleur */
-  --blur: 22px; --sat: 180%;
-  --sheen: linear-gradient(150deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 38%); --title-glow: 0 1px 18px rgba(255, 255, 255, .55);
+  --blur: 9px; --sat: 190%;
+  --sheen: linear-gradient(135deg, rgba(255, 255, 255, .7) 0%, rgba(255, 255, 255, .16) 16%, rgba(255, 255, 255, 0) 40%, rgba(255, 255, 255, 0) 72%, rgba(255, 255, 255, .28) 100%); --title-glow: 0 1px 18px rgba(255, 255, 255, .55);
   --edge: rgba(255, 255, 255, .9) rgba(255, 255, 255, .45) rgba(255, 255, 255, .35) rgba(255, 255, 255, .75);
   --well: rgba(23, 25, 26, .07); --line: rgba(23, 25, 26, .1); --line-2: rgba(23, 25, 26, .18); --rim: rgba(255, 255, 255, .7);
   --brand: #1a1a1b; --brand-hi: #3a3a3c; --brand-lo: #050505; --on-brand: #ffffff; --glow: rgba(0, 0, 0, .45);
   --accent: #111112; --butter-text: #111112;
   --bg: #dcdcdb;
-  --glass: rgba(255, 255, 255, .42); --glass-2: rgba(255, 255, 255, .6); --glass-3: rgba(255, 255, 255, .86);
+  --glass: rgba(255, 255, 255, .28); --glass-2: rgba(255, 255, 255, .6); --glass-3: rgba(255, 255, 255, .86);
   --text: #111112; --muted: #55565a; --faint: #84858a;
   --dock: rgba(52, 52, 54, .78);
   --shadow: inset 0 1px 0 rgba(255, 255, 255, .9), inset 1px 0 0 rgba(255, 255, 255, .4), inset 0 -1px 0 rgba(0, 0, 0, .06), inset 0 0 26px rgba(255, 255, 255, .25), 0 24px 50px -30px rgba(0, 0, 0, .45);
@@ -181,12 +181,12 @@ body:has(.app[data-space="agence"]) {
   --brand: #f1f1f1; --brand-hi: #ffffff; --brand-lo: #cfcfd1; --on-brand: #111112; --glow: rgba(255, 255, 255, .28);
   --accent: #f1f1f1; --butter-text: #f1f1f1;
   --bg: #1a1a1b;
-  --blur: 20px; --sat: 170%;
-  --sheen: linear-gradient(150deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .02) 36%, rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, .05)); --title-glow: 0 1px 14px rgba(0, 0, 0, .7);
+  --blur: 8px; --sat: 180%;
+  --sheen: linear-gradient(135deg, rgba(255, 255, 255, .26) 0%, rgba(255, 255, 255, .06) 16%, rgba(255, 255, 255, 0) 40%, rgba(255, 255, 255, 0) 72%, rgba(255, 255, 255, .1) 100%); --title-glow: 0 1px 14px rgba(0, 0, 0, .7);
   --edge: rgba(255, 255, 255, .5) rgba(255, 255, 255, .16) rgba(255, 255, 255, .1) rgba(255, 255, 255, .32);
   --well: rgba(255, 255, 255, .07); --line: rgba(255, 255, 255, .1); --line-2: rgba(255, 255, 255, .2); --rim: rgba(255, 255, 255, .16);
   --solid: rgba(22, 22, 24, .9); --plain: rgba(255, 255, 255, .1);
-  --glass: rgba(255, 255, 255, .08); --glass-2: rgba(255, 255, 255, .1); --glass-3: rgba(34, 34, 36, .88);
+  --glass: rgba(255, 255, 255, .05); --glass-2: rgba(255, 255, 255, .1); --glass-3: rgba(34, 34, 36, .88);
   --text: #f7f7f7; --muted: #c6c6c9; --faint: #97979b;
   --dock: rgba(255, 255, 255, .07);
   --shadow: inset 0 1px 0 rgba(255, 255, 255, .4), inset 1px 0 0 rgba(255, 255, 255, .12), inset 0 -1px 0 rgba(0, 0, 0, .25), inset 0 0 34px rgba(255, 255, 255, .05), 0 26px 54px -28px rgba(0, 0, 0, .8);
@@ -200,7 +200,7 @@ body:has(.app[data-space="agence"]) {
     radial-gradient(44vmax 32vmax at 46% 42%, rgba(120, 120, 124, .42), transparent 66%),
     linear-gradient(160deg, #2a2a2c, #151516);
 }
-@media (max-width: 760px) { body:has(.app[data-space="agence"]) { --blur: 12px; --sat: 150%; } :root[data-theme="dark"] body:has(.app[data-space="agence"]) { --blur: 10px; --dock: rgba(40, 40, 42, .82); } }
+@media (max-width: 760px) { body:has(.app[data-space="agence"]) { --blur: 7px; --sat: 160%; } :root[data-theme="dark"] body:has(.app[data-space="agence"]) { --blur: 6px; --dock: rgba(40, 40, 42, .82); } }
 @media (prefers-reduced-transparency: reduce) { body:has(.app[data-space="agence"]) { --glass: #f4f4f3; --glass-2: #ffffff; --dock: #2e2e30; --blur: 0px; } :root[data-theme="dark"] body:has(.app[data-space="agence"]) { --glass: #242426; --glass-2: #2c2c2e; --dock: #1c1c1e; } }
 .space-mark { display: inline-grid; place-items: center; flex: none; font-size: 12.5px; font-weight: 800; letter-spacing: .02em; color: #fff; background: linear-gradient(150deg, #3a3a3c, #050505); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35); }
 
