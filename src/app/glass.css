@@ -88,11 +88,18 @@
   }
   .card.is-focus { background: var(--glass-3); box-shadow: var(--shadow-pop); }
   .tabs { background: var(--glass); border: 1px solid; border-color: var(--edge); box-shadow: var(--shadow); }
+  /* le menu et la barre du bas : le même verre poli que les cartes */
   .nav, .dock {
-    background: linear-gradient(165deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, 0) 30%), var(--dock) !important;
-    border: 1px solid !important; border-color: rgba(255, 255, 255, .36) rgba(255, 255, 255, .12) rgba(255, 255, 255, .08) rgba(255, 255, 255, .24) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), inset 0 0 30px rgba(255, 255, 255, .04), 0 28px 60px -24px rgba(0, 0, 0, .75);
+    background: var(--sheen), var(--glass) !important; color: var(--text);
+    border: 1px solid !important; border-color: var(--edge) !important;
+    box-shadow: var(--shadow);
   }
+  .nav__link:hover, .nav__close:hover, .dock__btn:hover, .dock__btn:focus-visible, .dock__btn[aria-current="page"] { background: var(--well); }
+  .nav__foot { border-top-color: var(--line); }
+  .dock__sep { background: var(--line); }
+  .dock__btn:focus-visible { outline-color: var(--text); }
+  /* menu ouvert par-dessus la page (tablette, téléphone) et barre du bas : verre plus dense, pour rester lisible */
+  @media (max-width: 1023.98px) { .nav, .dock { background: var(--sheen), var(--glass-3) !important; } }
   .me, .stat__ico, .ibtn--glass, .ibtn--lg, .badge--plain, .input, .search, .btn-ghost, .btn.btn--ghost, .seg {
     background-color: var(--glass-2); border: 1px solid; border-color: var(--edge);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5);
@@ -106,7 +113,8 @@
       -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--sat));
       backdrop-filter: blur(var(--blur)) saturate(var(--sat));
     }
-    .nav, .dock { -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%); }
+    .nav, .dock { -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--sat)); backdrop-filter: blur(var(--blur)) saturate(var(--sat)); }
+    @media (max-width: 1023.98px) { .nav, .dock { -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); } }
   }
 
   /* ── Couleur de marque : pilules, boutons, élément actif ── */
@@ -137,10 +145,8 @@
 }
 
 /* ── Hors couche : réponses aux règles hors couche de globals.css ── */
-.nav__label, .nav__label svg { color: var(--brand) !important; }
-:root:not([data-theme="dark"]) .nav__label { color: var(--brand-hi) !important; }
-:root[data-theme="dark"] .nav__label { text-shadow: 0 0 14px var(--glow); }
-.nav__group + .nav__group { border-top-color: rgba(255, 255, 255, .12); }
+.nav__label, .nav__label svg { color: var(--faint) !important; opacity: 1; }
+.nav__group + .nav__group { border-top-color: var(--line); }
 .cowork-fab { background: linear-gradient(180deg, var(--brand-hi), var(--brand) 58%, var(--brand-lo)); color: var(--on-brand); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 14px 32px -10px rgba(0, 0, 0, .55), 0 0 0 4px color-mix(in srgb, var(--brand) 24%, transparent); }
 [data-board] [data-drop][data-over] { box-shadow: inset 0 0 0 2px var(--brand), var(--shadow); background-color: color-mix(in srgb, var(--brand) 9%, transparent); }
 .bg-white, .cowork-panel { background: var(--glass-2) !important; border: 1px solid; border-color: var(--edge); box-shadow: var(--shadow); }
@@ -210,16 +216,13 @@ body:has(.app[data-space="agence"]) {
 .space a:hover { color: var(--text); }
 .space a[aria-current="true"] { background: linear-gradient(180deg, var(--brand-hi), var(--brand) 58%, var(--brand-lo)); color: var(--on-brand); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 8px 18px -12px var(--glow); }
 .nav__space { padding: 4px 14px 10px; }
-.nav__space .space { display: flex; background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .16); box-shadow: none; }
-.nav__space .space a { flex: 1; text-align: center; color: rgba(255, 255, 255, .7); }
-.nav__space .space a[aria-current="true"] { color: var(--on-brand); }
-.app[data-space="agence"] .nav__label, .app[data-space="agence"] .nav__label svg { color: rgba(255, 255, 255, .62) !important; text-shadow: none; }
+.nav__space .space { display: flex; }
+.nav__space .space a { flex: 1; text-align: center; }
 
 /* =========================================================================
    TENACITY : dans le menu, l'entrée active reste discrète avec un repère
    rouge, et les libellés de groupe sont en gris.
    ========================================================================= */
 @layer components {
-  .app[data-space="tenacity"] .nav__link[aria-current="page"] { background: rgba(255, 255, 255, .1); color: #ffffff; box-shadow: inset 3px 0 0 var(--brand), inset 0 1px 0 rgba(255, 255, 255, .14); }
+  .app[data-space="tenacity"] .nav__link[aria-current="page"] { background: var(--well); color: var(--text); box-shadow: inset 3px 0 0 var(--brand); }
 }
-.app[data-space="tenacity"] .nav__label, .app[data-space="tenacity"] .nav__label svg { color: rgba(255, 255, 255, .5) !important; text-shadow: none; }
