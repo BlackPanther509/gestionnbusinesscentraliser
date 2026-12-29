@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   width: "device-width", initialScale: 1, viewportFit: "cover",
-  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#e6dde6" }, { media: "(prefers-color-scheme: dark)", color: "#2d2332" }],
+  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f2f3ee" }, { media: "(prefers-color-scheme: dark)", color: "#121212" }],
 };
 
 // Thème enregistré appliqué avant le premier rendu : la page ne clignote jamais dans la mauvaise couleur.

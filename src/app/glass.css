@@ -1,43 +1,30 @@
 /* =========================================================================
-   LIQUID GLASS — habillage Tenacity (mauve et prune, verre lilas).
-   Un fond de lumière colorée (aucune image), des panneaux de verre clair
-   posés dessus : on voit la couleur à travers, avec flou et arêtes lumineuses.
+   HABILLAGE DU DASHBOARD — deux espaces, deux identités.
+   Tenacity (par défaut) : noir mat, panneaux plats, accent rouge braise.
+   METAELITE (/agence)   : verre dépoli en noir, blanc et gris (bas du fichier).
    Chargé après le thème « Rapport » : il ne change ni la structure ni les
    classes. Pour revenir à l'ancien look : retirer l'import dans layout.tsx.
    ========================================================================= */
 
 :root {
-  /* le fond : des nappes de lumière aux couleurs de la marque, sans image */
-  --wall:
-    radial-gradient(48vmax 40vmax at 6% 0%, rgba(161, 135, 153, .62), transparent 62%),
-    radial-gradient(42vmax 36vmax at 98% 8%, rgba(203, 160, 150, .5), transparent 60%),
-    radial-gradient(54vmax 44vmax at 80% 100%, rgba(134, 112, 168, .5), transparent 62%),
-    radial-gradient(40vmax 34vmax at 8% 94%, rgba(222, 186, 160, .45), transparent 60%),
-    radial-gradient(34vmax 28vmax at 48% 44%, rgba(226, 212, 226, .7), transparent 64%),
-    linear-gradient(160deg, #efe8ee, #e2d8e2);
-  --veil: none;
+  --wall: radial-gradient(70vmax 46vmax at 100% 0%, rgba(232, 64, 28, .07), transparent 62%), #f2f3ee;
+  --sheen: linear-gradient(transparent, transparent); --title-glow: none;
 
-  --brand: #b9a6e6; --brand-hi: #dccff6; --brand-lo: #9480d2; --on-brand: #1d1530; --glow: rgba(132, 108, 200, .7);
-  --accent: #5b4690; --butter-text: #5b4690;
+  --brand: #e8401c; --brand-hi: #ee4d28; --brand-lo: #d83814; --on-brand: #ffffff; --glow: rgba(232, 64, 28, .45);
+  --accent: #c2330f; --butter-text: #c2330f;
 
-  --bg: #e6dde6;
-  --glass: rgba(255, 255, 255, .4);
-  --glass-2: rgba(255, 255, 255, .56);
-  --glass-3: rgba(255, 255, 255, .82);
-  --well: rgba(23, 25, 26, .07);
-  --line: rgba(23, 25, 26, .1);
-  --line-2: rgba(23, 25, 26, .18);
-  --rim: rgba(255, 255, 255, .7);
-  --text: #1c1620; --muted: #54495a; --faint: #7d7284;
+  --bg: #f2f3ee;
+  --glass: #f9f9f7; --glass-2: #ffffff; --glass-3: #ffffff;
+  --well: rgba(0, 0, 0, .05); --line: rgba(0, 0, 0, .08); --line-2: rgba(0, 0, 0, .14); --rim: rgba(0, 0, 0, .06);
+  --text: #161617; --muted: #5b5c61; --faint: #8a8b90;
 
-  /* arêtes du verre : haut et gauche éclairés, bas et droite dans l'ombre */
-  --edge: rgba(255, 255, 255, .9) rgba(255, 255, 255, .45) rgba(255, 255, 255, .35) rgba(255, 255, 255, .75);
-  --shadow: inset 0 1px 0 rgba(255, 255, 255, .85), inset 1px 0 0 rgba(255, 255, 255, .35), inset 0 -1px 0 rgba(80, 60, 110, .12), inset 0 0 26px rgba(255, 255, 255, .22), 0 24px 50px -28px rgba(40, 26, 50, .5);
-  --shadow-pop: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 0 26px rgba(255, 255, 255, .25), 0 30px 70px -22px rgba(30, 18, 40, .55);
+  --edge: rgba(0, 0, 0, .08);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .04);
+  --shadow-pop: 0 24px 60px -24px rgba(0, 0, 0, .3);
 
   --pill: var(--brand); --on-pill: var(--on-brand);
-  --dock: rgba(58, 44, 66, .78); --on-dock: #fbf8f2;
-  --blur: 22px; --sat: 180%;
+  --dock: #161617; --on-dock: #f4f4f2;
+  --blur: 0px; --sat: 100%;
 
   /* l'ancien « indigo » de l'app (accent) suit la couleur de marque */
   --color-indigo-50: color-mix(in srgb, var(--brand) 14%, transparent);
@@ -46,32 +33,18 @@
   --color-indigo-500: var(--brand);
 }
 :root[data-theme="dark"] {
-  --wall:
-    radial-gradient(48vmax 40vmax at 4% 0%, rgba(141, 110, 122, .85), transparent 62%),
-    radial-gradient(42vmax 36vmax at 100% 6%, rgba(120, 99, 128, .8), transparent 60%),
-    radial-gradient(56vmax 44vmax at 82% 100%, rgba(166, 116, 96, .55), transparent 62%),
-    radial-gradient(42vmax 36vmax at 4% 98%, rgba(92, 72, 132, .7), transparent 60%),
-    radial-gradient(44vmax 32vmax at 46% 42%, rgba(161, 135, 153, .55), transparent 66%),
-    radial-gradient(28vmax 22vmax at 66% 62%, rgba(194, 150, 140, .32), transparent 64%),
-    linear-gradient(160deg, #40333f, #2a2130);
-  --accent: #d6c8f4; --butter-text: #d6c8f4;
-  --bg: #2d2332;
-  --glass: rgba(226, 208, 236, .13);
-  --glass-2: rgba(255, 255, 255, .09);
-  --glass-3: rgba(26, 24, 22, .86);
-  --solid: rgba(22, 20, 18, .9);
-  --well: rgba(255, 255, 255, .07);
-  --line: rgba(255, 255, 255, .1);
-  --line-2: rgba(255, 255, 255, .2);
-  --rim: rgba(255, 255, 255, .16);
-  --text: #faf6fb; --muted: #d8cbd8; --faint: #ad9fb0;
-  --plain: rgba(255, 255, 255, .1);
-  --edge: rgba(255, 255, 255, .5) rgba(255, 255, 255, .16) rgba(255, 255, 255, .1) rgba(255, 255, 255, .32);
-  --shadow: inset 0 1px 0 rgba(255, 255, 255, .42), inset 1px 0 0 rgba(255, 255, 255, .12), inset 0 -1px 0 rgba(0, 0, 0, .25), inset 0 0 34px rgba(255, 255, 255, .06), 0 26px 54px -28px rgba(20, 10, 26, .7);
-  --shadow-pop: inset 0 1px 0 rgba(255, 255, 255, .26), inset 0 0 28px rgba(255, 255, 255, .05), 0 32px 80px -22px rgba(0, 0, 0, .95);
+  --wall: radial-gradient(70vmax 46vmax at 100% 0%, rgba(232, 64, 28, .09), transparent 62%), #121212;
+  --accent: #ff6a45; --butter-text: #ff6a45;
+  --bg: #121212;
+  --glass: #1b1b1d; --glass-2: #222224; --glass-3: #232325; --solid: #1b1b1d;
+  --well: rgba(255, 255, 255, .05); --line: rgba(255, 255, 255, .07); --line-2: rgba(255, 255, 255, .13); --rim: rgba(255, 255, 255, .06);
+  --text: #f4f4f2; --muted: #a3a3a8; --faint: #707076;
+  --plain: rgba(255, 255, 255, .07);
+  --edge: rgba(255, 255, 255, .08);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3);
+  --shadow-pop: 0 32px 80px -22px rgba(0, 0, 0, .9);
   --pill: var(--brand); --on-pill: var(--on-brand);
-  --dock: rgba(52, 40, 58, .42);
-  --blur: 20px; --sat: 170%;
+  --dock: #161617;
 }
 
 @layer components {
@@ -79,16 +52,14 @@
   .mesh { background: var(--wall); }
   .mesh i { display: none; }
   /* texte posé directement sur l'image (titre de page, chiffres d'en-tête) */
-  .head__title, .head .stat__value { text-shadow: 0 1px 18px rgba(255, 255, 255, .55); }
-  :root[data-theme="dark"] .head__title, :root[data-theme="dark"] .head .stat__value, :root[data-theme="dark"] .head p, :root[data-theme="dark"] .stat__label { text-shadow: 0 1px 14px rgba(0, 0, 0, .7); }
+  .head__title, .head .stat__value, .head p, .stat__label { text-shadow: var(--title-glow); }
 
   /* ── Panneaux de verre ── */
   .card {
-    background: linear-gradient(150deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 38%), var(--glass);
+    background: var(--sheen), var(--glass);
     border: 1px solid; border-color: var(--edge);
     box-shadow: var(--shadow);
   }
-  :root[data-theme="dark"] .card { background: linear-gradient(150deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .02) 36%, rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, .05)), var(--glass); }
   .card.is-focus { background: var(--glass-3); box-shadow: var(--shadow-pop); }
   .tabs { background: var(--glass); border: 1px solid; border-color: var(--edge); box-shadow: var(--shadow); }
   .nav, .dock {
@@ -151,18 +122,6 @@
 .jv-panel, .jarvis-hud { background: linear-gradient(150deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, 0) 34%), rgba(8, 12, 11, .5); border: 1px solid; border-color: rgba(255, 255, 255, .3) rgba(255, 255, 255, .1) rgba(255, 255, 255, .07) rgba(255, 255, 255, .2); }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .bg-white, .cowork-panel, .jv-panel, .jarvis-hud { -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--sat)); backdrop-filter: blur(var(--blur)) saturate(var(--sat)); }
-  :root { --float: rgba(252, 250, 246, .82); }
-  :root[data-theme="dark"] { --float: rgba(26, 24, 22, .8); }
-}
-/* téléphone : flou allégé (il coûte cher sur les petits processeurs) */
-@media (max-width: 760px) {
-  :root { --blur: 12px; --sat: 150%; }
-  :root[data-theme="dark"] { --blur: 10px; --dock: rgba(52, 40, 58, .8); }
-}
-/* réglage système « réduire la transparence » : surfaces pleines, sans flou */
-@media (prefers-reduced-transparency: reduce) {
-  :root { --glass: rgba(255, 255, 255, .9); --glass-2: rgba(255, 255, 255, .95); --float: #fdfcf9; --dock: #121213; --blur: 0px; }
-  :root[data-theme="dark"] { --glass: #1b1a19; --glass-2: #242321; --float: #242321; --dock: #151515; }
 }
 
 /* =========================================================================
@@ -171,6 +130,10 @@
    ========================================================================= */
 body:has(.app[data-space="agence"]) {
   /* monochrome : verre dépoli gris perle, pilules noires, aucune couleur */
+  --blur: 22px; --sat: 180%;
+  --sheen: linear-gradient(150deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 38%); --title-glow: 0 1px 18px rgba(255, 255, 255, .55);
+  --edge: rgba(255, 255, 255, .9) rgba(255, 255, 255, .45) rgba(255, 255, 255, .35) rgba(255, 255, 255, .75);
+  --well: rgba(23, 25, 26, .07); --line: rgba(23, 25, 26, .1); --line-2: rgba(23, 25, 26, .18); --rim: rgba(255, 255, 255, .7);
   --brand: #1a1a1b; --brand-hi: #3a3a3c; --brand-lo: #050505; --on-brand: #ffffff; --glow: rgba(0, 0, 0, .45);
   --accent: #111112; --butter-text: #111112;
   --bg: #dcdcdb;
@@ -192,6 +155,11 @@ body:has(.app[data-space="agence"]) {
   --brand: #f1f1f1; --brand-hi: #ffffff; --brand-lo: #cfcfd1; --on-brand: #111112; --glow: rgba(255, 255, 255, .28);
   --accent: #f1f1f1; --butter-text: #f1f1f1;
   --bg: #1a1a1b;
+  --blur: 20px; --sat: 170%;
+  --sheen: linear-gradient(150deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .02) 36%, rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, .05)); --title-glow: 0 1px 14px rgba(0, 0, 0, .7);
+  --edge: rgba(255, 255, 255, .5) rgba(255, 255, 255, .16) rgba(255, 255, 255, .1) rgba(255, 255, 255, .32);
+  --well: rgba(255, 255, 255, .07); --line: rgba(255, 255, 255, .1); --line-2: rgba(255, 255, 255, .2); --rim: rgba(255, 255, 255, .16);
+  --solid: rgba(22, 22, 24, .9); --plain: rgba(255, 255, 255, .1);
   --glass: rgba(255, 255, 255, .08); --glass-2: rgba(255, 255, 255, .1); --glass-3: rgba(34, 34, 36, .88);
   --text: #f7f7f7; --muted: #c6c6c9; --faint: #97979b;
   --dock: rgba(255, 255, 255, .07);
@@ -206,7 +174,8 @@ body:has(.app[data-space="agence"]) {
     radial-gradient(44vmax 32vmax at 46% 42%, rgba(120, 120, 124, .42), transparent 66%),
     linear-gradient(160deg, #2a2a2c, #151516);
 }
-@media (max-width: 760px) { :root[data-theme="dark"] body:has(.app[data-space="agence"]) { --dock: rgba(40, 40, 42, .82); } }
+@media (max-width: 760px) { body:has(.app[data-space="agence"]) { --blur: 12px; --sat: 150%; } :root[data-theme="dark"] body:has(.app[data-space="agence"]) { --blur: 10px; --dock: rgba(40, 40, 42, .82); } }
+@media (prefers-reduced-transparency: reduce) { body:has(.app[data-space="agence"]) { --glass: #f4f4f3; --glass-2: #ffffff; --dock: #2e2e30; --blur: 0px; } :root[data-theme="dark"] body:has(.app[data-space="agence"]) { --glass: #242426; --glass-2: #2c2c2e; --dock: #1c1c1e; } }
 .space-mark { display: inline-grid; place-items: center; flex: none; font-size: 12.5px; font-weight: 800; letter-spacing: .02em; color: #fff; background: linear-gradient(150deg, #3a3a3c, #050505); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35); }
 
 /* le bouton pour passer d'un espace à l'autre, en un clic */
@@ -219,3 +188,16 @@ body:has(.app[data-space="agence"]) {
 .nav__space .space a { flex: 1; text-align: center; color: rgba(255, 255, 255, .7); }
 .nav__space .space a[aria-current="true"] { color: var(--on-brand); }
 .app[data-space="agence"] .nav__label, .app[data-space="agence"] .nav__label svg { color: rgba(255, 255, 255, .62) !important; text-shadow: none; }
+
+/* =========================================================================
+   TENACITY : noir mat. Menu et barre du bas plats, entrée active discrète
+   avec un repère rouge, libellés de groupe en gris.
+   ========================================================================= */
+@layer components {
+  .app[data-space="tenacity"] :is(.nav, .dock) { background: var(--dock) !important; border-color: rgba(255, 255, 255, .08) !important; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .app[data-space="tenacity"] .nav__link[aria-current="page"] { background: rgba(255, 255, 255, .08); color: #ffffff; box-shadow: inset 3px 0 0 var(--brand); }
+  .app[data-space="tenacity"] :is(.btn, .btn--ink, .tab[aria-current="page"], .tabs__pill, .ibtn[aria-pressed="true"]) { box-shadow: 0 8px 20px -12px var(--glow); }
+  .app[data-space="tenacity"] .tile { background-image: none; border-color: transparent; box-shadow: none; }
+}
+.app[data-space="tenacity"] .nav__label, .app[data-space="tenacity"] .nav__label svg { color: rgba(255, 255, 255, .42) !important; text-shadow: none; }
+.app[data-space="tenacity"] .cowork-fab { box-shadow: 0 14px 32px -10px rgba(0, 0, 0, .55); }
