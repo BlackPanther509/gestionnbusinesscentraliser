@@ -29,7 +29,7 @@ export async function runHealthChecks(): Promise<Check[]> {
   };
 
   const anthropic = await c("ANTHROPIC_API_KEY");
-  if (anthropic) await safe("ANTHROPIC_API_KEY", "Claude (Jarvis, IA, veille)", async () => {
+  if (anthropic) await safe("ANTHROPIC_API_KEY", "Claude (Ona, IA, veille)", async () => {
     if (!anthropic.startsWith("sk-ant-")) return { ok: false, detail: "Ce n'est pas une clé API Anthropic (elle doit commencer par sk-ant-).", fix: "console.anthropic.com → API Keys → Create Key, puis colle la clé complète." };
     const r = await get("https://api.anthropic.com/v1/models?limit=1", { "x-api-key": anthropic, "anthropic-version": "2023-06-01" });
     return r.ok ? { ok: true, detail: "Clé valide." } : { ok: false, detail: `Refusée par Anthropic (${r.status}) : ${errOf(r.body)}`, fix: r.status === 401 ? "Clé révoquée ou mal copiée : recrée-la." : "Vérifie le crédit et la facturation du compte Anthropic." };

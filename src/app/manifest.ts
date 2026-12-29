@@ -20,7 +20,7 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     shortcuts: [
       { name: "Pipeline", url: "/prospection/pipeline" },
-      { name: "Jarvis", url: "/jarvis" },
+      { name: "Ona", url: "/ona" },
       { name: "Rendez-vous", url: "/sales/rdv" },
     ],
   };

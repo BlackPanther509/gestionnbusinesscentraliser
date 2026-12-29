@@ -32,7 +32,7 @@ async function findUser(ref: unknown) {
 }
 
 const PAGES: Record<string, string> = {
-  apercu: "/", jarvis: "/jarvis", pipeline: "/prospection/pipeline", messagerie: "/prospection/inbox", vitesse: "/prospection/vitesse", performance: "/prospection",
+  apercu: "/", jarvis: "/ona", pipeline: "/prospection/pipeline", messagerie: "/prospection/inbox", vitesse: "/prospection/vitesse", performance: "/prospection",
   rdv: "/sales/rdv", paiements: "/sales/paiements", closing: "/sales", clients: "/delivery", banque: "/finance/banque", rentabilite: "/finance",
   ads: "/marketing/ads", reseaux: "/marketing", idees: "/marketing/idees", formation: "/savoir", taches: "/perso", reglages: "/reglages",
 };
@@ -163,7 +163,7 @@ const TOOLS: Tool[] = [
   {
     section: "jarvis", ownerOnly: true,
     def: { name: "diagnostic", description: "(Propriétaire) Problèmes et alertes détectés en direct dans toute l'entreprise.", input_schema: { type: "object", properties: {} } },
-    run: async () => { const { diagnostics } = await import("./jarvis"); return { result: await diagnostics(), ui: { path: "/jarvis", label: "Diagnostic de l'entreprise" } }; },
+    run: async () => { const { diagnostics } = await import("./jarvis"); return { result: await diagnostics(), ui: { path: "/ona", label: "Diagnostic de l'entreprise" } }; },
   },
 ];
 
@@ -187,7 +187,7 @@ export async function runAssistant(history: { role: "user" | "assistant"; conten
 - Supprimer un prospect est définitif : fais-le seulement si on te le demande clairement.
 - N'invente jamais un id, une date ou un montant ; demande ce qui manque.
 - Pages que tu peux ouvrir : ${pages.join(", ")}.
-- ${c.owner ? "" : "Les finances, la banque et Jarvis sont réservés au propriétaire : si on te le demande, réponds que ce n'est pas accessible."}
+- ${c.owner ? "" : "Les finances, la banque et Ona sont réservés au propriétaire : si on te le demande, réponds que ce n'est pas accessible."}
 Nous sommes le ${new Date().toLocaleString("fr-FR", { timeZone: "Europe/Paris" })} (heure de Paris). Réponds en français, brièvement.`;
   const messages: Anthropic.Beta.BetaMessageParam[] = history.map((m) => ({ role: m.role, content: m.content }));
   for (let step = 0; step < 12; step++) {

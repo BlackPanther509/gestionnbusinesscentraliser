@@ -45,8 +45,10 @@ const nextConfig: NextConfig = {
   // anciennes pages remplacées par Jarvis
   async redirects() {
     return [
-      { source: "/assistant", destination: "/jarvis", permanent: false },
-      { source: "/savoir/carte", destination: "/jarvis", permanent: false },
+      { source: "/assistant", destination: "/ona", permanent: false },
+      { source: "/savoir/carte", destination: "/ona", permanent: false },
+      // ancien nom de l'assistant : les favoris et raccourcis continuent de marcher
+      { source: "/jarvis", destination: "/ona", permanent: false },
     ];
   },
   turbopack: {

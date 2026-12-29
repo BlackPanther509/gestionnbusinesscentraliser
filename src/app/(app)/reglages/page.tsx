@@ -154,7 +154,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                       <div><div className="label">Sections accessibles</div>
                         <div className="flex flex-wrap gap-2">{SECTIONS.filter((x) => !OWNER_ONLY.includes(x.key)).map((x) => (
                           <label key={x.key} className="chip cursor-pointer"><input type="checkbox" name="sections" value={x.key} defaultChecked={secs.includes(x.key)} className="check !h-4 !w-4 !rounded-[5px]" /> {x.label}</label>
-                        ))}</div><p className="mt-1.5 text-[11.5px] text-muted">Jarvis et la banque/les finances sont réservés au propriétaire.</p></div>
+                        ))}</div><p className="mt-1.5 text-[11.5px] text-muted">Ona et la banque/les finances sont réservés au propriétaire.</p></div>
                     ) : <p className="text-[12.5px] text-muted">Administrateur : accès à toutes les sections.</p>}
                     <div className="flex flex-wrap items-center gap-3">
                       {owner && u.active && <Submit className="btn btn--ink btn-sm">Enregistrer les accès</Submit>}

@@ -2,11 +2,11 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Mic, MicOff, Volume2, VolumeX, Send, RotateCcw } from "lucide-react";
-import { askJarvis } from "@/app/actions/savoir";
+import { askOna } from "@/app/actions/savoir";
 import { Markdown } from "@/components/ui";
-import { JarvisHud, type HudMode } from "./hud";
+import { OnaHud, type HudMode } from "./hud";
 
-type Node = Parameters<typeof JarvisHud>[0]["nodes"][number];
+type Node = Parameters<typeof OnaHud>[0]["nodes"][number];
 type M = { role: "user" | "assistant"; content: string; used?: string[] };
 
 const TOOL_LABEL: Record<string, string> = {
@@ -30,7 +30,7 @@ function speakable(md: string) {
   return md.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/[*_`#>]/g, "").replace(/^\s*[-•]\s*/gm, "").replace(/\p{Extended_Pictographic}/gu, "").replace(/\n{2,}/g, ". ").replace(/\n/g, ", ").replace(/\s+/g, " ").trim();
 }
 
-export function JarvisConsole({ nodes, level, alerts, online, ready }: { nodes: Node[]; level: "red" | "amber" | "green"; alerts: number; online: string; ready: boolean }) {
+export function OnaConsole({ nodes, level, alerts, online, ready }: { nodes: Node[]; level: "red" | "amber" | "green"; alerts: number; online: string; ready: boolean }) {
   const router = useRouter();
   const [msgs, setMsgs] = useState<M[]>([]);
   const [err, setErr] = useState<string | null>(null);
@@ -82,7 +82,7 @@ export function JarvisConsole({ nodes, level, alerts, online, ready }: { nodes: 
       }
       setInterim((finalText + " " + live).trim());
     };
-    r.onerror = (e) => { if (e.error === "not-allowed") setErr("Autorise le micro pour parler à Jarvis (icône cadenas de la barre d'adresse)."); };
+    r.onerror = (e) => { if (e.error === "not-allowed") setErr("Autorise le micro pour parler à Ona (icône cadenas de la barre d'adresse)."); };
     r.onend = () => {
       setListening(false); setInterim("");
       const t = finalText.trim();
@@ -112,7 +112,7 @@ export function JarvisConsole({ nodes, level, alerts, online, ready }: { nodes: 
     const next = [...msgsRef.current, { role: "user" as const, content: text.trim() }];
     setMsgs(next); setErr(null);
     start(async () => {
-      const r = await askJarvis(next.map(({ role, content }) => ({ role, content })));
+      const r = await askOna(next.map(({ role, content }) => ({ role, content })));
       if (r.ok) {
         setMsgs([...next, { role: "assistant", content: r.text, used: r.used }]);
         if (voiceOn && (byVoice || handsFree)) speak(r.text, handsFree);
@@ -130,18 +130,18 @@ export function JarvisConsole({ nodes, level, alerts, online, ready }: { nodes: 
   return (
     <div className="grid gap-4 xl:grid-cols-5">
       <div className="xl:col-span-3">
-        <JarvisHud nodes={nodes} level={level} alerts={alerts} online={online} mode={mode} />
+        <OnaHud nodes={nodes} level={level} alerts={alerts} online={online} mode={mode} />
       </div>
 
       <section className="jv-panel flex h-[600px] flex-col xl:col-span-2 xl:h-auto xl:min-h-[520px]">
         <div className="flex items-center justify-between gap-2 border-b border-white/10 px-5 py-3.5">
           <div>
-            <div className="jv-title">Canal vocal · Jarvis</div>
+            <div className="jv-title">Canal vocal · Ona</div>
             <div className="jv-muted text-[12px]">{listening ? "Je t'écoute…" : pending ? "J'analyse tes données en direct…" : speaking ? "Je te réponds…" : ready ? "Prêt. Parle ou écris." : "Clé Claude manquante"}</div>
           </div>
           <div className="flex items-center gap-1.5">
-            {supported.tts && <button type="button" onClick={toggleVoice} className="jv-chip !px-2.5" title={voiceOn ? "Couper la voix de Jarvis" : "Activer la voix de Jarvis"} aria-label="Voix de Jarvis">{voiceOn ? <Volume2 size={15} /> : <VolumeX size={15} />}</button>}
-            {supported.stt && <button type="button" onClick={() => setHandsFree((h) => !h)} className="jv-chip" style={handsFree ? { background: "rgba(94,231,255,.15)", borderColor: "#5ee7ff" } : undefined} title="Conversation mains libres : Jarvis répond à voix haute puis t'écoute à nouveau">Mains libres {handsFree ? "ON" : "OFF"}</button>}
+            {supported.tts && <button type="button" onClick={toggleVoice} className="jv-chip !px-2.5" title={voiceOn ? "Couper la voix d’Ona" : "Activer la voix d’Ona"} aria-label="Voix d’Ona">{voiceOn ? <Volume2 size={15} /> : <VolumeX size={15} />}</button>}
+            {supported.stt && <button type="button" onClick={() => setHandsFree((h) => !h)} className="jv-chip" style={handsFree ? { background: "rgba(94,231,255,.15)", borderColor: "#5ee7ff" } : undefined} title="Conversation mains libres : Ona répond à voix haute puis t'écoute à nouveau">Mains libres {handsFree ? "ON" : "OFF"}</button>}
             {msgs.length > 0 && <button type="button" onClick={() => { setMsgs([]); setErr(null); window.speechSynthesis?.cancel(); }} className="jv-chip !px-2.5" title="Nouvelle conversation" aria-label="Nouvelle conversation"><RotateCcw size={14} /></button>}
           </div>
         </div>
@@ -167,11 +167,11 @@ export function JarvisConsole({ nodes, level, alerts, online, ready }: { nodes: 
 
         <form className="flex items-center gap-2 border-t border-white/10 p-3" onSubmit={(e) => { e.preventDefault(); const v = input.current?.value || ""; if (input.current) input.current.value = ""; send(v); }}>
           {supported.stt && (
-            <button type="button" className="jv-mic" data-on={listening} disabled={!ready || pending} onClick={() => (listening ? rec.current?.stop() : listen())} aria-label={listening ? "Arrêter l'écoute" : "Parler à Jarvis"} title={listening ? "Arrêter" : "Parler à Jarvis"}>
+            <button type="button" className="jv-mic" data-on={listening} disabled={!ready || pending} onClick={() => (listening ? rec.current?.stop() : listen())} aria-label={listening ? "Arrêter l'écoute" : "Parler à Ona"} title={listening ? "Arrêter" : "Parler à Ona"}>
               {listening ? <MicOff size={22} /> : <Mic size={22} />}
             </button>
           )}
-          <input ref={input} className="jv-input" placeholder={ready ? "Écris ta question à Jarvis…" : "Ajoute ta clé Claude dans Réglages → Intégrations"} disabled={pending || !ready} autoComplete="off" />
+          <input ref={input} className="jv-input" placeholder={ready ? "Écris ta question à Ona…" : "Ajoute ta clé Claude dans Réglages → Intégrations"} disabled={pending || !ready} autoComplete="off" />
           <button className="jv-btn inline-flex items-center gap-1.5" disabled={pending || !ready} aria-label="Envoyer"><Send size={15} /></button>
         </form>
       </section>

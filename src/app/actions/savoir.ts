@@ -63,7 +63,7 @@ export async function deleteHabit(id: string) {
 }
 
 
-export async function askJarvis(history: { role: "user" | "assistant"; content: string }[]) {
+export async function askOna(history: { role: "user" | "assistant"; content: string }[]) {
   await requireSection("jarvis");
   try {
     const { jarvisChat } = await import("@/lib/jarvis");

@@ -7,13 +7,13 @@ const W = 720, H = 520, CX = W / 2, CY = H / 2;
 const RINGS = [{ rx: 175, ry: 120, speed: 0.06 }, { rx: 300, ry: 205, speed: -0.035 }];
 
 /**
- * Le « réacteur » de Jarvis : le noyau (état global) et, en orbite, chaque agent IA
+ * Le « réacteur » d’Ona : le noyau (état global) et, en orbite, chaque agent IA
  * et chaque connecteur. Les liaisons s'allument et transportent des paquets de données
  * quand l'agent tourne correctement, passent en rouge s'il est en erreur.
  */
 export type HudMode = "idle" | "listening" | "thinking" | "speaking";
 
-export function JarvisHud({ nodes, level, alerts, online, mode = "idle" }: { nodes: Node[]; level: "red" | "amber" | "green"; alerts: number; online: string; mode?: HudMode }) {
+export function OnaHud({ nodes, level, alerts, online, mode = "idle" }: { nodes: Node[]; level: "red" | "amber" | "green"; alerts: number; online: string; mode?: HudMode }) {
   const svg = useRef<SVGSVGElement>(null);
   const core = level === "red" ? "#ff7a59" : level === "amber" ? "#f2c94c" : "#6cc59a";
 
@@ -56,7 +56,7 @@ export function JarvisHud({ nodes, level, alerts, online, mode = "idle" }: { nod
 
   return (
     <div className="jarvis-hud relative overflow-hidden rounded-[26px]" data-mode={mode}>
-      <svg ref={svg} viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={`Jarvis : ${alerts} alertes, ${online}`}>
+      <svg ref={svg} viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={`Ona : ${alerts} alertes, ${online}`}>
         <defs>
           <radialGradient id="jh-bg" cx="50%" cy="50%" r="70%"><stop offset="0%" stopColor="#14302a" /><stop offset="60%" stopColor="#0c1614" /><stop offset="100%" stopColor="#070b0a" /></radialGradient>
           <radialGradient id="jh-core" cx="50%" cy="45%" r="60%"><stop offset="0%" stopColor="#ffffff" stopOpacity=".95" /><stop offset="35%" stopColor={core} stopOpacity=".95" /><stop offset="100%" stopColor={core} stopOpacity=".15" /></radialGradient>
@@ -92,7 +92,7 @@ export function JarvisHud({ nodes, level, alerts, online, mode = "idle" }: { nod
           <text x={CX} y={CY + 2} textAnchor="middle" fill="#0b1210" fontSize="34" fontWeight="700" style={{ fontVariantNumeric: "tabular-nums" }}>{alerts}</text>
           <text x={CX} y={CY + 22} textAnchor="middle" fill="#0b1210" fontSize="9.5" fontWeight="700" letterSpacing="2">ALERTES</text>
         </>) : (
-          <text x={CX} y={CY + 5} textAnchor="middle" fill="#04161a" fontSize="12" fontWeight="800" letterSpacing="2.5">{{ listening: "J'ÉCOUTE", thinking: "ANALYSE…", speaking: "JARVIS" }[mode]}</text>
+          <text x={CX} y={CY + 5} textAnchor="middle" fill="#04161a" fontSize="12" fontWeight="800" letterSpacing="2.5">{{ listening: "J'ÉCOUTE", thinking: "ANALYSE…", speaking: "ONA" }[mode]}</text>
         )}
         {nodes.map((n) => (
           <g key={n.id} data-node={n.id} transform={`translate(${CX} ${CY})`}>

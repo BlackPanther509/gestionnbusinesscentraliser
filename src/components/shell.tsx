@@ -7,7 +7,7 @@ import { useState } from "react";
 import { sectionOf, type SectionKey } from "@/lib/permissions";
 import { NotificationBell } from "./bell";
 import {
-  LayoutDashboard, Megaphone, Target, Handshake, Briefcase, Wallet, BookOpen, Settings, Moon, Sun, LogOut, Search, Plus, Menu, X,
+  LayoutDashboard, Megaphone, Target, Handshake, Briefcase, Wallet, BookOpen, Settings, Building2, Moon, Sun, LogOut, Search, Plus, Menu, X,
 } from "lucide-react";
 
 export type Counts = { followUps: number; rdvTodo: number; requests: number; uncategorized: number; tasks: number; stale: number; toSort: number };
@@ -16,7 +16,7 @@ type Pole = { label: string; icon: typeof LayoutDashboard; tabs: Tab[] };
 
 const POLES: Pole[] = [
   { label: "Aperçu", icon: LayoutDashboard, tabs: [
-    { href: "/", label: "Aperçu" }, { href: "/jarvis", label: "Jarvis" }, { href: "/perso", label: "Tâches & habitudes", count: "tasks" },
+    { href: "/", label: "Aperçu" }, { href: "/ona", label: "Ona" }, { href: "/perso", label: "Tâches & habitudes", count: "tasks" },
   ]},
   { label: "Marketing", icon: Megaphone, tabs: [
     { href: "/marketing", label: "Réseaux" }, { href: "/marketing/idees", label: "Idées" }, { href: "/marketing/veille", label: "Veille" },
@@ -35,19 +35,25 @@ const POLES: Pole[] = [
   ]},
   { label: "Savoir", icon: BookOpen, tabs: [{ href: "/savoir", label: "Base de connaissances" }] },
 ];
+// Espace Agence (Meta Elite) : un menu à part, sans rien de l'accompagnement
+const POLES_AGENCE: Pole[] = [
+  { label: "Agence", icon: Building2, tabs: [{ href: "/agence", label: "Aperçu" }] },
+];
+export type Space = "tenacity" | "agence";
+const spaceOf = (path: string): Space => (path === "/agence" || path.startsWith("/agence/") ? "agence" : "tenacity");
 const SETTINGS: Pole = { label: "Réglages", icon: Settings, tabs: [{ href: "/reglages", label: "Réglages" }] };
 // pages de détail sans onglet propre → onglet parent
-const ALIAS: [string, string][] = [["/prospection/leads", "/prospection/pipeline"], ["/assistant", "/jarvis"], ["/savoir/carte", "/jarvis"]];
+const ALIAS: [string, string][] = [["/prospection/leads", "/prospection/pipeline"], ["/assistant", "/ona"], ["/savoir/carte", "/ona"]];
 
-function locate(path: string) {
+function locate(path: string, all: Pole[]) {
   let p = path;
   for (const [from, to] of ALIAS) if (p.startsWith(from)) p = to;
   let best: { pole: Pole; tab: Tab } | null = null;
-  for (const pole of [...POLES, SETTINGS]) for (const tab of pole.tabs) {
+  for (const pole of [...all, SETTINGS]) for (const tab of pole.tabs) {
     const hit = tab.href === "/" ? p === "/" : p === tab.href || p.startsWith(tab.href + "/");
     if (hit && (!best || tab.href.length > best.tab.href.length)) best = { pole, tab };
   }
-  return best ?? { pole: POLES[0], tab: POLES[0].tabs[0] };
+  return best ?? { pole: all[0], tab: all[0].tabs[0] };
 }
 
 export function Shell({ company, user, counts, sections, logout, children }: {
@@ -56,8 +62,23 @@ export function Shell({ company, user, counts, sections, logout, children }: {
   const path = usePathname();
   // seules les pages autorisées pour ce membre apparaissent dans le menu
   const ok = (href: string) => { const s = sectionOf(href); return s === null || sections.includes(s); };
-  const poles = POLES.map((p) => ({ ...p, tabs: p.tabs.filter((t) => ok(t.href)) })).filter((p) => p.tabs.length > 0);
-  const { pole, tab } = locate(path);
+  // deux espaces dans le même outil : l'accompagnement (Tenacity) et l'agence (Meta Elite)
+  const space = spaceOf(path);
+  const canSwitch = sections.includes("agence");
+  const source = space === "agence" ? POLES_AGENCE : POLES;
+  const poles = source.map((p) => ({ ...p, tabs: p.tabs.filter((t) => ok(t.href)) })).filter((p) => p.tabs.length > 0);
+  const { pole, tab } = locate(path, source);
+  const name = space === "agence" ? "Meta Elite" : company;
+  const home = space === "agence" ? "/agence" : "/";
+  const logo = (size: number, cls: string) => space === "agence"
+    ? <span className={`space-mark ${cls}`} style={{ width: size, height: size }} aria-hidden="true">ME</span>
+    : <Image src="/logo.png" alt="" width={size} height={size} className={cls} priority={size > 34} />;
+  const switcher = canSwitch && (
+    <div className="space" role="group" aria-label="Changer d'espace">
+      <Link href="/" aria-current={space === "tenacity" ? "true" : undefined}>Tenacity</Link>
+      <Link href="/agence" aria-current={space === "agence" ? "true" : undefined}>Agence</Link>
+    </div>
+  );
   // les deux icônes sont rendues, le CSS du template montre la bonne selon html[data-theme]
   const toggleTheme = () => {
     const d = document.documentElement;
@@ -70,12 +91,12 @@ export function Shell({ company, user, counts, sections, logout, children }: {
   const close = () => setMenuOpen(false);
 
   return (
-    <div className="app">
+    <div className="app" data-space={space}>
       <a className="skip" href="#main">Aller au contenu</a>
       <header className="top">
-        <Link className="brand" href="/" aria-label={`${company}, aperçu`}>
-          <Image src="/logo.png" alt="" width={38} height={38} className="rounded-xl" priority />
-          <span className="brand__name">{company}</span>
+        <Link className="brand" href={home} aria-label={`${name}, aperçu`}>
+          {logo(38, "rounded-xl")}
+          <span className="brand__name">{name}</span>
         </Link>
         <nav className="tabs" aria-label={pole.label}>
           <div className="tabs__track">
@@ -90,12 +111,12 @@ export function Shell({ company, user, counts, sections, logout, children }: {
           <button type="button" className="ibtn ibtn--glass nav-toggle" onClick={() => setMenuOpen(true)} aria-label="Ouvrir le menu complet" aria-expanded={menuOpen}>
             <Menu size={18} aria-hidden="true" />
           </button>
-          <form action="/prospection/pipeline" className="search hidden h-11 w-64 xl:inline-flex" role="search">
+          {space === "tenacity" && <form action="/prospection/pipeline" className="search hidden h-11 w-64 xl:inline-flex" role="search">
             <Search size={16} aria-hidden="true" />
             <input name="q" placeholder="Rechercher un lead…" aria-label="Rechercher un lead" />
-          </form>
+          </form>}
           <NotificationBell />
-          <Link href="/prospection/pipeline#nouveau" className="btn btn--ink hidden sm:inline-flex"><Plus size={17} aria-hidden="true" /> Nouveau lead</Link>
+          {space === "tenacity" && <Link href="/prospection/pipeline#nouveau" className="btn btn--ink hidden sm:inline-flex"><Plus size={17} aria-hidden="true" /> Nouveau lead</Link>}
           <Link href="/reglages" className="me grid place-items-center" title={`${user.name} · ${user.role} — réglages`} aria-label={`${user.name}, réglages`}>
             {user.avatarUrl ? <img src={user.avatarUrl} alt="" width={40} height={40} /> : <span className="av av--md av--t3">{initials}</span>}
           </Link>
@@ -106,12 +127,13 @@ export function Shell({ company, user, counts, sections, logout, children }: {
       {menuOpen && <div className="nav-scrim" onClick={close} aria-hidden="true" />}
       <aside className="nav" data-open={menuOpen} aria-label="Menu principal">
         <div className="nav__head">
-          <Link href="/" onClick={close} className="flex min-w-0 items-center gap-2.5">
-            <Image src="/logo.png" alt="" width={34} height={34} className="rounded-[10px]" />
-            <span className="truncate text-[15px] font-bold">{company}</span>
+          <Link href={home} onClick={close} className="flex min-w-0 items-center gap-2.5">
+            {logo(34, "rounded-[10px]")}
+            <span className="truncate text-[15px] font-bold">{name}</span>
           </Link>
           <button type="button" className="nav__close" onClick={close} aria-label="Fermer le menu"><X size={18} aria-hidden="true" /></button>
         </div>
+        {canSwitch && <div className="nav__space" onClick={close}>{switcher}</div>}
         <div className="nav__scroll">
           {poles.map((p) => (
             <div key={p.label} className="nav__group">

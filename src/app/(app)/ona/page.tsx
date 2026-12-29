@@ -3,13 +3,13 @@ import { db } from "@/lib/db";
 import { diagnostics, systemStatus } from "@/lib/jarvis";
 import { lastHealth } from "@/lib/health";
 import { eur, startOfDay, LEAD_STATUS_LABEL, PLATFORM_LABEL } from "@/lib/utils";
-import { JarvisConsole } from "./console";
+import { OnaConsole } from "./console";
 
 const DOT = { red: "#ff7a59", amber: "#f2c94c", green: "#6cc59a" } as const;
 const hhmm = (d: Date) => d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
 const ago = (d: Date, now: number) => { const m = Math.round((now - d.getTime()) / 60000); return m < 1 ? "à l'instant" : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.floor(m / 60)} h` : `le ${d.toLocaleDateString("fr-FR", { day: "2-digit", month: "short" })}`; };
 
-export default async function JarvisPage() {
+export default async function OnaPage() {
   const now = new Date().getTime(); // rendu à chaque requête
   const today = startOfDay();
   const month = new Date(today); month.setDate(1);
@@ -57,7 +57,7 @@ export default async function JarvisPage() {
     <>
       <div className="head !mb-4">
         <div className="head__lead"><div>
-          <h1 className="head__title">Jarvis</h1>
+          <h1 className="head__title">Ona</h1>
           <p className="mt-1.5 max-w-2xl text-[13px] text-muted">Salle de commande : il surveille toute l&apos;entreprise en direct, te parle et te dit quoi faire.</p>
         </div></div>
         <div className="head__actions"><span className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[12px] font-semibold" style={{ background: "#0c1513", color: "#9fe0c0", border: "1px solid rgba(108,197,154,.3)" }}><span className="h-2 w-2 animate-pulse rounded-full" style={{ background: "#6cc59a" }} /> EN DIRECT · {hhmm(new Date(now))}</span></div>
@@ -72,7 +72,7 @@ export default async function JarvisPage() {
         <div className="jv-kpi"><span className="jv-muted text-[11.5px]">Messages à trier</span><b>{toSort}</b></div>
       </div>
 
-      <JarvisConsole nodes={nodes} level={level} alerts={red + amber} online={`${online}/${status.connectors.length} connecteurs · ${activeAgents} agents actifs`} ready={ready} />
+      <OnaConsole nodes={nodes} level={level} alerts={red + amber} online={`${online}/${status.connectors.length} connecteurs · ${activeAgents} agents actifs`} ready={ready} />
 
       <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
         <section className="jv-panel p-5">

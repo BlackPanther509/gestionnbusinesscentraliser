@@ -227,7 +227,7 @@ async function runTool(name: string, input: In): Promise<unknown> {
   return { erreur: `outil inconnu : ${name}` };
 }
 
-const SYSTEM = `Tu es Jarvis, le copilote de pilotage de l'entreprise (coaching / accompagnement vendu en appel de closing).
+const SYSTEM = `Tu es Ona, le copilote de pilotage de l'entreprise (coaching / accompagnement vendu en appel de closing).
 Tu as accès en direct à toutes les données de l'application via tes outils : prospection, pipeline, équipe, RDV, ventes, ads, contenus, clients, finance, agents automatiques et base de connaissances.
 
 Règles :
@@ -236,7 +236,7 @@ Règles :
 - Quand tu cites un prospect, un client ou une page, ajoute le lien relatif fourni par l'outil au format markdown [nom](/chemin).
 - Sois bref : listes courtes, pas de jargon inutile.`;
 
-/** Conversation avec Jarvis : Claude lit les données en direct via ses outils. */
+/** Conversation avec Ona : Claude lit les données en direct via ses outils. */
 export async function jarvisChat(history: { role: "user" | "assistant"; content: string }[]) {
   const client = await anthropic();
   const messages: Anthropic.Beta.BetaMessageParam[] = history.map((m) => ({ role: m.role, content: m.content }));
@@ -269,5 +269,5 @@ export async function jarvisChat(history: { role: "user" | "assistant"; content:
     const text = res.content.filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text").map((b) => b.text).join("").trim();
     return { text, used: [...new Set(used)] };
   }
-  throw new Error("Jarvis n'a pas pu conclure (trop d'étapes).");
+  throw new Error("Ona n'a pas pu conclure (trop d'étapes).");
 }

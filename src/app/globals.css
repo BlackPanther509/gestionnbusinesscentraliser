@@ -176,7 +176,7 @@
   .prose-sm p { margin-bottom: 8px; }
 }
 
-/* ───── Jarvis : réacteur ───── */
+/* ───── Ona : réacteur ───── */
 .reactor { position: relative; width: 168px; height: 168px; margin: 6px auto; }
 .reactor__ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid transparent; }
 .reactor__ring--a { border-top-color: var(--pine); border-right-color: var(--pine); animation: spin 6s linear infinite; }
@@ -213,7 +213,7 @@
 [data-board] [data-drop] { transition: box-shadow .15s, background-color .15s; }
 [data-board] [data-drop][data-over] { box-shadow: inset 0 0 0 2px var(--pine), var(--shadow); background-color: color-mix(in srgb, var(--pine) 8%, transparent); }
 
-/* Jarvis HUD */
+/* Ona HUD */
 .jarvis-hud { background: #070b0a; box-shadow: 0 30px 60px -30px rgba(0,0,0,.6), inset 0 0 0 1px rgba(108,197,154,.18); }
 .jh-spin { animation: spin 22s linear infinite; }
 .jh-spin-rev { animation: spin 34s linear infinite reverse; }
@@ -242,7 +242,7 @@
 @keyframes jh-wave { 0% { opacity: .8; transform: scale(1); } 100% { opacity: 0; transform: scale(2.6); } }
 @media (prefers-reduced-motion: reduce) { .jh-radar, .jh-wave { animation: none !important; } }
 
-/* Console Jarvis : panneaux sombres façon salle de commande */
+/* Console Ona : panneaux sombres façon salle de commande */
 .jv-panel { background: linear-gradient(180deg, #0c1513, #080d0c); color: #e8f3ee; border: 1px solid rgba(108,197,154,.18); border-radius: 22px; box-shadow: 0 24px 50px -30px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.04); }
 .jv-panel .jv-muted { color: #8fa39b; }
 .jv-title { font-size: 11px; font-weight: 800; letter-spacing: .22em; text-transform: uppercase; color: #9fe0c0; }

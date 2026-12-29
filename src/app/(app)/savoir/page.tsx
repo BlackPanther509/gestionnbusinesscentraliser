@@ -36,7 +36,7 @@ export default async function KnowledgePage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <PageHeader title="Formation & savoir" subtitle="Vidéos de formation, scripts, offres et process, lisibles directement ici. L'équipe s'y forme, et Jarvis s'en sert comme contexte.">
+      <PageHeader title="Formation & savoir" subtitle="Vidéos de formation, scripts, offres et process, lisibles directement ici. L'équipe s'y forme, et Ona s'en sert comme contexte.">
         <Link href={`/savoir?new=1&vue=videos${sp.folder ? `&folder=${encodeURIComponent(sp.folder)}` : ""}`} className="btn-ghost">+ Vidéo</Link>
         <Link href={`/savoir?new=1${sp.folder ? `&folder=${encodeURIComponent(sp.folder)}` : ""}`} className="btn">+ Document</Link>
       </PageHeader>
