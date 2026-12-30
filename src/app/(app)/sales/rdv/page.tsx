@@ -1,10 +1,11 @@
+import { LocalTime } from "@/components/local-time";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { PageHeader, Card, Badge, Empty, Notice } from "@/components/ui";
 import { Submit, AutoForm } from "@/components/forms";
 import { updateAppointment, validateSaleAction, syncCalendlyAction, deleteAppointment } from "@/app/actions/sales";
 import { getConfig } from "@/lib/config";
-import { dateTimeFr, PLATFORM_LABEL, cn } from "@/lib/utils";
+import { PLATFORM_LABEL, cn } from "@/lib/utils";
 
 export default async function RdvPage({ searchParams }: { searchParams: Promise<{ view?: string; sale?: string; error?: string }> }) {
   const sp = await searchParams;
@@ -44,7 +45,7 @@ export default async function RdvPage({ searchParams }: { searchParams: Promise<
         {appts.length ? <div className="overflow-x-auto"><table className="table"><thead><tr><th>Date</th><th>Prospect</th><th>Source</th><th>Closer</th><th>Tenu ?</th><th>Qualifié ?</th><th>Résultat</th><th>Objection</th><th></th></tr></thead><tbody>
           {appts.map((a) => (
             <tr key={a.id}>
-              <td className="whitespace-nowrap">{dateTimeFr(a.startAt)}{a.meetingUrl && <a href={a.meetingUrl} target="_blank" className="block text-xs text-indigo-600">rejoindre ↗</a>}</td>
+              <td className="whitespace-nowrap"><LocalTime date={a.startAt} />{a.meetingUrl && <a href={a.meetingUrl} target="_blank" className="block text-xs text-indigo-600">rejoindre ↗</a>}</td>
               <td><Link href={`/prospection/leads/${a.leadId}`} className="font-medium hover:underline">{a.lead.name}</Link><div className="text-xs text-zinc-400">{a.lead.email}</div></td>
               <td className="text-xs">{PLATFORM_LABEL[a.lead.channel]}{a.lead.trackingLink && ` · ${a.lead.trackingLink.name}`}{a.setter && <div className="text-zinc-400">setter : {a.setter.name}</div>}</td>
               <td><AutoForm action={updateAppointment}><input type="hidden" name="id" value={a.id} /><select name="closerId" defaultValue={a.closerId || ""} className="input !py-1 !text-xs"><option value="">—</option>{users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></AutoForm></td>

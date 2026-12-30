@@ -66,10 +66,43 @@ async function person(id: string) {
   const chatId = `ig:${id}`;
   const known = (await db.lead.findUnique({ where: { externalChatId: chatId }, select: { name: true, handle: true } })) || (await db.conversation.findUnique({ where: { externalChatId: chatId }, select: { name: true, handle: true } }));
   if (known && known.name !== "Inconnu") return { name: known.name, handle: known.handle };
+  return (await profile(id).catch(() => null)) || { name: "Inconnu", handle: null };
+}
+
+/** Fiche de la personne ; à défaut, son pseudo lu dans la conversation. */
+async function profile(id: string) {
   try {
     const p = (await call(`${id}?fields=name,username`)) as { name?: string; username?: string };
-    return { name: p.name || p.username || "Inconnu", handle: p.username || null };
-  } catch { return { name: "Inconnu", handle: null }; }
+    if (p.name || p.username) return { name: p.name || (p.username as string), handle: p.username || null };
+  } catch (e) {
+    const u = await participant(id).catch(() => null);
+    if (u) return { name: u, handle: u };
+    throw e;
+  }
+  const u = await participant(id);
+  return u ? { name: u, handle: u } : null;
+}
+
+async function participant(id: string) {
+  const r = (await call(`${await dmAccount()}/conversations?platform=instagram&user_id=${id}&fields=participants`)) as { data?: IgConv[] };
+  return r.data?.[0]?.participants?.data?.find((p) => p.id === id)?.username || null;
+}
+
+/** Retrouve le nom des personnes encore affichées « Inconnu ». Renvoie la raison donnée par Meta s'il en reste. */
+export async function nameUnknown() {
+  const where = { name: "Inconnu", externalChatId: { startsWith: "ig:" } };
+  const ids = new Set([...(await db.conversation.findMany({ where, select: { externalChatId: true }, take: 20 })), ...(await db.lead.findMany({ where, select: { externalChatId: true }, take: 20 }))].map((x) => x.externalChatId as string));
+  let why = "";
+  for (const chat of ids) {
+    try {
+      const p = await profile(chat.slice(3));
+      if (!p) { why = "Meta ne donne pas de nom"; continue; }
+      const data = { name: p.name, handle: p.handle, profileUrl: p.handle ? `https://instagram.com/${p.handle}` : null };
+      await db.conversation.updateMany({ where: { externalChatId: chat }, data });
+      await db.lead.updateMany({ where: { externalChatId: chat }, data });
+    } catch (e) { why = (e as Error).message; }
+  }
+  return why;
 }
 
 async function store(otherId: string, m: { text: string; outgoing: boolean; mid?: string | null; at: Date }, who?: { name: string; handle: string | null }) {

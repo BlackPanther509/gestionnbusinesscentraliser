@@ -1,3 +1,4 @@
+import { LocalTime } from "@/components/local-time";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
@@ -6,7 +7,7 @@ import { Submit, AutoForm } from "@/components/forms";
 import { syncInboxAction, changeLeadStatus, transferConversationAction, ignoreConversation, restoreConversation, replyConversation } from "@/app/actions/prospection";
 import { usesMeta } from "@/lib/integrations/instagram";
 import { getConfig } from "@/lib/config";
-import { LEAD_STATUS_LABEL, PLATFORM_LABEL, dateTimeFr, cn } from "@/lib/utils";
+import { LEAD_STATUS_LABEL, PLATFORM_LABEL, cn } from "@/lib/utils";
 import { Composer } from "./composer";
 import type { Platform, Prisma } from "@prisma/client";
 
@@ -73,7 +74,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
               return (
                 <Link key={l.id} href={q({ lead: l.id })} className={cn("block border-b border-zinc-100 px-3 py-2.5 hover:bg-zinc-50", sp.lead === l.id && "bg-zinc-100")}>
                   <div className="flex gap-2.5"><Avatar name={l.name} size={32} /><div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2"><span className={cn("truncate text-sm", waiting ? "font-semibold" : "font-medium")}>{waiting && <span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: "var(--pine)" }} />}{l.name}</span><span className="shrink-0 text-[11px] text-muted">{dateTimeFr(l.lastMessageAt)}</span></div>
+                    <div className="flex items-center justify-between gap-2"><span className={cn("truncate text-sm", waiting ? "font-semibold" : "font-medium")}>{waiting && <span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: "var(--pine)" }} />}{l.name}</span><span className="shrink-0 text-[11px] text-muted"><LocalTime date={l.lastMessageAt} /></span></div>
                     <div className="truncate text-xs text-muted">{last?.direction === "OUT" ? "Toi : " : ""}{last?.text}</div>
                     <div className="mt-1 flex gap-1"><Badge>{PLATFORM_LABEL[l.channel]}</Badge><Badge tone={l.status === "FOLLOW_UP" ? "amber" : l.status === "BOOKED" ? "green" : "gray"}>{LEAD_STATUS_LABEL[l.status]}</Badge></div>
                   </div></div>
@@ -83,7 +84,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
             : (convs.length ? convs.map((c) => (
               <Link key={c.id} href={q({ conv: c.id })} className={cn("block border-b border-zinc-100 px-3 py-2.5 hover:bg-zinc-50", sp.conv === c.id && "bg-zinc-100")}>
                 <div className="flex gap-2.5"><Avatar name={c.name} size={32} /><div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2"><span className={cn("truncate text-sm", c.unread ? "font-semibold" : "font-medium")}>{c.unread > 0 && <span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: "var(--pine)" }} />}{c.name}</span><span className="shrink-0 text-[11px] text-muted">{dateTimeFr(c.lastMessageAt)}</span></div>
+                  <div className="flex items-center justify-between gap-2"><span className={cn("truncate text-sm", c.unread ? "font-semibold" : "font-medium")}>{c.unread > 0 && <span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: "var(--pine)" }} />}{c.name}</span><span className="shrink-0 text-[11px] text-muted"><LocalTime date={c.lastMessageAt} /></span></div>
                   <div className="truncate text-xs text-muted">{c.lastText}</div>
                   <div className="mt-1 flex gap-1"><Badge>{PLATFORM_LABEL[c.platform]}</Badge>{c.unread > 0 && <Badge tone="green">{c.unread} nouveau{c.unread > 1 ? "x" : ""}</Badge>}</div>
                 </div></div>
@@ -104,7 +105,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
             <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto bg-zinc-50 p-4"><div className="space-y-2">
               {current.messages.map((m) => (
                 <div key={m.id} className={cn("max-w-[75%] rounded-2xl px-3 py-2 text-sm whitespace-pre-line", m.direction === "OUT" ? "tile tile--pine ml-auto !shadow-none" : "card !rounded-2xl !p-0 !px-3 !py-2 !shadow-none")}>
-                  {m.text}<div className={cn("mt-1 text-[10px]", m.direction === "OUT" ? "opacity-70" : "text-muted")}>{dateTimeFr(m.sentAt)}{m.author ? ` · ${m.author.name}` : ""}</div>
+                  {m.text}<div className={cn("mt-1 text-[10px]", m.direction === "OUT" ? "opacity-70" : "text-muted")}><LocalTime date={m.sentAt} />{m.author ? ` · ${m.author.name}` : ""}</div>
                 </div>
               ))}
             </div></div>
@@ -132,7 +133,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
             <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto bg-zinc-50 p-4"><div className="space-y-2">
               {conv.messages.map((m) => (
                 <div key={m.id} className={cn("max-w-[75%] rounded-2xl px-3 py-2 text-sm whitespace-pre-line", m.direction === "OUT" ? "tile tile--pine ml-auto !shadow-none" : "card !rounded-2xl !p-0 !px-3 !py-2 !shadow-none")}>
-                  {m.text}<div className={cn("mt-1 text-[10px]", m.direction === "OUT" ? "opacity-70" : "text-muted")}>{dateTimeFr(m.sentAt)}</div>
+                  {m.text}<div className={cn("mt-1 text-[10px]", m.direction === "OUT" ? "opacity-70" : "text-muted")}><LocalTime date={m.sentAt} /></div>
                 </div>
               ))}
             </div></div>

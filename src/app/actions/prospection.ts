@@ -99,13 +99,15 @@ export async function syncInboxAction() {
     if (missing.length) redirect(`/prospection/inbox?error=${encodeURIComponent(`Messages Instagram : il manque ${missing.join(" et ")}. À coller dans Réglages → Intégrations → « Messages Instagram (en direct avec Meta, gratuit) ».`)}`);
     let late = "";
     try {
-      const { subscribeInstagram, syncInstagramMessages } = await import("@/lib/integrations/instagram");
+      const { subscribeInstagram, syncInstagramMessages, nameUnknown } = await import("@/lib/integrations/instagram");
       const { messagesSince } = await import("@/lib/integrations/unipile");
       const { syncYouTubeComments } = await import("@/lib/conversations");
       await runAgent("synchro-messagerie", async () => {
         await messagesSince();
         await subscribeInstagram();
         n = await syncInstagramMessages().catch((e) => { late = ` Rattrapage impossible pour l'instant : ${msg(e)}`; return 0; });
+        const why = await nameUnknown().catch((e) => msg(e));
+        if (why) late += ` Nom non récupéré : ${why}`;
         n += await syncYouTubeComments().catch(() => 0);
         return `réception Instagram active · ${n} nouveau(x) message(s)${late}`;
       });
