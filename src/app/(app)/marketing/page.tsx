@@ -10,14 +10,14 @@ import type { Platform } from "@prisma/client";
 
 const PLATFORMS: Platform[] = ["INSTAGRAM", "YOUTUBE", "TIKTOK", "FACEBOOK"];
 
-export default async function MarketingPage({ searchParams }: { searchParams: Promise<{ range?: string; platform?: string; sort?: string }> }) {
+export default async function MarketingPage({ searchParams }: { searchParams: Promise<{ range?: string; platform?: string; sort?: string; compte?: string }> }) {
   const sp = await searchParams;
   const { from, label, days } = rangeFrom(sp.range);
   const platform = PLATFORMS.includes(sp.platform as Platform) ? (sp.platform as Platform) : undefined;
   const sort = (["views", "likes", "comments", "leads", "engagement"].includes(sp.sort || "") ? sp.sort : "views") as string;
   const [accounts, posts] = await Promise.all([
     db.socialAccount.findMany({ include: { snapshots: { where: { date: { gte: from } }, orderBy: { date: "asc" } } }, orderBy: { platform: "asc" } }),
-    db.post.findMany({ where: { publishedAt: { gte: from }, ...(platform ? { account: { platform } } : {}) }, include: { account: true, _count: { select: { leads: true } } } }),
+    db.post.findMany({ where: { publishedAt: { gte: from }, ...(sp.compte ? { accountId: sp.compte } : platform ? { account: { platform } } : {}) }, include: { account: true, _count: { select: { leads: true } } } }),
   ]);
   const eng = (p: (typeof posts)[number]) => (p.views ? ((p.likes + p.comments + p.shares + p.saves) / p.views) * 100 : 0);
   const sorted = [...posts].sort((a, b) => sort === "leads" ? b._count.leads - a._count.leads : sort === "engagement" ? eng(b) - eng(a) : (b[sort as "views"] as number) - (a[sort as "views"] as number));
@@ -31,7 +31,7 @@ export default async function MarketingPage({ searchParams }: { searchParams: Pr
     return row;
   });
   const totals = { views: posts.reduce((s, p) => s + p.views, 0), likes: posts.reduce((s, p) => s + p.likes, 0), comments: posts.reduce((s, p) => s + p.comments, 0), leads: posts.reduce((s, p) => s + p._count.leads, 0) };
-  const q = (o: Record<string, string | undefined>) => "?" + new URLSearchParams(Object.entries({ range: sp.range, platform: sp.platform, sort: sp.sort, ...o }).filter(([, v]) => v) as [string, string][]).toString();
+  const q = (o: Record<string, string | undefined>) => "?" + new URLSearchParams(Object.entries({ range: sp.range, platform: sp.platform, sort: sp.sort, compte: sp.compte, ...o }).filter(([, v]) => v) as [string, string][]).toString();
 
   return (
     <>
@@ -68,15 +68,16 @@ export default async function MarketingPage({ searchParams }: { searchParams: Pr
 
       <Card className="mt-4" title={`Contenus (${posts.length}) — classés par ${sort}`} action={
         <div className="flex flex-wrap gap-1 text-xs">
-          <Link href={q({ platform: undefined })} className={cn("btn-ghost btn-sm", !platform && "is-on")}>Toutes</Link>
-          {PLATFORMS.map((p) => <Link key={p} href={q({ platform: p })} className={cn("btn-ghost btn-sm", platform === p && "is-on")}>{PLATFORM_LABEL[p]}</Link>)}
+          <Link href={q({ platform: undefined, compte: undefined })} className={cn("btn-ghost btn-sm", !platform && !sp.compte && "is-on")}>Toutes</Link>
+          {accounts.filter((a) => a.platform === "INSTAGRAM").length > 1 && accounts.filter((a) => a.platform === "INSTAGRAM").map((a) => <Link key={a.id} href={q({ platform: undefined, compte: a.id })} className={cn("btn-ghost btn-sm", sp.compte === a.id && "is-on")}>@{a.handle}</Link>)}
+          {PLATFORMS.map((p) => <Link key={p} href={q({ platform: p, compte: undefined })} className={cn("btn-ghost btn-sm", platform === p && !sp.compte && "is-on")}>{PLATFORM_LABEL[p]}</Link>)}
         </div>}>
         {sorted.length ? (
           <div className="overflow-x-auto"><table className="table">
             <thead><tr><th>Contenu</th><th>Date</th>{["views", "likes", "comments", "engagement", "leads"].map((k) => <th key={k}><Link href={q({ sort: k })} className={sort === k ? "text-indigo-600" : ""}>{({ views: "Vues", likes: "Likes", comments: "Com.", engagement: "Engag.", leads: "Leads" } as Record<string, string>)[k]} ↓</Link></th>)}<th></th></tr></thead>
             <tbody>{sorted.slice(0, 100).map((p, i) => (
               <tr key={p.id}>
-                <td className="max-w-md"><div className="flex items-start gap-2">{i < 3 && <Badge tone="green">Top {i + 1}</Badge>}<Badge>{PLATFORM_LABEL[p.account.platform]}</Badge><a href={p.url || "#"} target="_blank" className="line-clamp-2 hover:underline">{p.caption || "(sans texte)"}</a></div></td>
+                <td className="max-w-md"><div className="flex items-start gap-2">{i < 3 && <Badge tone="green">Top {i + 1}</Badge>}<Badge>{PLATFORM_LABEL[p.account.platform]} · @{p.account.handle}</Badge><a href={p.url || "#"} target="_blank" className="line-clamp-2 hover:underline">{p.caption || "(sans texte)"}</a></div></td>
                 <td className="whitespace-nowrap text-zinc-500">{dateFr(p.publishedAt)}</td>
                 <td className="tabular-nums">{num(p.views)}</td><td className="tabular-nums">{num(p.likes)}</td><td className="tabular-nums">{num(p.comments)}</td>
                 <td className="tabular-nums">{eng(p).toFixed(1)} %</td><td className="tabular-nums">{p._count.leads}</td>

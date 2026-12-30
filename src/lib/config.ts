@@ -26,6 +26,7 @@ export const INTEGRATIONS = [
   { group: "Instagram / Facebook (Meta Graph API)", keys: [
     { key: "META_ACCESS_TOKEN", label: "Token d'accès long (Page/Instagram)", secret: true, help: "developers.facebook.com → app Business → instagram_basic, instagram_manage_insights, instagram_content_publish, pages_read_engagement" },
     { key: "INSTAGRAM_BUSINESS_ID", label: "ID du compte Instagram Business", secret: false, help: "Graph API Explorer : me/accounts?fields=instagram_business_account" },
+    { key: "INSTAGRAM_STATS_IDS", label: "Autres comptes Instagram suivis (ID, séparés par une virgule)", secret: false, help: "Leurs statistiques s'ajoutent à celles du compte principal. Le compte principal reste celui qui publie." },
   ]},
   { group: "Messages Instagram (en direct avec Meta, gratuit)", keys: [
     { key: "INSTAGRAM_DM_TOKEN", label: "Jeton des messages Instagram", secret: true, help: "developers.facebook.com → ton app → Cas d'utilisation → Instagram → API setup with Unified login → 2. Générez des tokens d'accès" },

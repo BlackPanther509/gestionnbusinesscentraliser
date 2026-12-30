@@ -38,9 +38,32 @@ async function upsertPost(accountId: string, p: { externalId: string; url?: stri
   });
 }
 
+/** Comptes Instagram suivis : le compte principal, plus ceux ajoutés dans Réglages. */
+export async function instagramIds() {
+  const main = await requireConfig("INSTAGRAM_BUSINESS_ID");
+  const extra = (await getConfig("INSTAGRAM_STATS_IDS")) || "";
+  return [...new Set([main, ...extra.split(/[\s,;]+/)].map((x) => x.trim()).filter(Boolean))];
+}
+
+/** Statistiques de tous les comptes suivis. Un compte refusé par Meta ne bloque pas les autres. */
 export async function syncInstagram() {
+  let n = 0;
+  const errors: string[] = [];
+  const ids = await instagramIds();
+  for (const id of ids) {
+    try { n += await syncInstagramAccount(id); }
+    catch (e) {
+      const m = (e as Error).message;
+      errors.push(`compte …${id.slice(-4)} : ${m}`);
+      await db.socialAccount.updateMany({ where: { platform: "INSTAGRAM", externalId: id }, data: { syncError: m } });
+    }
+  }
+  if (errors.length) throw new Error(errors.join(" | "));
+  return n;
+}
+
+async function syncInstagramAccount(ig: string) {
   const token = await requireConfig("META_ACCESS_TOKEN");
-  const ig = await requireConfig("INSTAGRAM_BUSINESS_ID");
   const me = await j(`${GRAPH}/${ig}?fields=username,followers_count&access_token=${token}`);
   const acc = await account("INSTAGRAM", me.username, ig);
   let reach = 0;
@@ -50,7 +73,8 @@ export async function syncInstagram() {
   } catch {}
   await snapshot(acc.id, me.followers_count ?? 0, { reach });
   const media = await j(`${GRAPH}/${ig}/media?fields=id,caption,media_type,media_product_type,permalink,timestamp,like_count,comments_count&limit=50&access_token=${token}`);
-  for (const m of media.data || []) {
+  const list = (media.data || []) as { id: string; caption?: string; media_type?: string; media_product_type?: string; permalink?: string; timestamp: string; like_count?: number; comments_count?: number }[];
+  for (let i = 0; i < list.length; i += 10) await Promise.all(list.slice(i, i + 10).map(async (m) => {
     const metrics: Record<string, number> = {};
     try {
       const ins = await j(`${GRAPH}/${m.id}/insights?metric=views,reach,saved,shares&access_token=${token}`);
@@ -61,8 +85,8 @@ export async function syncInstagram() {
       publishedAt: new Date(m.timestamp), likes: m.like_count ?? 0, comments: m.comments_count ?? 0,
       views: metrics.views ?? metrics.reach ?? 0, saves: metrics.saved ?? 0, shares: metrics.shares ?? 0,
     });
-  }
-  return media.data?.length ?? 0;
+  }));
+  return list.length;
 }
 
 export async function syncYouTube() {

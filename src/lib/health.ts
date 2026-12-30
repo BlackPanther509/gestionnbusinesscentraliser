@@ -76,8 +76,14 @@ export async function runHealthChecks(): Promise<Check[]> {
   const ig = await c("INSTAGRAM_BUSINESS_ID"), metaTok = await c("META_ACCESS_TOKEN");
   if (metaTok) await safe("META_ACCESS_TOKEN", "Instagram (stats & publication)", async () => {
     if (!ig) return { ok: false, detail: "Token présent mais ID du compte Instagram Business manquant." };
-    const r = await get(`https://graph.facebook.com/v21.0/${ig}?fields=username,followers_count&access_token=${encodeURIComponent(metaTok)}`);
-    return r.ok ? { ok: true, detail: `@${r.body?.username} · ${r.body?.followers_count ?? "?"} abonnés` } : { ok: false, detail: `Refusé par Meta : ${errOf(r.body)}`, fix: "Token expiré ? Génère un token longue durée (ou un utilisateur système) avec instagram_basic et instagram_manage_insights." };
+    const ids = [...new Set([ig, ...(await c("INSTAGRAM_STATS_IDS")).split(/[\s,;]+/)].map((x) => x.trim()).filter(Boolean))];
+    const parts: string[] = []; let ok = true;
+    for (const id of ids) {
+      const r = await get(`https://graph.facebook.com/v21.0/${id}?fields=username,followers_count&access_token=${encodeURIComponent(metaTok)}`);
+      if (r.ok) parts.push(`@${r.body?.username} · ${r.body?.followers_count ?? "?"} abonnés`);
+      else { ok = false; parts.push(`compte …${id.slice(-4)} refusé par Meta : ${errOf(r.body)}`); }
+    }
+    return ok ? { ok, detail: parts.join(" | ") } : { ok, detail: parts.join(" | "), fix: "Token expiré ? Génère un token longue durée (ou un utilisateur système) avec instagram_basic et instagram_manage_insights." };
   });
 
   const dmTok = await c("INSTAGRAM_DM_TOKEN");
