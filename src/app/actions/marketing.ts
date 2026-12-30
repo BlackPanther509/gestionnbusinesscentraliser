@@ -6,6 +6,7 @@ import { requireSection } from "@/lib/auth";
 import { syncAllSocial, publishIdea } from "@/lib/integrations/social";
 import { runAgent, runCompetitorWatch, generateContentIdeas } from "@/lib/agents";
 import { slugify } from "@/lib/utils";
+import { PLAN, planTitle, planBody } from "@/lib/content-plan";
 import { syncMetaAds, addManualSpend } from "@/lib/integrations/ads";
 import { s, so, n, d, msg } from "./_h";
 import type { Platform, IdeaStatus } from "@prisma/client";
@@ -77,6 +78,22 @@ export async function publishIdeaNow(id: string) {
 export async function generateIdeasAction() {
   await requireSection("marketing");
   try { await runAgent("idees-contenu", () => generateContentIdeas(5)); } catch (e) { redirect(`/marketing/idees?error=${encodeURIComponent(msg(e))}`); }
+  revalidatePath("/marketing/idees");
+}
+
+/** Ajoute au tableau les contenus du plan de tournage qui n'y sont pas encore (sans doublon). */
+export async function loadShootingPlan() {
+  await requireSection("marketing");
+  const have = new Set((await db.contentIdea.findMany({ select: { title: true } })).map((i) => i.title));
+  const todo = PLAN.filter((i) => !have.has(planTitle(i)));
+  if (todo.length) await db.contentIdea.createMany({ data: todo.map((i) => ({ title: planTitle(i), body: planBody(i), platforms: [], status: "IDEA" as IdeaStatus, source: "plan" })) });
+  revalidatePath("/marketing/idees");
+}
+
+/** Supprime les idées génériques (créées par l'IA ou la veille) qui ne sont ni programmées ni publiées. */
+export async function deleteGenericIdeas() {
+  await requireSection("marketing");
+  await db.contentIdea.deleteMany({ where: { source: { in: ["ia", "veille", "assistant"] }, status: { in: ["IDEA", "DRAFT"] } } });
   revalidatePath("/marketing/idees");
 }
 

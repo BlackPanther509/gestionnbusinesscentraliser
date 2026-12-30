@@ -1,4 +1,5 @@
 import { db } from "./db";
+import { BRIEF } from "@/lib/content-plan";
 import { ask, parseJson, aiError } from "./ai";
 import { getConfig } from "./config";
 import { EXPENSE_CATEGORIES, eur, daysAgo, dateFr, LEAD_STATUS_LABEL, pct } from "./utils";
@@ -109,22 +110,36 @@ export async function generateContentIdeas(count = 5) {
   const posts = await db.post.findMany({ where: { publishedAt: { gte: daysAgo(90) } }, include: { account: true }, orderBy: { views: "desc" }, take: 15 });
   const insights = await db.competitorInsight.findMany({ orderBy: [{ createdAt: "desc" }], take: 20, include: { competitor: true } });
   const kb = await knowledge(["Contenu", "Offres"], 15000);
+  const existing = await db.contentIdea.findMany({ select: { title: true }, orderBy: { createdAt: "desc" }, take: 80 });
   const txt = await ask(
-    `Tu es le stratège contenu de l'entreprise. Génère ${count} idées de contenu à fort potentiel.
-NOS MEILLEURS CONTENUS (90 j) :
+    `Tu es le stratège contenu de Tenacity Circle. Propose ${count} contenus à tourner.
+CADRE À RESPECTER (prioritaire sur tout le reste) :
+${BRIEF}
+CONTENUS DÉJÀ PRÉVUS (ne pas les refaire, trouver un autre angle ou une autre objection) :
+${existing.map((e) => `- ${e.title}`).join("\n") || "(aucun)"}
+NOS MEILLEURS CONTENUS (90 j), pour voir ce qui prend :
 ${posts.map((p) => `- [${p.account.platform}] ${p.views} vues, ${p.likes} likes, ${p.comments} com. : ${(p.caption || "").slice(0, 200)}`).join("\n") || "(aucun)"}
-VEILLE CONCURRENTS :
+VEILLE CONCURRENTS (uniquement comme source d'angles, jamais comme sujet) :
 ${insights.map((i) => `- ${i.competitor?.name || ""} : ${i.title} — angle : ${i.angle || ""}`).join("\n") || "(aucune)"}
-CONTEXTE ENTREPRISE :
+BASE DE CONNAISSANCES :
 ${kb}
-Pour chaque idée : un titre (hook), le post rédigé complet prêt à publier, et les plateformes adaptées (INSTAGRAM, YOUTUBE, TIKTOK).
-Réponds UNIQUEMENT en JSON : {"ideas":[{"title":"…","body":"…","platforms":["INSTAGRAM"]}]}`,
+Pour chaque contenu : l'étage (TOFU, MOFU ou BOFU), l'objection traitée (prise dans la liste du cadre), la réponse en une phrase (celle du cadre), l'angle (un des 7), ce qu'il faut montrer à l'image, et la première phrase.
+Si un fait manque (chiffre, résultat d'élève, prix), écris-le entre crochets au lieu de l'inventer.
+Réponds UNIQUEMENT en JSON : {"ideas":[{"stage":"TOFU","hook":"…","objection":"…","answer":"…","angle":"…","show":"…","platforms":["INSTAGRAM"]}]}`,
     { effort: "medium" },
   );
-  const { ideas } = parseJson<{ ideas: { title: string; body: string; platforms: string[] }[] }>(txt);
+  const { ideas } = parseJson<{ ideas: { stage: string; hook: string; objection: string; answer: string; angle: string; show: string; platforms: string[] }[] }>(txt);
   const valid = ["INSTAGRAM", "YOUTUBE", "TIKTOK"];
+  const END: Record<string, string> = { TOFU: "Abonne-toi", MOFU: "Fais le quiz, lien en bio", BOFU: "Envoie-moi PPL en message" };
   for (const i of ideas) {
-    await db.contentIdea.create({ data: { title: i.title, body: i.body, platforms: i.platforms.filter((p) => valid.includes(p)) as never, status: "DRAFT", source: "ia" } });
+    const stage = END[i.stage] ? i.stage : "TOFU";
+    await db.contentIdea.create({
+      data: {
+        title: `${stage} · ${i.hook}`,
+        body: `Objection : ${i.objection}\nRéponse en une phrase : ${i.answer}\nAngle : ${i.angle}\nÀ montrer : ${i.show}\nPremière phrase : ${i.hook}\nFin : ${END[stage]}`,
+        platforms: (i.platforms || []).filter((p) => valid.includes(p)) as never, status: "IDEA", source: "ia",
+      },
+    });
   }
   return `${ideas.length} idées générées`;
 }

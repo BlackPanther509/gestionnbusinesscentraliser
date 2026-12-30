@@ -2,7 +2,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { PageHeader, Card, Badge, Empty, Notice } from "@/components/ui";
 import { Submit } from "@/components/forms";
-import { saveIdea, deleteIdea, publishIdeaNow, generateIdeasAction, setIdeaStatus } from "@/app/actions/marketing";
+import { saveIdea, deleteIdea, publishIdeaNow, generateIdeasAction, setIdeaStatus, loadShootingPlan, deleteGenericIdeas } from "@/app/actions/marketing";
 import { DragBoard } from "@/components/board";
 import { dateTimeFr, PLATFORM_LABEL } from "@/lib/utils";
 import type { ContentIdea } from "@prisma/client";
@@ -18,7 +18,7 @@ function IdeaForm({ idea }: { idea?: ContentIdea }) {
     <form action={saveIdea} className="space-y-3">
       {idea && <input type="hidden" name="id" value={idea.id} />}
       <div><label className="label">Titre / hook</label><input name="title" defaultValue={idea?.title} required className="input" /></div>
-      <div><label className="label">Texte du post (publié tel quel)</label><textarea name="body" defaultValue={idea?.body} rows={8} className="input" /></div>
+      <div><label className="label">Fiche de tournage, ou texte du post (publié tel quel si tu le programmes)</label><textarea name="body" defaultValue={idea?.body} rows={8} className="input" /></div>
       <div className="flex flex-wrap gap-3 text-sm">{PL.map((p) => <label key={p} className="flex items-center gap-1.5"><input type="checkbox" name="platforms" value={p} defaultChecked={idea?.platforms.includes(p as never)} /> {PLATFORM_LABEL[p]}</label>)}</div>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         <div><label className="label">Média (URL publique image/vidéo, requis pour Instagram)</label><input name="mediaUrl" defaultValue={idea?.mediaUrl || ""} className="input" /></div>
@@ -37,7 +37,11 @@ export default async function IdeasPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <PageHeader title="Idées & publication" subtitle="Ajoute tes idées, programme-les : elles sont publiées automatiquement sur Instagram à l'heure prévue.">
-        <form action={generateIdeasAction}><Submit pendingText="Claude réfléchit…">✨ Générer 5 idées avec l&apos;IA</Submit></form>
+        <div className="flex flex-wrap gap-2">
+          <form action={loadShootingPlan}><Submit pendingText="Chargement…">Charger mon plan de tournage</Submit></form>
+          <form action={generateIdeasAction}><Submit className="btn-ghost" pendingText="Claude réfléchit…">Générer 5 contenus de plus</Submit></form>
+          <form action={deleteGenericIdeas}><Submit className="btn-danger" pendingText="Suppression…" confirm="Supprimer toutes les idées génériques (IA, veille, assistant) non programmées ? Tes idées manuelles et ton plan de tournage sont conservés.">Vider les idées génériques</Submit></form>
+        </div>
       </PageHeader>
       {sp.error && <Notice tone="red">{sp.error}</Notice>}
       <Card title={editing ? "Modifier" : "Nouvelle idée"} className="mb-4"><IdeaForm key={editing?.id || "new"} idea={editing} /></Card>

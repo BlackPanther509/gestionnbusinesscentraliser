@@ -125,7 +125,7 @@ const TOOLS: Tool[] = [
   },
   {
     section: "marketing",
-    def: { name: "creer_idee", description: "Ajoute une idée de publication (optionnellement programmée).", input_schema: { type: "object", properties: { titre: { type: "string" }, texte: { type: "string" }, plateformes: { type: "array", items: { type: "string", enum: ["INSTAGRAM", "YOUTUBE", "TIKTOK"] } }, programmer_le: { type: "string" } }, required: ["titre"] } },
+    def: { name: "creer_idee", description: "Ajoute un contenu à tourner (optionnellement programmé). Uniquement un contenu lié à Tenacity Circle et à l'agence d'acquisition, qui répond à une objection précise avec une réponse claire ; jamais de contenu générique. Titre au format « TOFU · première phrase » (ou MOFU, BOFU).", input_schema: { type: "object", properties: { titre: { type: "string" }, texte: { type: "string" }, plateformes: { type: "array", items: { type: "string", enum: ["INSTAGRAM", "YOUTUBE", "TIKTOK"] } }, programmer_le: { type: "string" } }, required: ["titre"] } },
     run: async (i) => {
       const at = dateFrom(i.programmer_le);
       const idea = await db.contentIdea.create({ data: { title: str(i.titre), body: str(i.texte), platforms: (Array.isArray(i.plateformes) ? i.plateformes : []) as Platform[], status: at ? "SCHEDULED" : "IDEA", scheduledAt: at, source: "assistant" } });
