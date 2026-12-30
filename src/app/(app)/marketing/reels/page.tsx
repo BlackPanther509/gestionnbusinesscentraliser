@@ -3,11 +3,12 @@ import { after } from "next/server";
 import { db } from "@/lib/db";
 import { PageHeader, Stat, Grid, Empty, Notice } from "@/components/ui";
 import { Submit } from "@/components/forms";
+import { LocalTime } from "@/components/local-time";
 import { Reels, type Reel } from "@/components/reels";
 import { shownAccounts } from "@/lib/integrations/social";
 import { refreshReels } from "@/lib/integrations/reels";
 import { syncSocialAction } from "@/app/actions/marketing";
-import { num, dateFr, dateTimeFr, rangeFrom, cn, PLATFORM_LABEL } from "@/lib/utils";
+import { num, dateFr, rangeFrom, cn, PLATFORM_LABEL } from "@/lib/utils";
 
 export const maxDuration = 60;
 
@@ -16,7 +17,7 @@ type Sort = keyof typeof SORTS;
 const RANGES = [["all", "Tout"], ["7", "7 j"], ["30", "30 j"], ["90", "90 j"]];
 
 const median = (v: number[]) => {
-  if (!v.length) return 0;
+  if (v.length < 3) return 0; // trop peu de vidéos : la comparaison ne veut rien dire
   const s = [...v].sort((a, b) => a - b), m = s.length >> 1;
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 };
@@ -57,7 +58,7 @@ export default async function ReelsPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader title="Reels" subtitle={lastSync ? `Instagram et TikTok · chiffres du ${dateTimeFr(lastSync)}` : "Instagram et TikTok"}>
+      <PageHeader title="Reels" subtitle={<>Instagram et TikTok{lastSync && <> · chiffres du <LocalTime date={lastSync} /></>}</>}>
         {seg("range", range, RANGES)}
         <form action={async () => { "use server"; await syncSocialAction(); }}><Submit className="btn" pendingText="Actualisation…">Actualiser</Submit></form>
       </PageHeader>

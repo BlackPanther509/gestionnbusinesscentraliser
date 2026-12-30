@@ -1,5 +1,6 @@
 import { getConfig, requireConfig } from "../config";
 import { syncInstagram, syncTikTok } from "./social";
+import { tiktokToken } from "./tiktok";
 
 /**
  * Couvertures et vidéos des Reels. Les adresses données par Instagram et TikTok expirent :
@@ -17,12 +18,37 @@ async function j(url: string) {
   return b;
 }
 
+let covers: { at: number; list: Promise<Map<string, string>> } | null = null;
+/** Couvertures TikTok : un seul appel pour toutes les vidéos, partagé entre les images demandées en même temps. */
+function tiktokCovers() {
+  if (covers && Date.now() - covers.at < TTL) return covers.list;
+  const list = (async () => {
+    const out = new Map<string, string>();
+    const headers = { Authorization: `Bearer ${await tiktokToken()}`, "Content-Type": "application/json" };
+    let cursor: number | undefined;
+    for (let page = 0; page < 10; page++) {
+      const r = await fetch("https://open.tiktokapis.com/v2/video/list/?fields=id,cover_image_url", { method: "POST", headers, cache: "no-store", signal: AbortSignal.timeout(12_000), body: JSON.stringify({ max_count: 20, ...(cursor ? { cursor } : {}) }) });
+      const b = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(`TikTok : ${b?.error?.message || r.status}`);
+      for (const v of b.data?.videos || []) if (v.cover_image_url) out.set(String(v.id), v.cover_image_url);
+      if (!b.data?.has_more || !b.data?.cursor) break;
+      cursor = b.data.cursor;
+    }
+    return out;
+  })();
+  list.catch(() => { covers = null; });
+  covers = { at: Date.now(), list };
+  return list;
+}
+
 async function load(platform: string, handle: string, externalId: string): Promise<Media> {
   if (platform === "INSTAGRAM") {
     const m = await j(`${GRAPH}/${encodeURIComponent(externalId)}?fields=media_url,thumbnail_url&access_token=${await requireConfig("META_ACCESS_TOKEN")}`);
     return { cover: m.thumbnail_url, video: m.media_url }; // media_url absent si la musique est protégée
   }
   // TikTok ne donne pas le fichier vidéo : la lecture passe par son lecteur officiel
+  const cover = (await tiktokCovers().catch((e) => { console.warn("reels couvertures :", (e as Error).message); return null; }))?.get(externalId);
+  if (cover) return { cover };
   const m = await j(`https://www.tiktok.com/oembed?url=${encodeURIComponent(`https://www.tiktok.com/@${handle}/video/${externalId}`)}`);
   return { cover: m.thumbnail_url };
 }
