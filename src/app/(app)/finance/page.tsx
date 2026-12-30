@@ -1,3 +1,4 @@
+import { PostLink } from "@/components/post-link";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { acquisition } from "@/lib/acquisition";
@@ -85,7 +86,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
         <Card title="Contenus organiques qui font signer">
           {acq.topContent.length ? (
             <table className="table"><thead><tr><th>Contenu</th><th>Vues</th><th>Leads</th><th>Ventes</th><th>Encaissé</th></tr></thead><tbody>
-              {acq.topContent.slice(0, 6).map((c) => <tr key={c.id}><td className="max-w-[220px] truncate font-medium">{c.url ? <a className="hover:underline" href={c.url} target="_blank" rel="noreferrer">{c.caption?.slice(0, 60) || c.format || "Post"}</a> : c.caption?.slice(0, 60) || "Post"}<div className="text-[11.5px] font-normal text-muted">{PLATFORM_LABEL[c.platform]} · {dateFr(c.publishedAt)}</div></td><td>{c.views}</td><td>{c.leads}</td><td>{c.won}</td><td className="font-semibold">{eur(c.cash)}</td></tr>)}
+              {acq.topContent.slice(0, 6).map((c) => <tr key={c.id}><td className="max-w-[220px] truncate font-medium"><PostLink video={c.video} url={c.url} className="hover:underline">{c.caption?.slice(0, 60) || c.format || "Post"}</PostLink><div className="text-[11.5px] font-normal text-muted">{PLATFORM_LABEL[c.platform]} · {dateFr(c.publishedAt)}</div></td><td>{c.views}</td><td>{c.leads}</td><td>{c.won}</td><td className="font-semibold">{eur(c.cash)}</td></tr>)}
             </tbody></table>
           ) : <Empty>Relie les leads à un post (fiche lead → « Post d&apos;origine ») pour voir quels contenus signent.</Empty>}
         </Card>

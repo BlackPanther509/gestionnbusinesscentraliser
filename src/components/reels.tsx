@@ -320,8 +320,8 @@ function Tile({ r, onOpen }: { r: Reel; onOpen: (tab: Tab) => void }) {
   );
 }
 
-export function Reels({ reels, all, filters }: { reels: Reel[]; all: Reel[]; filters?: React.ReactNode }) {
-  const [openId, setOpenId] = useState<string | null>(null);
+export function Reels({ reels, all, filters, start }: { start?: string; reels: Reel[]; all: Reel[]; filters?: React.ReactNode }) {
+  const [openId, setOpenId] = useState<string | null>(start ?? null);
   const [tab, setTab] = useState<Tab>("stats");
   const [lengths, setLengths] = useState<Record<string, number>>({});
   const [written, setWritten] = useState<Record<string, Variant[]>>({});
@@ -338,6 +338,8 @@ export function Reels({ reels, all, filters }: { reels: Reel[]; all: Reel[]; fil
     if (!shown && d.open) d.close();
   }, [shown]);
   const go = (step: number) => { const n = list[index + step]; if (n) setOpenId(n.id); };
+  // arrivé par un lien direct : une fois fermée, la vidéo ne se rouvre pas au rechargement
+  const closed = () => { setOpenId(null); if (location.search.includes("video=")) { const u = new URL(location.href); u.searchParams.delete("video"); history.replaceState(null, "", u); } };
   const open = (id: string, t: Tab) => { setTab(t); setOpenId(id); };
   const best = [...all.filter((r) => r.verdict === "gagnante"), ...all.filter((r) => r.verdict === "engage")].sort((a, b) => (a.verdict === b.verdict ? (b.vsMedian ?? 0) - (a.vsMedian ?? 0) : a.verdict === "gagnante" ? -1 : 1)).slice(0, 3);
   const tall = reels.filter((r) => !r.long), wide = reels.filter((r) => r.long);
@@ -367,7 +369,7 @@ export function Reels({ reels, all, filters }: { reels: Reel[]; all: Reel[]; fil
       {tall.length > 0 && <div className="reels">{tall.map((r) => <Tile key={r.id} r={r} onOpen={(t) => open(r.id, t)} />)}</div>}
       {wide.length > 0 && <><h2 className="reels-title">Vidéos YouTube</h2><div className="reels reels--wide">{wide.map((r) => <Tile key={r.id} r={r} onOpen={(t) => open(r.id, t)} />)}</div></>}
 
-      <dialog ref={dialog} className="reel-dialog" aria-label="Lecture de la vidéo" onClose={() => setOpenId(null)}
+      <dialog ref={dialog} className="reel-dialog" aria-label="Lecture de la vidéo" onClose={closed}
         onClick={(e) => { if (e.target === e.currentTarget) setOpenId(null); }}
         onKeyDown={(e) => { if (["VIDEO", "TEXTAREA", "INPUT"].includes((e.target as HTMLElement).tagName)) return; if (e.key === "ArrowRight") go(1); if (e.key === "ArrowLeft") go(-1); }}>
         {reel && (

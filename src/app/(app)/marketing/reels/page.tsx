@@ -24,7 +24,7 @@ const FILTERS: Record<string, { label: string; ok: (r: Reel) => boolean }> = {
   youtube: { label: "YouTube", ok: (r) => r.long },
 };
 
-export default async function ReelsPage({ searchParams }: { searchParams: Promise<{ reseau?: string; tri?: string; range?: string }> }) {
+export default async function ReelsPage({ searchParams }: { searchParams: Promise<{ reseau?: string; tri?: string; range?: string; video?: string }> }) {
   const sp = await searchParams;
   const filter = sp.reseau && Object.hasOwn(FILTERS, sp.reseau) ? sp.reseau : "";
   const tri: Sort = sp.tri && Object.hasOwn(SORTS, sp.tri) ? (sp.tri as Sort) : "recent";
@@ -84,7 +84,7 @@ export default async function ReelsPage({ searchParams }: { searchParams: Promis
         <Stat label="Commentaires" value={num(sum("comments"))} />
         <Stat label="Partages" value={num(sum("shares"))} />
       </Grid>
-      <Reels reels={reels} all={all} filters={
+      <Reels start={sp.video} reels={reels} all={all} filters={
         <div className="mb-4 mt-5 flex flex-wrap items-center justify-between gap-3">
           {seg("reseau", filter, [["", "Tous"], ...Object.entries(FILTERS).map(([k, f]) => [k, f.label])])}
           {seg("tri", tri, Object.entries(SORTS))}

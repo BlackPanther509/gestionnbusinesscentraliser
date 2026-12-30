@@ -1,3 +1,4 @@
+import { videoHref } from "./post-link";
 import { db } from "@/lib/db";
 import { PLATFORM_LABEL } from "@/lib/utils";
 
@@ -106,7 +107,7 @@ export async function acquisition(from: Date) {
   const topContent = posts.map((p) => {
     const ls = leads.filter((l) => l.postId === p.id);
     return {
-      id: p.id, url: p.url, caption: p.caption, format: p.format, platform: p.account.platform, views: p.views, publishedAt: p.publishedAt,
+      id: p.id, url: p.url, video: videoHref(p, p.account.platform), caption: p.caption, format: p.format, platform: p.account.platform, views: p.views, publishedAt: p.publishedAt,
       leads: ls.length, booked: ls.filter((l) => l.appointments.length).length, won: ls.filter((l) => l.deals.length).length,
       cash: ls.flatMap((l) => l.deals).flatMap((d) => d.payments).reduce((s, x) => s + x.amount, 0),
       contracted: ls.flatMap((l) => l.deals).reduce((s, d) => s + d.amountContracted, 0),

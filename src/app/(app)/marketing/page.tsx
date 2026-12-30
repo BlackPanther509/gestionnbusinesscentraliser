@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { PageHeader, Card, Stat, Grid, Badge, Empty, RangePicker } from "@/components/ui";
+import { PostLink } from "@/components/post-link";
+import { videoHref } from "@/lib/post-link";
 import { LineC } from "@/components/charts";
 import { Submit } from "@/components/forms";
 import { shownAccounts } from "@/lib/integrations/social";
@@ -79,7 +81,7 @@ export default async function MarketingPage({ searchParams }: { searchParams: Pr
             <thead><tr><th>Contenu</th><th>Date</th>{["views", "likes", "comments", "engagement", "leads"].map((k) => <th key={k}><Link href={q({ sort: k })} className={sort === k ? "text-indigo-600" : ""}>{({ views: "Vues", likes: "Likes", comments: "Com.", engagement: "Engag.", leads: "Leads" } as Record<string, string>)[k]} ↓</Link></th>)}<th></th></tr></thead>
             <tbody>{sorted.slice(0, 100).map((p, i) => (
               <tr key={p.id}>
-                <td className="max-w-md"><div className="flex items-start gap-2">{i < 3 && <Badge tone="green">Top {i + 1}</Badge>}<Badge>{PLATFORM_LABEL[p.account.platform]} · @{p.account.handle}</Badge><a href={p.url || "#"} target="_blank" className="line-clamp-2 hover:underline">{p.caption || "(sans texte)"}</a></div></td>
+                <td className="max-w-md"><div className="flex items-start gap-2">{i < 3 && <Badge tone="green">Top {i + 1}</Badge>}<Badge>{PLATFORM_LABEL[p.account.platform]} · @{p.account.handle}</Badge><PostLink video={videoHref(p, p.account.platform)} url={p.url} className="line-clamp-2 hover:underline">{p.caption || "(sans texte)"}</PostLink></div></td>
                 <td className="whitespace-nowrap text-zinc-500">{dateFr(p.publishedAt)}</td>
                 <td className="tabular-nums">{num(p.views)}</td><td className="tabular-nums">{num(p.likes)}</td><td className="tabular-nums">{num(p.comments)}</td>
                 <td className="tabular-nums">{eng(p).toFixed(1)} %</td><td className="tabular-nums">{p._count.leads}</td>

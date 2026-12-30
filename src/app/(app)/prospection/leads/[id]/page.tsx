@@ -1,3 +1,5 @@
+import { PostLink } from "@/components/post-link";
+import { videoHref } from "@/lib/post-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { shownAccounts } from "@/lib/integrations/social";
@@ -64,7 +66,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
             <ul className="space-y-1.5 text-sm">
               <li>Source : <b>{PLATFORM_LABEL[lead.channel]}</b> {lead.trackingLink && <>via <b>{lead.trackingLink.name}</b></>}</li>
               {(lead.adName || lead.adId) && <li>Pub : <b>{lead.adName || lead.adId}</b>{lead.campaignName && <> · campagne {lead.campaignName}</>}</li>}
-              {lead.post && <li>Post : <a href={lead.post.url || "#"} className="text-indigo-600 underline" target="_blank">{(lead.post.caption || "").slice(0, 50)}</a></li>}
+              {lead.post && <li>Post : <PostLink video={videoHref(lead.post, lead.channel)} url={lead.post.url} className="text-indigo-600 underline">{(lead.post.caption || "Voir le contenu").slice(0, 50)}</PostLink></li>}
               <li>Contacté : {dateTimeFr(lead.contactedAt)}</li>
               <li>A répondu : {dateTimeFr(lead.repliedAt)}</li>
               <li>Notre réponse : {dateTimeFr(lead.respondedAt)}</li>
