@@ -13,7 +13,7 @@ const nextConfig: NextConfig = {
       "font-src 'self' https://fonts.gstatic.com data:",
       "img-src 'self' data: blob: https:",
       "media-src 'self' blob: https:",
-      "frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.loom.com https://drive.google.com https://docs.google.com https://www.canva.com https://view.officeapps.live.com https://calendly.com https://www.notion.so https://*.notion.site",
+      "frame-src https://www.tiktok.com https://www.instagram.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.loom.com https://drive.google.com https://docs.google.com https://www.canva.com https://view.officeapps.live.com https://calendly.com https://www.notion.so https://*.notion.site",
       "connect-src 'self'",
       "form-action 'self' https://checkout.stripe.com",
       "frame-ancestors 'none'",

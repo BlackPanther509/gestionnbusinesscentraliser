@@ -31,11 +31,11 @@ async function snapshot(accountId: string, followers: number, extra: { impressio
   });
 }
 
-async function upsertPost(accountId: string, p: { externalId: string; url?: string; caption?: string; format?: string; publishedAt: Date; views?: number; likes?: number; comments?: number; shares?: number; saves?: number }) {
+async function upsertPost(accountId: string, p: { externalId: string; url?: string; caption?: string; format?: string; publishedAt: Date; views?: number; likes?: number; comments?: number; shares?: number; saves?: number; reach?: number; avgWatch?: number; totalWatch?: number; duration?: number }) {
   await db.post.upsert({
     where: { accountId_externalId: { accountId, externalId: p.externalId } },
     create: { accountId, ...p },
-    update: { views: p.views, likes: p.likes, comments: p.comments, shares: p.shares, saves: p.saves, caption: p.caption },
+    update: { views: p.views, likes: p.likes, comments: p.comments, shares: p.shares, saves: p.saves, caption: p.caption, reach: p.reach, avgWatch: p.avgWatch, totalWatch: p.totalWatch, duration: p.duration },
   });
 }
 
@@ -87,7 +87,14 @@ async function syncInstagramAccount(ig: string) {
       const ins = await j(`${GRAPH}/${m.id}/insights?metric=views,reach,saved,shares&access_token=${token}`);
       for (const d of ins.data || []) metrics[d.name] = d.values?.[0]?.value ?? d.total_value?.value ?? 0;
     } catch {}
+    // appel à part : ces deux mesures n'existent que pour les Reels et feraient échouer les autres
+    if (m.media_product_type === "REELS") try {
+      const w = await j(`${GRAPH}/${m.id}/insights?metric=ig_reels_avg_watch_time,ig_reels_video_view_total_time&access_token=${token}`);
+      for (const d of w.data || []) metrics[d.name] = d.values?.[0]?.value ?? d.total_value?.value ?? 0;
+    } catch {}
+    const sec = (ms?: number) => (ms === undefined ? undefined : ms / 1000);
     await upsertPost(acc.id, {
+      reach: metrics.reach, avgWatch: sec(metrics.ig_reels_avg_watch_time), totalWatch: sec(metrics.ig_reels_video_view_total_time),
       externalId: m.id, url: m.permalink, caption: m.caption, format: (m.media_product_type || m.media_type || "").toLowerCase(),
       publishedAt: new Date(m.timestamp), likes: m.like_count ?? 0, comments: m.comments_count ?? 0,
       views: metrics.views ?? metrics.reach ?? 0, saves: metrics.saved ?? 0, shares: metrics.shares ?? 0,
@@ -127,13 +134,13 @@ export async function syncTikTok() {
   await snapshot(acc.id, user.follower_count ?? 0, { engagement: user.likes_count ?? 0 });
   let n = 0, cursor: number | undefined;
   for (let page = 0; page < 10; page++) { // 20 vidéos par page, 200 au maximum
-    const v = await j("https://open.tiktokapis.com/v2/video/list/?fields=id,title,video_description,create_time,share_url,view_count,like_count,comment_count,share_count", {
+    const v = await j("https://open.tiktokapis.com/v2/video/list/?fields=id,title,video_description,create_time,share_url,view_count,like_count,comment_count,share_count,duration", {
       method: "POST", headers: h, body: JSON.stringify({ max_count: 20, ...(cursor ? { cursor } : {}) }),
     });
     for (const x of v.data?.videos || []) {
       await upsertPost(acc.id, {
         externalId: x.id, url: x.share_url, caption: x.title || x.video_description, format: "video", publishedAt: new Date(x.create_time * 1000),
-        views: x.view_count ?? 0, likes: x.like_count ?? 0, comments: x.comment_count ?? 0, shares: x.share_count ?? 0,
+        views: x.view_count ?? 0, likes: x.like_count ?? 0, comments: x.comment_count ?? 0, shares: x.share_count ?? 0, duration: x.duration || undefined,
       });
       n++;
     }

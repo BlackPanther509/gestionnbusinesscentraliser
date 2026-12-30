@@ -19,7 +19,7 @@ const POLES: Pole[] = [
     { href: "/", label: "Aperçu" }, { href: "/ona", label: "Ona" }, { href: "/perso", label: "Tâches & habitudes", count: "tasks" },
   ]},
   { label: "Marketing", icon: Megaphone, tabs: [
-    { href: "/marketing", label: "Réseaux" }, { href: "/marketing/idees", label: "Idées" }, { href: "/marketing/veille", label: "Veille" },
+    { href: "/marketing", label: "Réseaux" }, { href: "/marketing/reels", label: "Reels" }, { href: "/marketing/idees", label: "Idées" }, { href: "/marketing/veille", label: "Veille" },
     { href: "/marketing/formulaires", label: "Formulaires" }, { href: "/marketing/liens", label: "Liens" }, { href: "/marketing/sources", label: "Sources" }, { href: "/marketing/ads", label: "Ads" },
   ]},
   { label: "Prospection", icon: Target, tabs: [

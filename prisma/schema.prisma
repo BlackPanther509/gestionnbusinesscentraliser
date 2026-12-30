@@ -122,6 +122,11 @@ model Post {
   comments    Int           @default(0)
   shares      Int           @default(0)
   saves       Int           @default(0)
+  // détails vidéo : vides quand la plateforme ne les donne pas
+  reach       Int?
+  avgWatch    Float? // durée moyenne de visionnage, en secondes
+  totalWatch  Float? // temps total de visionnage, en secondes
+  duration    Float? // longueur de la vidéo, en secondes
   leads       Lead[]
   updatedAt   DateTime      @updatedAt
 

@@ -15,6 +15,7 @@ export async function syncSocialAction() {
   await requireSection("marketing");
   const r = await runAgent("synchro-reseaux", syncAllSocial);
   revalidatePath("/marketing");
+  revalidatePath("/marketing/reels");
   return r;
 }
 
