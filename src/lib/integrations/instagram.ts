@@ -15,6 +15,11 @@ async function dmToken() {
   return (await getConfig("INSTAGRAM_DM_TOKEN")) || (await requireConfig("META_ACCESS_TOKEN"));
 }
 
+/** Compte dont on lit les messages : peut être différent du compte suivi pour les statistiques. */
+async function dmAccount() {
+  return ((await getConfig("INSTAGRAM_DM_ID")) || (await requireConfig("INSTAGRAM_BUSINESS_ID"))).trim();
+}
+
 async function call(path: string, init: RequestInit = {}) {
   const r = await fetch(`${G}/${path}`, { ...init, headers: { Authorization: `Bearer ${await dmToken()}`, "content-type": "application/json" }, signal: AbortSignal.timeout(15_000) });
   const body = await r.json().catch(() => ({}));
@@ -81,13 +86,13 @@ export async function handleInstagramWebhook(body: { object?: string; entry?: { 
 }
 
 export async function sendInstagramMessage(chatId: string, text: string) {
-  const ig = await requireConfig("INSTAGRAM_BUSINESS_ID");
+  const ig = await dmAccount();
   return (await call(`${ig}/messages`, { method: "POST", body: JSON.stringify({ recipient: { id: chatId.slice(3) }, message: { text } }) })) as { message_id?: string };
 }
 
 /** Demande à Meta d'envoyer chaque nouveau message au dashboard. */
 export async function subscribeInstagram() {
-  const ig = await requireConfig("INSTAGRAM_BUSINESS_ID");
+  const ig = await dmAccount();
   await call(`${ig}/subscribed_apps?subscribed_fields=messages`, { method: "POST" });
 }
 
@@ -95,7 +100,7 @@ type IgConv = { participants?: { data?: { id: string; username?: string }[] }; m
 
 /** Rattrapage : messages arrivés depuis l'activation et pas encore dans le dashboard. */
 export async function syncInstagramMessages() {
-  const ig = await requireConfig("INSTAGRAM_BUSINESS_ID");
+  const ig = await dmAccount();
   const me = (await call(`${ig}?fields=username`)) as { username?: string };
   const r = (await call(`${ig}/conversations?platform=instagram&limit=25&fields=${encodeURIComponent("participants,messages.limit(20){id,created_time,from,message,attachments}")}`)) as { data?: IgConv[] };
   const since = await messagesSince();

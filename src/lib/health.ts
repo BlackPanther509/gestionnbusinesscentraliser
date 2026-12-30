@@ -81,13 +81,14 @@ export async function runHealthChecks(): Promise<Check[]> {
   });
 
   const dmTok = await c("INSTAGRAM_DM_TOKEN");
+  const dmId = ((await c("INSTAGRAM_DM_ID")) || ig).trim();
   if (dmTok) await safe("INSTAGRAM_DM_TOKEN", "Messages Instagram (direct Meta)", async () => {
-    if (!ig) return { ok: false, detail: "Jeton présent mais ID du compte Instagram Business manquant." };
+    if (!dmId) return { ok: false, detail: "Jeton présent mais ID du compte Instagram Business manquant." };
     if (!(await c("META_APP_SECRET"))) return { ok: false, detail: "Clé secrète de l'app Meta manquante : les messages reçus sont refusés.", fix: "developers.facebook.com → ton app → Paramètres de l'app → Général → Clé secrète." };
     const h = { Authorization: `Bearer ${dmTok}` };
-    const r = await get(`https://graph.facebook.com/v25.0/${ig}?fields=username`, h);
+    const r = await get(`https://graph.facebook.com/v25.0/${dmId}?fields=username`, h);
     if (!r.ok) return { ok: false, detail: `Refusé par Meta : ${errOf(r.body)}`, fix: "Génère un nouveau jeton dans ton app Meta (Instagram → étape 2)." };
-    const sub = await get(`https://graph.facebook.com/v25.0/${ig}/subscribed_apps`, h);
+    const sub = await get(`https://graph.facebook.com/v25.0/${dmId}/subscribed_apps`, h);
     if (!((sub.body?.data as unknown[]) || []).length) return { ok: false, detail: "Jeton valide, réception pas encore activée.", fix: "Prospection → Messagerie → « Activer la réception des messages »." };
     const last = await c("INSTAGRAM_DM_LAST");
     return { ok: true, detail: `@${r.body?.username} · ${last ? `dernier message reçu le ${new Date(last).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}` : "réception activée, aucun message reçu pour l'instant"}` };

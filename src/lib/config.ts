@@ -29,6 +29,7 @@ export const INTEGRATIONS = [
   ]},
   { group: "Messages Instagram (en direct avec Meta, gratuit)", keys: [
     { key: "INSTAGRAM_DM_TOKEN", label: "Jeton des messages Instagram", secret: true, help: "developers.facebook.com → ton app → Cas d'utilisation → Instagram → API setup with Unified login → 2. Générez des tokens d'accès" },
+    { key: "INSTAGRAM_DM_ID", label: "ID du compte Instagram des messages", secret: false, help: "Le compte dont tu veux les messages (ex : tedd.metaelite). Si vide, le compte des statistiques est utilisé." },
     { key: "META_APP_SECRET", label: "Clé secrète de l'app Meta", secret: true, help: "developers.facebook.com → ton app → Paramètres de l'app → Général → Clé secrète. Webhook : {APP_URL}/api/webhooks/instagram" },
   ]},
   { group: "Publicité Meta (Ads Manager — Facebook & Instagram Ads)", keys: [
