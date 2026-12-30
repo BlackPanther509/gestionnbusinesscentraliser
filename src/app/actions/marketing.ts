@@ -6,6 +6,8 @@ import { requireSection } from "@/lib/auth";
 import { syncAllSocial, publishIdea } from "@/lib/integrations/social";
 import { runAgent, runCompetitorWatch, generateContentIdeas } from "@/lib/agents";
 import { slugify } from "@/lib/utils";
+import { analyseReel, variantsOf, type Analysis, type Variant } from "@/lib/variants-ai";
+import { aiError } from "@/lib/ai";
 import { ORDERED, hookOf } from "@/lib/content-plan";
 import { syncMetaAds, addManualSpend } from "@/lib/integrations/ads";
 import { s, so, n, d, msg } from "./_h";
@@ -80,6 +82,35 @@ export async function generateIdeasAction() {
   await requireSection("marketing");
   try { await runAgent("idees-contenu", () => generateContentIdeas(7)); } catch (e) { redirect(`/marketing/idees?error=${encodeURIComponent(msg(e))}`); }
   revalidatePath("/marketing/idees");
+}
+
+/** Ajoute une variante d'une vidéo qui marche dans les idées à tourner. */
+export async function addVariant(postId: string, title: string, body: string) {
+  await requireSection("marketing");
+  const post = await db.post.findUnique({ where: { id: postId }, select: { id: true } });
+  if (!post || !title.trim()) return { error: "Vidéo introuvable." };
+  await db.contentIdea.create({ data: { title: title.trim().slice(0, 300), body: body.slice(0, 8000), platforms: [], status: "IDEA", source: "variante" } });
+  revalidatePath("/marketing/idees");
+  return { ok: true };
+}
+
+/** Claude écrit 5 variantes d'une vidéo, une seule chose changée à la fois. */
+export async function writeVariants(postId: string): Promise<{ variants?: Variant[]; error?: string }> {
+  await requireSection("marketing");
+  try { return { variants: await variantsOf(postId) }; } catch (e) { return { error: aiError(e) }; }
+}
+
+/** Écoute la vidéo si c'est possible, puis explique pourquoi elle marche ou non. */
+export async function analyseVideo(postId: string): Promise<{ analysis?: Analysis; transcript?: string | null; error?: string }> {
+  await requireSection("marketing");
+  try { return await analyseReel(postId); } catch (e) { return { error: aiError(e) }; }
+}
+
+/** Ce que Teddy dit dans la vidéo, collé à la main. */
+export async function saveTranscript(postId: string, text: string) {
+  await requireSection("marketing");
+  await db.post.update({ where: { id: postId }, data: { transcript: text.trim().slice(0, 20000) || null } });
+  return { ok: true };
 }
 
 /** Met le plan de tournage dans le tableau, numéroté dans l'ordre de sortie. Sans doublon : un contenu déjà présent est renuméroté. */

@@ -1,6 +1,9 @@
 import { getConfig, requireConfig } from "../config";
-import { syncInstagram, syncTikTok } from "./social";
+import { syncInstagram, syncTikTok, syncYouTube } from "./social";
 import { tiktokToken } from "./tiktok";
+import { db } from "../db";
+import type { Analysis } from "../variants-ai";
+import { dailyViews, retentionCurve, youtubeConnected } from "./youtube";
 
 /**
  * Couvertures et vidéos des Reels. Les adresses données par Instagram et TikTok expirent :
@@ -46,6 +49,14 @@ async function load(platform: string, handle: string, externalId: string): Promi
     const m = await j(`${GRAPH}/${encodeURIComponent(externalId)}?fields=media_url,thumbnail_url&access_token=${await requireConfig("META_ACCESS_TOKEN")}`);
     return { cover: m.thumbnail_url, video: m.media_url }; // media_url absent si la musique est protégée
   }
+  if (platform === "YOUTUBE") {
+    // image verticale des Shorts si elle existe, sinon la miniature classique
+    for (const f of ["oardefault", "maxresdefault"]) {
+      const cover = `https://i.ytimg.com/vi/${externalId}/${f}.jpg`;
+      if (await fetch(cover, { method: "HEAD", signal: AbortSignal.timeout(6000) }).then((r) => r.ok, () => false)) return { cover };
+    }
+    return { cover: `https://i.ytimg.com/vi/${externalId}/hqdefault.jpg` };
+  }
   // TikTok ne donne pas le fichier vidéo : la lecture passe par son lecteur officiel
   const cover = (await tiktokCovers().catch((e) => { console.warn("reels couvertures :", (e as Error).message); return null; }))?.get(externalId);
   if (cover) return { cover };
@@ -71,4 +82,19 @@ export async function refreshReels(lastSync: Date | null) {
   lastTry = Date.now();
   if (await getConfig("META_ACCESS_TOKEN")) await syncInstagram().catch((e) => console.warn("reels instagram :", (e as Error).message));
   if (await getConfig("TIKTOK_ACCESS_TOKEN")) await syncTikTok().catch((e) => console.warn("reels tiktok :", (e as Error).message));
+  if ((await getConfig("YOUTUBE_REFRESH_TOKEN")) || (await getConfig("YOUTUBE_API_KEY"))) await syncYouTube().catch((e) => console.warn("reels youtube :", (e as Error).message));
+}
+
+export type Detail = { days: { day: string; views: number }[]; retention: { at: number; pct: number }[] | null; note: string | null };
+export type FullDetail = Detail & { transcript: string | null; analysis: Analysis | null; canListen: boolean };
+/** Courbes d'une vidéo, lues à l'ouverture. Aucune valeur n'est estimée : sans donnée, `note` dit pourquoi. */
+export async function reelDetail(post: { id: string; externalId: string; publishedAt: Date; platform: string }): Promise<Detail> {
+  const rows = await db.postSnapshot.findMany({ where: { postId: post.id }, orderBy: { date: "asc" } });
+  const days = rows.map((r) => ({ day: r.date.toISOString().slice(0, 10), views: r.views }));
+  if (post.platform !== "YOUTUBE") return { days, retention: null, note: null };
+  if (!(await youtubeConnected())) return { days, retention: null, note: "Connecte ta chaîne dans Réglages → Intégrations pour voir la courbe de rétention." };
+  try {
+    const [retention, daily] = await Promise.all([retentionCurve(post.externalId, post.publishedAt), dailyViews(post.externalId, post.publishedAt)]);
+    return { days: daily.length > 1 ? daily : days, retention: retention.length ? retention : null, note: retention.length ? null : "YouTube n'a pas encore assez de vues pour tracer la rétention de cette vidéo." };
+  } catch (e) { return { days, retention: null, note: `YouTube : ${(e as Error).message}` }; }
 }

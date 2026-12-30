@@ -120,7 +120,15 @@ export async function runHealthChecks(): Promise<Check[]> {
   });
 
   const yt = await c("YOUTUBE_API_KEY"), ytCh = await c("YOUTUBE_CHANNEL_ID");
-  if (yt) await safe("YOUTUBE_API_KEY", "YouTube", async () => {
+  if ((await c("YOUTUBE_REFRESH_TOKEN")) || (await c("GOOGLE_CLIENT_ID"))) await safe("YOUTUBE_REFRESH_TOKEN", "YouTube (rétention)", async () => {
+    const fix = "Réglages → Intégrations → « Connecter ma chaîne YouTube ».";
+    if (!(await c("YOUTUBE_REFRESH_TOKEN"))) return { ok: false, detail: "Chaîne YouTube pas encore connectée.", fix };
+    const { youtubeToken } = await import("./integrations/youtube");
+    const r = await get("https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true", { Authorization: `Bearer ${await youtubeToken()}` });
+    const item = ((r.body?.items as { snippet?: { title?: string } }[]) || [])[0];
+    return r.ok && item ? { ok: true, detail: `Chaîne : ${item.snippet?.title}` } : { ok: false, detail: r.ok ? "Aucune chaîne sur ce compte Google." : `Refusé : ${errOf(r.body)}`, fix };
+  });
+  else if (yt) await safe("YOUTUBE_API_KEY", "YouTube", async () => {
     const r = await get(`https://www.googleapis.com/youtube/v3/channels?part=snippet&id=${ytCh}&key=${yt}`);
     const item = ((r.body?.items as { snippet?: { title?: string } }[]) || [])[0];
     return r.ok && item ? { ok: true, detail: `Chaîne : ${item.snippet?.title}` } : { ok: false, detail: r.ok ? "ID de chaîne introuvable (doit commencer par UC…)." : `Refusé : ${errOf(r.body)}` };

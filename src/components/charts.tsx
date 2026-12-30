@@ -53,6 +53,22 @@ export function PieC({ data, height = 240, colors }: { data: { name: string; val
   );
 }
 
+/** Courbe en % (rétention) ou en nombre, pour les petites fiches. */
+export function CurveC({ data, x, y, percent, height = 190 }: { data: Row[]; x: string; y: string; percent?: boolean; height?: number }) {
+  const show = (v: unknown) => (percent ? `${fmt(v)} %` : fmt(v));
+  return (
+    <ResponsiveContainer width="100%" height={height}>
+      <LineChart data={data} margin={{ left: -8, right: 10, top: 8 }}>
+        <CartesianGrid strokeDasharray="3 4" stroke={GRID} vertical={false} />
+        <XAxis dataKey={x} tick={TICK} minTickGap={36} />
+        <YAxis tick={TICK} tickFormatter={show} width={58} domain={[0, "auto"]} />
+        <Tooltip formatter={(v) => [show(v), percent ? "Encore là" : "Vues"]} {...TIP} />
+        <Line type="monotone" dataKey={y} stroke="var(--brand)" strokeWidth={2.5} dot={data.length < 15 ? { r: 3, fill: "var(--brand)", strokeWidth: 0 } : false} isAnimationActive={false} />
+      </LineChart>
+    </ResponsiveContainer>
+  );
+}
+
 /** Entonnoir horizontal avec taux de passage étape par étape. */
 export function Funnel({ steps }: { steps: { label: string; value: number }[] }) {
   const max = Math.max(1, ...steps.map((s) => s.value));

@@ -6,6 +6,7 @@ import { encrypt, decrypt, isEncrypted } from "./crypto";
 export const INTEGRATIONS = [
   { group: "IA", keys: [
     { key: "ANTHROPIC_API_KEY", label: "Clé API Anthropic (Claude)", secret: true, help: "console.anthropic.com → API Keys" },
+    { key: "GROQ_API_KEY", label: "Clé Groq (écoute des vidéos)", secret: true, help: "console.groq.com → API Keys → Create API Key. Sert à transcrire ce que tu dis dans tes vidéos." },
   ]},
   { group: "Paiements (Stripe)", keys: [
     { key: "STRIPE_SECRET_KEY", label: "Clé secrète Stripe (sk_live_…)", secret: true, help: "dashboard.stripe.com → Développeurs → Clés API" },
@@ -38,7 +39,10 @@ export const INTEGRATIONS = [
     { key: "META_ADS_TOKEN", label: "Token avec la permission ads_read", secret: true, help: "Utilisateur système Business Manager (n'expire pas) ou token long. Si vide, le token Instagram ci-dessus est utilisé." },
   ]},
   { group: "YouTube", keys: [
-    { key: "YOUTUBE_API_KEY", label: "Clé API YouTube Data v3", secret: true, help: "console.cloud.google.com → API YouTube Data v3 → Identifiants" },
+    { key: "GOOGLE_CLIENT_ID", label: "ID client Google (OAuth)", secret: false, help: "Pour la courbe de rétention. console.cloud.google.com → APIs et services → Identifiants → Créer → ID client OAuth → Application Web" },
+    { key: "GOOGLE_CLIENT_SECRET", label: "Code secret du client Google", secret: true, help: "Affiché avec l'ID client. Enregistre les deux, puis clique sur « Connecter ma chaîne YouTube »." },
+    { key: "YOUTUBE_REFRESH_TOKEN", label: "Jeton YouTube (auto)", secret: true, help: "Rempli automatiquement à la connexion." },
+    { key: "YOUTUBE_API_KEY", label: "Clé API YouTube Data v3 (sans connexion)", secret: true, help: "Inutile si ta chaîne est connectée ci-dessus : cette clé donne les vues et les likes, pas la rétention. console.cloud.google.com → API YouTube Data v3 → Identifiants" },
     { key: "YOUTUBE_CHANNEL_ID", label: "ID de la chaîne (UC…)", secret: false, help: "youtube.com/account_advanced" },
   ]},
   { group: "TikTok", keys: [

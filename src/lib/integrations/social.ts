@@ -2,6 +2,7 @@ import { db } from "../db";
 import { getConfig, requireConfig } from "../config";
 import { startOfDay } from "../utils";
 import { tiktokToken } from "./tiktok";
+import { youtubeToken, videoTotals, type VideoTotals } from "./youtube";
 import type { Platform } from "@prisma/client";
 
 const GRAPH = "https://graph.facebook.com/v21.0";
@@ -31,12 +32,18 @@ async function snapshot(accountId: string, followers: number, extra: { impressio
   });
 }
 
-async function upsertPost(accountId: string, p: { externalId: string; url?: string; caption?: string; format?: string; publishedAt: Date; views?: number; likes?: number; comments?: number; shares?: number; saves?: number; reach?: number; avgWatch?: number; totalWatch?: number; duration?: number }) {
-  await db.post.upsert({
-    where: { accountId_externalId: { accountId, externalId: p.externalId } },
+type PostData = { externalId: string; url?: string; caption?: string; format?: string; publishedAt: Date; views?: number; likes?: number; comments?: number; shares?: number; saves?: number; reach?: number; avgWatch?: number; totalWatch?: number; duration?: number; avgPct?: number; skipRate?: number; reposts?: number; subscribers?: number };
+async function upsertPost(accountId: string, p: PostData) {
+  const { externalId, publishedAt, url, ...stats } = p;
+  const { id } = await db.post.upsert({
+    where: { accountId_externalId: { accountId, externalId } },
     create: { accountId, ...p },
-    update: { views: p.views, likes: p.likes, comments: p.comments, shares: p.shares, saves: p.saves, caption: p.caption, reach: p.reach, avgWatch: p.avgWatch, totalWatch: p.totalWatch, duration: p.duration },
+    update: stats, // une valeur absente (undefined) laisse la précédente en place
+    select: { id: true },
   });
+  void publishedAt; void url;
+  const day = { views: p.views ?? 0, likes: p.likes ?? 0, comments: p.comments ?? 0, shares: p.shares ?? 0 };
+  await db.postSnapshot.upsert({ where: { postId_date: { postId: id, date: startOfDay() } }, create: { postId: id, date: startOfDay(), ...day }, update: day });
 }
 
 /** Comptes Instagram suivis : le compte principal, plus ceux ajoutés dans Réglages. */
@@ -92,9 +99,13 @@ async function syncInstagramAccount(ig: string) {
       const w = await j(`${GRAPH}/${m.id}/insights?metric=ig_reels_avg_watch_time,ig_reels_video_view_total_time&access_token=${token}`);
       for (const d of w.data || []) metrics[d.name] = d.values?.[0]?.value ?? d.total_value?.value ?? 0;
     } catch {}
+    if (m.media_product_type === "REELS") try {
+      const w = await j(`https://graph.facebook.com/v24.0/${m.id}/insights?metric=reels_skip_rate,reposts&access_token=${token}`);
+      for (const d of w.data || []) metrics[d.name] = d.values?.[0]?.value ?? d.total_value?.value ?? 0;
+    } catch (e) { console.warn("reels instagram, taux de passage :", (e as Error).message); }
     const sec = (ms?: number) => (ms === undefined ? undefined : ms / 1000);
     await upsertPost(acc.id, {
-      reach: metrics.reach, avgWatch: sec(metrics.ig_reels_avg_watch_time), totalWatch: sec(metrics.ig_reels_video_view_total_time),
+      reach: metrics.reach, skipRate: metrics.reels_skip_rate, reposts: metrics.reposts, avgWatch: sec(metrics.ig_reels_avg_watch_time), totalWatch: sec(metrics.ig_reels_video_view_total_time),
       externalId: m.id, url: m.permalink, caption: m.caption, format: (m.media_product_type || m.media_type || "").toLowerCase(),
       publishedAt: new Date(m.timestamp), likes: m.like_count ?? 0, comments: m.comments_count ?? 0,
       views: metrics.views ?? metrics.reach ?? 0, saves: metrics.saved ?? 0, shares: metrics.shares ?? 0,
@@ -103,28 +114,56 @@ async function syncInstagramAccount(ig: string) {
   return list.length;
 }
 
+const isoSeconds = (d: string) => { const m = /^P(?:(\d+)D)?T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(d); return m ? Number(m[1] || 0) * 86400 + Number(m[2] || 0) * 3600 + Number(m[3] || 0) * 60 + Number(m[4] || 0) : 0; };
+
+/** YouTube ne dit pas si une vidéo est un Short : son adresse /shorts/ renvoie vers /watch quand ce n'en est pas un. */
+async function isShort(id: string, seconds: number) {
+  if (!seconds || seconds > 183) return false;
+  try {
+    const r = await fetch(`https://www.youtube.com/shorts/${id}`, { method: "HEAD", redirect: "manual", signal: AbortSignal.timeout(6000) });
+    if (r.status === 200) return true;
+    if ((r.headers.get("location") || "").includes("/watch")) return false;
+  } catch {}
+  return seconds <= 60;
+}
+
 export async function syncYouTube() {
-  const key = await requireConfig("YOUTUBE_API_KEY");
-  const ch = await requireConfig("YOUTUBE_CHANNEL_ID");
-  const c = await j(`https://www.googleapis.com/youtube/v3/channels?part=statistics,snippet,contentDetails&id=${ch}&key=${key}`);
+  const oauth = !!(await getConfig("YOUTUBE_REFRESH_TOKEN"));
+  const init = oauth ? { headers: { Authorization: `Bearer ${await youtubeToken()}` } } : undefined;
+  const key = oauth ? "" : `&key=${await requireConfig("YOUTUBE_API_KEY")}`;
+  const yt = (path: string) => j(`https://www.googleapis.com/youtube/v3/${path}${key}`, init);
+  const c = await yt(`channels?part=statistics,snippet,contentDetails&${oauth ? "mine=true" : `id=${await requireConfig("YOUTUBE_CHANNEL_ID")}`}`);
   const item = c.items?.[0];
   if (!item) throw new Error("Chaîne YouTube introuvable");
-  const acc = await account("YOUTUBE", item.snippet.customUrl || item.snippet.title, ch);
+  const acc = await account("YOUTUBE", (item.snippet.customUrl || item.snippet.title).replace(/^@/, ""), item.id);
   await snapshot(acc.id, Number(item.statistics.subscriberCount || 0), { impressions: Number(item.statistics.viewCount || 0) });
-  const uploads = item.contentDetails.relatedPlaylists.uploads;
-  const pl = await j(`https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=50&playlistId=${uploads}&key=${key}`);
-  const ids = (pl.items || []).map((i: { contentDetails: { videoId: string } }) => i.contentDetails.videoId).join(",");
-  if (!ids) return 0;
-  const vids = await j(`https://www.googleapis.com/youtube/v3/videos?part=statistics,snippet,contentDetails&id=${ids}&key=${key}`);
-  for (const v of vids.items || []) {
-    await upsertPost(acc.id, {
-      externalId: v.id, url: `https://youtu.be/${v.id}`, caption: v.snippet.title, format: /PT(\d+S|[0-5]?\dS|1M)$/.test(v.contentDetails.duration) ? "short" : "video",
-      publishedAt: new Date(v.snippet.publishedAt), views: Number(v.statistics.viewCount || 0), likes: Number(v.statistics.likeCount || 0),
-      comments: Number(v.statistics.commentCount || 0),
-    });
+  // rétention moyenne et abonnés gagnés : seulement quand la chaîne est connectée
+  const extra = oauth ? await videoTotals().catch((e) => { console.warn("youtube analytics :", (e as Error).message); return new Map<string, VideoTotals>(); }) : new Map<string, VideoTotals>();
+  const known = new Map((await db.post.findMany({ where: { accountId: acc.id, duration: { not: null } }, select: { externalId: true, format: true } })).map((p) => [p.externalId, p.format]));
+  let n = 0, pageToken = "";
+  for (let page = 0; page < 4; page++) { // 50 vidéos par page, 200 au maximum
+    const pl = await yt(`playlistItems?part=contentDetails&maxResults=50&playlistId=${item.contentDetails.relatedPlaylists.uploads}${pageToken ? `&pageToken=${pageToken}` : ""}`);
+    const ids = (pl.items || []).map((i: { contentDetails: { videoId: string } }) => i.contentDetails.videoId).join(",");
+    if (!ids) break;
+    const vids = await yt(`videos?part=statistics,snippet,contentDetails,status&id=${ids}`);
+    await Promise.all((vids.items || []).map(async (v: YtVideo) => {
+      if (v.status?.privacyStatus && v.status.privacyStatus !== "public") return;
+      const seconds = isoSeconds(v.contentDetails.duration);
+      const format = (known.get(v.id) as string | null | undefined) || ((await isShort(v.id, seconds)) ? "short" : "video");
+      const t = extra.get(v.id);
+      await upsertPost(acc.id, {
+        externalId: v.id, url: format === "short" ? `https://www.youtube.com/shorts/${v.id}` : `https://youtu.be/${v.id}`, caption: v.snippet.title, format, duration: seconds || undefined,
+        publishedAt: new Date(v.snippet.publishedAt), views: Number(v.statistics.viewCount || 0), likes: Number(v.statistics.likeCount || 0), comments: Number(v.statistics.commentCount || 0),
+        shares: t?.shares, avgWatch: t?.avgWatch, avgPct: t?.avgPct, totalWatch: t?.totalWatch, subscribers: t?.subscribers,
+      });
+      n++;
+    }));
+    pageToken = pl.nextPageToken || "";
+    if (!pageToken) break;
   }
-  return vids.items?.length ?? 0;
+  return n;
 }
+type YtVideo = { id: string; status?: { privacyStatus?: string }; contentDetails: { duration: string }; snippet: { title: string; publishedAt: string }; statistics: { viewCount?: string; likeCount?: string; commentCount?: string } };
 
 export async function syncTikTok() {
   const h = { Authorization: `Bearer ${await tiktokToken()}`, "Content-Type": "application/json" };
@@ -155,7 +194,7 @@ export async function syncAllSocial() {
   const out: Record<string, string> = {};
   const jobs: [string, string, () => Promise<number>][] = [
     ["Instagram", "META_ACCESS_TOKEN", syncInstagram],
-    ["YouTube", "YOUTUBE_API_KEY", syncYouTube],
+    ["YouTube", (await getConfig("YOUTUBE_REFRESH_TOKEN")) ? "YOUTUBE_REFRESH_TOKEN" : "YOUTUBE_API_KEY", syncYouTube],
     ["TikTok", "TIKTOK_ACCESS_TOKEN", syncTikTok],
   ];
   for (const [name, key, fn] of jobs) {

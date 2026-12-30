@@ -106,6 +106,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <div><div className="label">Leads depuis Zapier / Make / site (POST JSON)</div><CopyField value={`${base}/api/webhooks/lead?token=${token}`} /></div>
               <div><div className="label">TikTok → Login Kit → Redirect URI (Web)</div><CopyField value={`${here}/api/oauth/tiktok/callback`} /></div>
               <div><div className="label">TikTok (après avoir enregistré les 2 clés)</div><a href="/api/oauth/tiktok/start" className="btn">Connecter mon compte TikTok</a></div>
+              <div><div className="label">YouTube → client OAuth → URI de redirection autorisé</div><CopyField value={`${here}/api/oauth/youtube/callback`} /></div>
+              <div><div className="label">YouTube (après avoir enregistré l&apos;ID client et le code secret)</div><a href="/api/oauth/youtube/start" className="btn">Connecter ma chaîne YouTube</a></div>
               <div><div className="label">Calendly</div><form action={setupCalendlyAction}><Submit className="btn-ghost" pendingText="Création…">Créer le webhook Calendly automatiquement</Submit></form></div>
             </div>
           </Card>

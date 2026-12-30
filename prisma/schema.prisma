@@ -127,10 +127,31 @@ model Post {
   avgWatch    Float? // durée moyenne de visionnage, en secondes
   totalWatch  Float? // temps total de visionnage, en secondes
   duration    Float? // longueur de la vidéo, en secondes
+  avgPct      Float? // part moyenne de la vidéo regardée, en %
+  skipRate    Float? // Instagram : % de vues qui partent avant 3 secondes
+  reposts     Int?
+  subscribers Int? // YouTube : abonnés gagnés avec la vidéo
+  transcript  String? // ce qui est dit dans la vidéo
+  analysis    Json? // dernière analyse de Claude
+  history     PostSnapshot[]
   leads       Lead[]
   updatedAt   DateTime      @updatedAt
 
   @@unique([accountId, externalId])
+}
+
+/// Chiffres d'une vidéo, un relevé par jour : sert à tracer sa courbe.
+model PostSnapshot {
+  id       String   @id @default(cuid())
+  postId   String
+  post     Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  date     DateTime @db.Date
+  views    Int      @default(0)
+  likes    Int      @default(0)
+  comments Int      @default(0)
+  shares   Int      @default(0)
+
+  @@unique([postId, date])
 }
 
 enum IdeaStatus {
