@@ -7,7 +7,7 @@ import { SECTIONS, allowedSections, OWNER_ONLY } from "@/lib/permissions";
 import { AvatarUpload } from "./avatar";
 import { PageHeader, Card, Badge, Empty, Notice, Tabs } from "@/components/ui";
 import { Submit, CopyField } from "@/components/forms";
-import { saveSettings, saveOffer, runJob, saveProfile, inviteMember, updateMember, resendInvite, testIntegrations, logoutEverywhere, revokeMember, deleteMember } from "@/app/actions/settings";
+import { saveSettings, saveOffer, runJob, saveProfile, emailPasswordLink, inviteMember, updateMember, resendInvite, testIntegrations, logoutEverywhere, revokeMember, deleteMember } from "@/app/actions/settings";
 import { lastHealth } from "@/lib/health";
 import { decrypt } from "@/lib/crypto";
 import { setupCalendlyAction } from "@/app/actions/sales";
@@ -49,10 +49,13 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <AvatarUpload current={me.avatarUrl} name={me.name} />
             <div><label className="label">Nom affiché</label><input name="name" defaultValue={me.name} className="input" /></div>
             <div><label className="label">Email</label><input value={me.email} disabled className="input opacity-70" /></div>
-            <div><label className="label">Nouveau mot de passe, 10 caractères minimum (laisser vide pour ne pas changer)</label><input name="password" type="password" minLength={10} className="input" autoComplete="new-password" /></div>
-            <div><label className="label">Mot de passe actuel (seulement pour changer de mot de passe)</label><input name="current" type="password" className="input" autoComplete="current-password" /></div>
             <div><Submit>Enregistrer mon profil</Submit></div>
           </form>
+          <div className="mt-5 border-t border-zinc-200 pt-4">
+            <div className="text-[13px] font-semibold">Mot de passe</div>
+            <p className="mt-1 text-[12.5px] text-muted">Tu reçois un lien à {me.email} pour en choisir un nouveau. L&apos;ancien n&apos;est pas demandé.</p>
+            <form action={emailPasswordLink} className="mt-2"><Submit className="btn-ghost">Changer mon mot de passe par email</Submit></form>
+          </div>
           <div className="mt-5 border-t border-zinc-200 pt-4">
             <div className="mb-2 text-[13px] font-semibold">Double authentification</div>
             <TwoFactor enabled={!!me.totpEnabledAt} left={me.backupCodes.length} />

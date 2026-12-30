@@ -7,6 +7,7 @@ import QRCode from "qrcode";
 import { decrypt, encrypt } from "@/lib/crypto";
 import { checkSecondFactor, hashBackup, matchStep, newBackupCodes, newSecret } from "@/lib/totp";
 import { tooMany } from "@/lib/throttle";
+import { sendResetLink } from "@/lib/reset";
 import { requireUser, requireOwner, isOwner, hashPassword, verifyPassword, revokeSessions, createSession } from "@/lib/auth";
 import { sendEmail, emailLayout } from "@/lib/email";
 import { SECTIONS } from "@/lib/permissions";
@@ -112,28 +113,27 @@ export async function mfaDisable(_: unknown, fd: FormData): Promise<Mfa> {
   return { off: true };
 }
 
-/** Profil de l'utilisateur connecté : photo, nom, mot de passe. Accessible à tous les membres. */
+/** Profil de l'utilisateur connecté : photo et nom. Accessible à tous les membres. */
 export async function saveProfile(fd: FormData) {
   const me = await requireUser();
   const avatar = s(fd, "avatar");
-  const data: { name?: string; avatarUrl?: string | null; passwordHash?: string } = {};
+  const data: { name?: string; avatarUrl?: string | null } = {};
   if (s(fd, "name")) data.name = s(fd, "name");
   if (avatar === "__remove") data.avatarUrl = null;
   else if (avatar) {
     if (!/^data:image\/(jpeg|png|webp);base64,/.test(avatar) || avatar.length > 400_000) redirect("/reglages?tab=profil&error=Image+invalide+ou+trop+lourde");
     data.avatarUrl = avatar;
   }
-  const pw = s(fd, "password");
-  if (pw) {
-    if (pw.length < 10) redirect("/reglages?tab=profil&error=Mot+de+passe+%3A+10+caract%C3%A8res+minimum");
-    if (await tooMany(`mdp:${me.id}`, 6)) redirect(`/reglages?tab=profil&error=${encodeURIComponent("Trop d'essais. Réessaie dans 15 minutes.")}`);
-    if (!(await verifyPassword(s(fd, "current").slice(0, 200), me.passwordHash))) redirect(`/reglages?tab=profil&error=${encodeURIComponent("Mot de passe actuel incorrect : rien n'a été changé.")}`);
-    data.passwordHash = await hashPassword(pw);
-  }
   await db.user.update({ where: { id: me.id }, data });
-  // nouveau mot de passe : tous les autres appareils sont déconnectés, celui-ci reste connecté
-  if (data.passwordHash) { await revokeSessions(me.id); await createSession(me.id); }
   redirect("/reglages?tab=profil&notice=Profil+enregistré");
+}
+
+/** Changer son mot de passe : un lien part sur l'email du compte, l'ancien n'est pas demandé. */
+export async function emailPasswordLink() {
+  const me = await requireUser();
+  if (await tooMany(`lien:${me.id}`, 4)) redirect(`/reglages?tab=profil&error=${encodeURIComponent("Trop de demandes. Réessaie dans 15 minutes.")}`);
+  const r = await sendResetLink(me);
+  redirect(`/reglages?tab=profil&${r.ok ? "notice" : "error"}=${encodeURIComponent(r.ok ? `Lien envoyé à ${me.email}. Il marche une seule fois, pendant 30 minutes. Regarde aussi dans les spams.` : `Email non envoyé : ${r.error}`)}`);
 }
 
 function sectionsFrom(fd: FormData): string[] {

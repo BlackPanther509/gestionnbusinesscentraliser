@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useActionState } from "react";
 import { login, loginCode, setupAdmin } from "../actions/auth";
 
@@ -11,6 +12,7 @@ export function LoginForm() {
       <div><label className="label">Mot de passe</label><input name="password" type="password" required className="input" autoComplete="current-password" /></div>
       {state?.error && <p className="text-sm text-red-600">{state.error}</p>}
       <button className="btn w-full" disabled={pending}>{pending ? "Connexion…" : "Se connecter"}</button>
+      <p className="text-center text-sm"><Link className="underline" href="/mot-de-passe">Mot de passe oublié ?</Link></p>
     </form>
   );
 }

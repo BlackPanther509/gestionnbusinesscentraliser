@@ -6,11 +6,12 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { db } from "@/lib/db";
 import { createSession, destroySession, endSecondStep, hashPassword, secondStepUser, startSecondStep, verifyPassword } from "@/lib/auth";
-import { clientIp, loginBlocked, recordLogin, tooMany } from "@/lib/throttle";
+import { sendPasswordChanged, sendResetLink, tokenHash } from "@/lib/reset";
+import { clientIp, loginBlocked, recordLogin, tooMany, tooManyByIp } from "@/lib/throttle";
 import { checkSecondFactor } from "@/lib/totp";
 import type { User } from "@prisma/client";
 
-type State = { error?: string; code?: boolean } | null;
+type State = { sent?: boolean;  error?: string; code?: boolean } | null;
 // comparaison à blanc quand l'email n'existe pas : le temps de réponse ne révèle rien
 const NOBODY = hashPassword("aucun-compte-ici");
 
@@ -56,6 +57,40 @@ export async function loginCode(_: unknown, fd: FormData): Promise<State> {
   await endSecondStep();
   await enter(user);
   redirect(homeOf(user));
+}
+
+/** Mot de passe oublié : même réponse que le compte existe ou non. */
+export async function forgotPassword(_: unknown, fd: FormData): Promise<State> {
+  const email = String(fd.get("email") || "").toLowerCase().trim().slice(0, 200);
+  if (await tooManyByIp("oubli", 8)) return { error: "Trop de demandes. Réessaie dans 15 minutes." };
+  if (await tooMany(`oubli:${email}`, 3)) return { sent: true };
+  after(async () => {
+    const u = await db.user.findUnique({ where: { email } });
+    if (!u || !u.active || u.inviteToken) return;
+    const r = await sendResetLink(u);
+    if (!r.ok) console.error("Lien de mot de passe non envoyé :", r.error);
+  });
+  return { sent: true };
+}
+
+/** Nouveau mot de passe depuis le lien reçu. La double authentification reste demandée à la connexion. */
+export async function resetPassword(token: string, _: unknown, fd: FormData): Promise<State> {
+  if (await tooManyByIp("nouveau-mdp", 10)) return { error: "Trop d'essais. Réessaie dans 15 minutes." };
+  const pw = String(fd.get("password") || "");
+  if (pw.length < 10 || pw.length > 200) return { error: "Mot de passe : 10 caractères minimum" };
+  if (pw !== String(fd.get("confirm") || "")) return { error: "Les deux mots de passe ne correspondent pas" };
+  const resetHash = tokenHash(String(token));
+  const valid = { resetHash, resetExpires: { gt: new Date() }, active: true, inviteToken: null };
+  const u = await db.user.findFirst({ where: valid });
+  if (!u) return { error: "Ce lien a expiré ou a déjà servi. Demandes-en un nouveau." };
+  const passwordHash = await hashPassword(pw);
+  // une seule utilisation, même si le formulaire part deux fois ; tous les appareils sont déconnectés
+  const done = await db.user.updateMany({ where: { id: u.id, ...valid }, data: { passwordHash, resetHash: null, resetExpires: null, sessionVersion: { increment: 1 } } });
+  if (!done.count) return { error: "Ce lien a expiré ou a déjà servi. Demandes-en un nouveau." };
+  await db.loginAttempt.deleteMany({ where: { key: `e:${u.email}`, ok: false } });
+  await destroySession();
+  after(() => sendPasswordChanged(u.email));
+  redirect("/login?mdp=ok");
 }
 
 export async function setupAdmin(_: unknown, fd: FormData) {

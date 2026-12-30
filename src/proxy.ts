@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC = ["/manifest.webmanifest", "/login", "/setup", "/invitation/", "/f/", "/l/", "/portail/", "/contrat/", "/api/webhooks/", "/api/cron/", "/api/public/"];
+const PUBLIC = ["/manifest.webmanifest", "/login", "/mot-de-passe", "/setup", "/invitation/", "/f/", "/l/", "/portail/", "/contrat/", "/api/webhooks/", "/api/cron/", "/api/public/"];
 
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;

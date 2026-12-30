@@ -36,6 +36,8 @@ model User {
   totpLastStep     Int      @default(0) // un code ne sert qu'une fois
   backupCodes      String[] @default([]) // codes de secours, hachés
   knownDevices     String[] @default([]) // empreintes des appareils déjà vus (alerte de connexion)
+  resetHash        String? // lien « changer mon mot de passe » : empreinte seulement, jamais le lien
+  resetExpires     DateTime?
   sessionVersion   Int      @default(0) // incrémenté = toutes les sessions de ce membre sont révoquées
   createdAt        DateTime @default(now())
 
@@ -53,6 +55,7 @@ model User {
   sessions         CoachingSession[]
 
   @@index([inviteToken])
+  @@index([resetHash])
 }
 
 model Setting {
