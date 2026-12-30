@@ -6,7 +6,7 @@ import { requireSection } from "@/lib/auth";
 import { syncAllSocial, publishIdea } from "@/lib/integrations/social";
 import { runAgent, runCompetitorWatch, generateContentIdeas } from "@/lib/agents";
 import { slugify } from "@/lib/utils";
-import { PLAN, planTitle, planBody } from "@/lib/content-plan";
+import { ORDERED, hookOf } from "@/lib/content-plan";
 import { syncMetaAds, addManualSpend } from "@/lib/integrations/ads";
 import { s, so, n, d, msg } from "./_h";
 import type { Platform, IdeaStatus } from "@prisma/client";
@@ -77,16 +77,20 @@ export async function publishIdeaNow(id: string) {
 
 export async function generateIdeasAction() {
   await requireSection("marketing");
-  try { await runAgent("idees-contenu", () => generateContentIdeas(5)); } catch (e) { redirect(`/marketing/idees?error=${encodeURIComponent(msg(e))}`); }
+  try { await runAgent("idees-contenu", () => generateContentIdeas(7)); } catch (e) { redirect(`/marketing/idees?error=${encodeURIComponent(msg(e))}`); }
   revalidatePath("/marketing/idees");
 }
 
-/** Ajoute au tableau les contenus du plan de tournage qui n'y sont pas encore (sans doublon). */
+/** Met le plan de tournage dans le tableau, numéroté dans l'ordre de sortie. Sans doublon : un contenu déjà présent est renuméroté. */
 export async function loadShootingPlan() {
   await requireSection("marketing");
-  const have = new Set((await db.contentIdea.findMany({ select: { title: true } })).map((i) => i.title));
-  const todo = PLAN.filter((i) => !have.has(planTitle(i)));
-  if (todo.length) await db.contentIdea.createMany({ data: todo.map((i) => ({ title: planTitle(i), body: planBody(i), platforms: [], status: "IDEA" as IdeaStatus, source: "plan" })) });
+  const rows: { id: string; title: string; source: string | null }[] = await db.contentIdea.findMany({ select: { id: true, title: true, source: true } });
+  const have = new Map(rows.map((i) => [hookOf(i.title), i]));
+  for (const p of ORDERED) {
+    const old = have.get(p.hook);
+    if (!old) await db.contentIdea.create({ data: { title: p.title, body: p.body, platforms: [], status: "IDEA", source: "plan" } });
+    else if (old.title !== p.title) await db.contentIdea.update({ where: { id: old.id }, data: old.source === "plan" ? { title: p.title, body: p.body } : { title: p.title } });
+  }
   revalidatePath("/marketing/idees");
 }
 

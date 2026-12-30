@@ -8,6 +8,9 @@ export const BRIEF = `MARQUE : Tenacity Circle, par Teddy (fondateur de Meta Eli
 OFFRE : il aide ses élèves à lancer leur agence d'acquisition client, avec la Méthode Ummiz en 5 étapes.
 DEUX FAÇONS DE SE FAIRE PAYER : au lead (pack de demandes de devis payé d'avance : 20 € la demande, 4 000 € les 200) ou au forfait mensuel (retainer).
 PUBLIC : salariés et indépendants francophones qui veulent un business de service sérieux ; offre pensée pour un public musulman (business halal).
+CONTEXTE : Teddy revient sur les réseaux après une longue pause. Les premiers contenus assument ce retour ; ensuite on n'en reparle plus. Ne jamais inventer la raison ni la durée de la pause : les écrire entre crochets.
+BUT : développer sa marque personnelle. On doit reconnaître Teddy (sa voix, sa vie, son agence) dans chaque contenu, pas un conseil que n'importe qui pourrait donner.
+SUITE : les contenus sont numérotés et sortent dans l'ordre. Chaque journée a un thème et avance ainsi : idées reçues cassées (TOFU), puis preuves (MOFU), puis une réponse directe (BOFU). Une journée contient au moins un contenu lifestyle ou personnel. Un contenu peut s'appuyer sur ceux d'avant, jamais sur ceux d'après.
 TON : tutoiement, présent, phrases courtes, mots simples. Pas de promesse de gain, pas de voiture ni de liasses.
 
 RÈGLE N°1 : chaque contenu répond à UNE objection, avec UNE réponse claire en une phrase.
@@ -77,8 +80,38 @@ export const PLAN: PlanItem[] = [
   { e: "BOFU", t: "« Je suis salarié, j'ai pas le temps. »", o: "Je n'ai pas le temps", a: "Réponse à un commentaire", m: "Face caméra. [un élève salarié, si tu en as un]", r: "[le nombre d'heures par semaine qu'il faut vraiment]" },
   { e: "BOFU", t: "« C'est trop cher. » Fais le calcul avec moi.", o: "C'est trop cher", a: "Calcul", m: "[ton prix] face à un seul pack vendu 4 000 €.", r: "Un pack vendu couvre [ton prix]." },
   { e: "BOFU", t: "Ce que tu trouves dans Tenacity Circle, de l'intérieur.", o: "Qu'est-ce que j'ai concrètement ?", a: "Écran", m: "Ton Discord : la méthode, les coachings, les modèles, les retours sur tes pubs.", r: "Tu as la méthode, les coachings et mes retours sur tes pubs." },
+  // ───── Le retour après la pause : 7
+  { e: "TOFU", t: "Je reviens. Voilà pourquoi j'avais arrêté de poster.", o: "Il a disparu, donc ça ne marchait plus", a: "Ton histoire", m: "Face caméra, sans montage. [la vraie raison de ta pause, et sa durée]", r: "Je n'ai pas arrêté le business : j'ai arrêté de poster." },
+  { e: "TOFU", t: "Pendant que je ne postais pas, voilà ce que je construisais.", o: "C'est encore une formation", a: "Écran", m: "Ton écran Meta Elite : les clients et les campagnes en cours.", r: "Je le fais encore tous les jours avec Meta Elite." },
+  { e: "TOFU", t: "Si tu me découvres : je m'appelle Teddy, et je vends des demandes de devis.", o: "C'est qui, lui ?", a: "Ton histoire", m: "Face caméra : 7 ans de pub, plus de 200 TPE et PME, Meta Elite.", r: "Je fais de la pub depuis plus de 7 ans, et je vends des clients à des artisans." },
+  { e: "TOFU", t: "Ce qui a changé dans la pub pendant ma pause.", o: "L'IA va tuer ce métier", a: "Écran", m: "Avant : toi qui écris une pub. Maintenant : ton agent IA qui le fait.", r: "L'IA fait le travail ; le client paie toujours pour des chantiers." },
+  { e: "TOFU", t: "Ce que tu vas voir sur ce compte à partir d'aujourd'hui.", o: "Pourquoi je m'abonnerais ?", a: "Ton histoire", m: "Trois plans : ton écran, ta journée, un élève.", r: "Tu vas voir une agence d'acquisition de l'intérieur, tous les jours." },
+  { e: "TOFU", t: "Mon premier jour de retour, du réveil à la dernière vidéo.", o: "Je n'ai pas le temps", a: "Lifestyle", m: "Ta journée filmée : travail client, tournage, arrêt.", r: "[le nombre d'heures que tu travailles vraiment par jour]" },
+  { e: "BOFU", t: "« T'étais passé où ? » Je te réponds.", o: "Il a disparu, donc ça ne marchait plus", a: "Réponse à un commentaire", m: "Le commentaire à l'écran, puis toi face caméra.", r: "Je n'ai pas arrêté le business : j'ai arrêté de poster." },
 ];
 
-export const planTitle = (i: PlanItem) => `${i.e} · ${i.t}`;
-export const planBody = (i: PlanItem) =>
-  `Objection : ${i.o}\nRéponse en une phrase : ${i.r}\nAngle : ${i.a}\nÀ montrer : ${i.m}\nPremière phrase : ${i.t}\nFin : ${CTA[i.e]}`;
+/** Ordre de sortie : 6 journées de 7 contenus, chacune avec son thème. */
+export const DAYS: { name: string; items: number[] }[] = [
+  { name: "Le retour", items: [35, 37, 36, 39, 40, 3, 41] },
+  { name: "Le modèle", items: [2, 0, 4, 6, 18, 8, 28] },
+  { name: "Trouver des clients", items: [1, 19, 12, 27, 13, 7, 29] },
+  { name: "La machine", items: [38, 5, 22, 16, 21, 15, 9] },
+  { name: "Les preuves", items: [10, 26, 23, 24, 25, 17, 31] },
+  { name: "La décision", items: [11, 14, 20, 30, 32, 33, 34] },
+];
+
+const PREFIX = /^(#\d+ · )?(TOFU|MOFU|BOFU) · /;
+/** Numéro d'un contenu (« #012 · … »), ou 0 s'il n'en a pas. */
+export const numOf = (title: string) => Number(/^#(\d+)/.exec(title)?.[1] || 0);
+/** Première phrase seule, sans numéro ni étage : sert à reconnaître un contenu déjà présent. */
+export const hookOf = (title: string) => title.replace(PREFIX, "");
+export const numbered = (n: number, stage: string, hook: string) => `#${String(n).padStart(3, "0")} · ${stage} · ${hook}`;
+export const dayOf = (body: string) => Number(/^Jour (\d+)/.exec(body)?.[1] || 0);
+export const END = CTA;
+export const sheet = (day: number, theme: string, x: { o: string; r: string; a: string; m: string; t: string; e: string }) =>
+  `Jour ${day} : ${theme}\nObjection : ${x.o}\nRéponse en une phrase : ${x.r}\nAngle : ${x.a}\nÀ montrer : ${x.m}\nPremière phrase : ${x.t}\nFin : ${CTA[x.e as Stage] || CTA.TOFU}`;
+
+/** Le plan dans l'ordre de sortie, numéroté à partir de 1. */
+export const ORDERED = DAYS.flatMap((d, di) => d.items.map((i) => ({ item: PLAN[i], day: di + 1, theme: d.name }))).map((x, k) => ({
+  title: numbered(k + 1, x.item.e, x.item.t), body: sheet(x.day, x.theme, x.item), hook: x.item.t,
+}));

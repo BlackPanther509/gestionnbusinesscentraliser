@@ -5,6 +5,7 @@ import { Submit } from "@/components/forms";
 import { saveIdea, deleteIdea, publishIdeaNow, generateIdeasAction, setIdeaStatus, loadShootingPlan, deleteGenericIdeas } from "@/app/actions/marketing";
 import { DragBoard } from "@/components/board";
 import { dateTimeFr, PLATFORM_LABEL } from "@/lib/utils";
+import { numOf } from "@/lib/content-plan";
 import type { ContentIdea } from "@prisma/client";
 
 const COLS = [
@@ -32,14 +33,14 @@ function IdeaForm({ idea }: { idea?: ContentIdea }) {
 
 export default async function IdeasPage({ searchParams }: { searchParams: Promise<{ edit?: string; error?: string }> }) {
   const sp = await searchParams;
-  const ideas = await db.contentIdea.findMany({ orderBy: [{ scheduledAt: "asc" }, { createdAt: "desc" }] });
+  const ideas = (await db.contentIdea.findMany({ orderBy: [{ scheduledAt: "asc" }, { createdAt: "desc" }] })).sort((a, b) => (numOf(a.title) || 1e9) - (numOf(b.title) || 1e9));
   const editing = sp.edit ? ideas.find((i) => i.id === sp.edit) : undefined;
   return (
     <>
-      <PageHeader title="Idées & publication" subtitle="Ajoute tes idées, programme-les : elles sont publiées automatiquement sur Instagram à l'heure prévue.">
+      <PageHeader title="Idées & publication" subtitle="Tes contenus sont numérotés : tourne-les et sors-les dans l'ordre. Glisse une fiche dans « Publié » quand la vidéo est sortie.">
         <div className="flex flex-wrap gap-2">
           <form action={loadShootingPlan}><Submit pendingText="Chargement…">Charger mon plan de tournage</Submit></form>
-          <form action={generateIdeasAction}><Submit className="btn-ghost" pendingText="Claude réfléchit…">Générer 5 contenus de plus</Submit></form>
+          <form action={generateIdeasAction}><Submit className="btn-ghost" pendingText="Claude réfléchit…">Proposer la journée suivante (7 contenus)</Submit></form>
           <form action={deleteGenericIdeas}><Submit className="btn-danger" pendingText="Suppression…" confirm="Supprimer toutes les idées génériques (IA, veille, assistant) non programmées ? Tes idées manuelles et ton plan de tournage sont conservés.">Vider les idées génériques</Submit></form>
         </div>
       </PageHeader>

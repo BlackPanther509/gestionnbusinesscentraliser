@@ -48,7 +48,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ job: str
     if (hasAI) {
       await step("categorisation-compta", async () => `${await categorizeTransactions()} opérations catégorisées`);
       await step("veille-concurrentielle", runCompetitorWatch);
-      if ((await getConfig("AUTO_IDEAS")) !== "off") await step("idees-contenu", () => generateContentIdeas(3));
+      if ((await getConfig("AUTO_IDEAS")) !== "off") await step("idees-contenu", () => generateContentIdeas(7, true));
     }
   }
   if (!["hourly", "daily"].includes(job)) return NextResponse.json({ error: "job inconnu" }, { status: 404 });
