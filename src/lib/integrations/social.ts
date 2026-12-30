@@ -14,7 +14,17 @@ async function j(url: string, init?: RequestInit) {
   return body;
 }
 
+/** Un compte se reconnaît à son identifiant : s'il change de pseudo, il garde son historique au lieu d'être créé en double. */
 async function account(platform: Platform, handle: string, externalId?: string) {
+  if (externalId) {
+    const same = await db.socialAccount.findMany({ where: { platform, externalId }, orderBy: { createdAt: "asc" }, select: { id: true, handle: true } });
+    if (same.length) {
+      const copies = same.slice(1).map((x) => x.id);
+      if (copies.length) await db.socialAccount.deleteMany({ where: { id: { in: copies }, posts: { none: { leads: { some: {} } } } } });
+      const taken = await db.socialAccount.findFirst({ where: { platform, handle, id: { not: same[0].id } }, select: { id: true } });
+      return db.socialAccount.update({ where: { id: same[0].id }, data: taken ? {} : { handle } });
+    }
+  }
   return db.socialAccount.upsert({
     where: { platform_handle: { platform, handle } },
     create: { platform, handle, externalId },
