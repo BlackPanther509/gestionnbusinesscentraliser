@@ -98,10 +98,10 @@ export async function runHealthChecks(): Promise<Check[]> {
     if (!r.ok) return { ok: false, detail: `Refusé par Meta : ${errOf(r.body)}`, fix: "Génère un nouveau jeton dans ton app Meta (Instagram → étape 2)." };
     const sub = await get(`https://graph.facebook.com/v25.0/${dmId}/subscribed_apps`, h);
     if (!((sub.body?.data as unknown[]) || []).length) return { ok: false, detail: "Jeton valide, réception pas encore activée.", fix: "Prospection → Messagerie → « Activer la réception des messages »." };
-    const { webhookReady } = await import("./integrations/instagram");
+    const { webhookReady, seenByMeta } = await import("./integrations/instagram");
     if (!(await webhookReady())) return { ok: false, detail: "Jeton valide, mais Meta ne sait pas encore où envoyer les messages.", fix: "Prospection → Messagerie → « Activer la réception des messages »." };
     const last = await c("INSTAGRAM_DM_LAST");
-    return { ok: true, detail: `@${r.body?.username} · ${last ? `dernier message reçu le ${new Date(last).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}` : "réception activée, aucun message reçu pour l'instant"}` };
+    return { ok: true, detail: `@${r.body?.username} · ${last ? `dernier message reçu le ${new Date(last).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}` : "réception activée, aucun message reçu pour l'instant"}. ${await seenByMeta()}` };
   });
 
   const adsTok = (await c("META_ADS_TOKEN")) || metaTok, adsAcc = await c("META_ADS_ACCOUNT_ID");

@@ -12,7 +12,7 @@ export async function storeConversationMessage(m: Incoming) {
     update: { ...(m.name && m.name !== "Inconnu" ? { name: m.name } : {}), ...(m.profileUrl ? { profileUrl: m.profileUrl } : {}) },
   });
   if (m.externalId && (await db.convMessage.findUnique({ where: { externalId: m.externalId } }))) return conv;
-  if (!existed && !m.outgoing) {
+  if (!m.outgoing && (!existed || Date.now() - m.at.getTime() < 36e5)) {
     const { notify } = await import("./notify");
     await notify({ kind: "MESSAGE", title: `Nouveau message ${m.platform === "YOUTUBE" ? "YouTube" : m.platform.charAt(0) + m.platform.slice(1).toLowerCase()} : ${m.name}`, body: m.text.slice(0, 120), href: `/prospection/inbox?vue=trier&conv=${conv.id}` }).catch(() => {});
   }

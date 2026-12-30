@@ -11,7 +11,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   const raw = await req.text();
-  if (!(await validSignature(raw, req.headers.get("x-hub-signature-256")))) return NextResponse.json({ error: "signature invalide" }, { status: 401 });
+  if (!(await validSignature(raw, req.headers.get("x-hub-signature-256")))) { console.warn("instagram webhook : signature refusée"); return NextResponse.json({ error: "signature invalide" }, { status: 401 }); }
   await handleInstagramWebhook(JSON.parse(raw));
   return NextResponse.json({ ok: true });
 }

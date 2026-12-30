@@ -125,6 +125,7 @@ export async function handleInstagramWebhook(body: { object?: string; entry?: { 
     await store(other, { text, outgoing: !!m.is_echo, mid: m.mid, at });
     n++;
   }
+  console.log(`instagram webhook : ${(body.entry || []).reduce((t, e) => t + (e.messaging?.length || 0), 0)} évènement(s), ${n} message(s) enregistré(s)`);
   await setConfig("INSTAGRAM_DM_LAST", new Date().toISOString());
   return n;
 }
@@ -156,6 +157,23 @@ export async function subscribeInstagram() {
   await call(`${ig}/subscribed_apps?subscribed_fields=messages`, { method: "POST" });
 }
 
+/** Filet de sécurité : tant que le dashboard est ouvert, les messages sont aussi relus chez Meta (au plus une fois par minute). */
+export async function autoSync() {
+  if (!(await getConfig("INSTAGRAM_DM_TOKEN"))) return;
+  const last = Number((await getConfig("INSTAGRAM_SYNC_AT")) || 0);
+  if (Date.now() - last < 60_000) return;
+  await setConfig("INSTAGRAM_SYNC_AT", String(Date.now()));
+  await syncInstagramMessages();
+}
+
+/** Ce que Meta laisse voir à l'app, en clair. */
+export async function seenByMeta() {
+  const v = await getConfig("INSTAGRAM_DM_SEEN");
+  if (!v) return "";
+  const s = JSON.parse(v) as { conversations: number; last: string | null };
+  return `Meta donne accès à ${s.conversations} conversation(s)${s.last ? `, dernier message le ${new Date(s.last).toLocaleString("fr-FR", { timeZone: "Asia/Jakarta", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })} (Jakarta)` : ""}.`;
+}
+
 type IgConv = { participants?: { data?: { id: string; username?: string }[] }; messages?: { data?: { id: string; created_time: string; message?: string; from?: { id?: string; username?: string }; attachments?: { data?: Attachment[] } }[] } };
 
 /** Rattrapage : messages arrivés depuis l'activation et pas encore dans le dashboard. */
@@ -164,6 +182,8 @@ export async function syncInstagramMessages() {
   const me = (await call(`${ig}?fields=username`)) as { username?: string };
   const r = (await call(`${ig}/conversations?platform=instagram&limit=25&fields=${encodeURIComponent("participants,messages.limit(20){id,created_time,from,message,attachments}")}`)) as { data?: IgConv[] };
   const since = await messagesSince();
+  const all = (r.data || []).flatMap((c) => c.messages?.data || []).map((m) => m.created_time).sort((a, b) => +new Date(b) - +new Date(a));
+  await setConfig("INSTAGRAM_DM_SEEN", JSON.stringify({ conversations: (r.data || []).length, last: all[0] || null }));
   let n = 0;
   for (const c of r.data || []) {
     const other = c.participants?.data?.find((p) => p.username !== me.username && p.id !== ig);

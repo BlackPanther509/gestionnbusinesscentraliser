@@ -50,6 +50,10 @@ export async function recordMessage(opts: {
   await db.message.create({
     data: { leadId: lead.id, direction: opts.outgoing ? "OUT" : "IN", text: opts.text, externalId: opts.externalId, sentAt: opts.at, authorId: opts.authorId },
   });
+  if (!opts.outgoing && Date.now() - opts.at.getTime() < 36e5) {
+    const { notify } = await import("../notify");
+    await notify({ kind: "MESSAGE", title: `${lead.name} t'a écrit`, body: opts.text.slice(0, 120), href: `/prospection/inbox?vue=pipeline&lead=${lead.id}`, to: [lead.setterId] }).catch(() => {});
+  }
   const data: Record<string, unknown> = { lastMessageAt: opts.at };
   if (created) return db.lead.update({ where: { id: lead.id }, data });
   if (opts.outgoing) {
