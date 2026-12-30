@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 /* eslint-disable @next/next/no-img-element -- photos de profil en data URL */
 import { db } from "@/lib/db";
 import { requireUser, isOwner } from "@/lib/auth";
@@ -27,6 +28,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const val = (k: string) => decrypt(settings.find((s) => s.key === k)?.value || "") || "";
   const health = tab === "integrations" ? await lastHealth() : null;
   const base = appUrl();
+  const here = `https://${(await headers()).get("host")}`;
   const token = await webhookToken();
   const cronSecret = process.env.CRON_SECRET || val("CRON_SECRET");
   const tabs = (admin ? [["profil", "Mon profil"], ["general", "Général"], ["integrations", "Intégrations"], ["equipe", "Équipe & accès"], ["offres", "Offres"], ["agents", "Agents & automatisations"]] : [["profil", "Mon profil"]]).map(([k, l]) => ({ href: `/reglages?tab=${k}`, label: l }));
@@ -102,6 +104,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <div><div className="label">Meta → Instagram → Configurez les webhooks → Vérifier le token</div><CopyField value={token} /></div>
               <div><div className="label">Unipile → Webhooks (messaging)</div><CopyField value={`${base}/api/webhooks/unipile?token=${token}`} /></div>
               <div><div className="label">Leads depuis Zapier / Make / site (POST JSON)</div><CopyField value={`${base}/api/webhooks/lead?token=${token}`} /></div>
+              <div><div className="label">TikTok → Login Kit → Redirect URI (Web)</div><CopyField value={`${here}/api/oauth/tiktok/callback`} /></div>
+              <div><div className="label">TikTok (après avoir enregistré les 2 clés)</div><a href="/api/oauth/tiktok/start" className="btn">Connecter mon compte TikTok</a></div>
               <div><div className="label">Calendly</div><form action={setupCalendlyAction}><Submit className="btn-ghost" pendingText="Création…">Créer le webhook Calendly automatiquement</Submit></form></div>
             </div>
           </Card>

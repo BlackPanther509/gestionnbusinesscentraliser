@@ -42,7 +42,10 @@ export const INTEGRATIONS = [
     { key: "YOUTUBE_CHANNEL_ID", label: "ID de la chaîne (UC…)", secret: false, help: "youtube.com/account_advanced" },
   ]},
   { group: "TikTok", keys: [
-    { key: "TIKTOK_ACCESS_TOKEN", label: "Token TikTok (Display API)", secret: true, help: "developers.tiktok.com → scopes user.info.stats, video.list" },
+    { key: "TIKTOK_CLIENT_KEY", label: "Clé client TikTok (Client key)", secret: false, help: "developers.tiktok.com → Manage apps → ton app → Sandbox → Client key" },
+    { key: "TIKTOK_CLIENT_SECRET", label: "Clé secrète TikTok (Client secret)", secret: true, help: "Juste sous la clé client. Enregistre les deux, puis clique sur « Connecter mon compte TikTok »." },
+    { key: "TIKTOK_ACCESS_TOKEN", label: "Jeton d'accès (auto)", secret: true, help: "Rempli automatiquement à la connexion, renouvelé chaque jour." },
+    { key: "TIKTOK_REFRESH_TOKEN", label: "Jeton de renouvellement (auto)", secret: true, help: "Rempli automatiquement à la connexion." },
   ]},
   { group: "Messagerie unifiée (Unipile — Instagram & Facebook)", keys: [
     { key: "UNIPILE_DSN", label: "DSN Unipile (ex : api8.unipile.com:13851)", secret: false, help: "dashboard.unipile.com" },

@@ -1,6 +1,7 @@
 import { db } from "../db";
 import { getConfig, requireConfig } from "../config";
 import { startOfDay } from "../utils";
+import { tiktokToken } from "./tiktok";
 import type { Platform } from "@prisma/client";
 
 const GRAPH = "https://graph.facebook.com/v21.0";
@@ -119,22 +120,27 @@ export async function syncYouTube() {
 }
 
 export async function syncTikTok() {
-  const token = await requireConfig("TIKTOK_ACCESS_TOKEN");
-  const h = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+  const h = { Authorization: `Bearer ${await tiktokToken()}`, "Content-Type": "application/json" };
   const u = await j("https://open.tiktokapis.com/v2/user/info/?fields=open_id,username,display_name,follower_count,likes_count", { headers: h });
   const user = u.data.user;
   const acc = await account("TIKTOK", user.username || user.display_name, user.open_id);
   await snapshot(acc.id, user.follower_count ?? 0, { engagement: user.likes_count ?? 0 });
-  const v = await j("https://open.tiktokapis.com/v2/video/list/?fields=id,title,video_description,create_time,share_url,view_count,like_count,comment_count,share_count", {
-    method: "POST", headers: h, body: JSON.stringify({ max_count: 20 }),
-  });
-  for (const x of v.data?.videos || []) {
-    await upsertPost(acc.id, {
-      externalId: x.id, url: x.share_url, caption: x.title || x.video_description, format: "video", publishedAt: new Date(x.create_time * 1000),
-      views: x.view_count ?? 0, likes: x.like_count ?? 0, comments: x.comment_count ?? 0, shares: x.share_count ?? 0,
+  let n = 0, cursor: number | undefined;
+  for (let page = 0; page < 10; page++) { // 20 vidéos par page, 200 au maximum
+    const v = await j("https://open.tiktokapis.com/v2/video/list/?fields=id,title,video_description,create_time,share_url,view_count,like_count,comment_count,share_count", {
+      method: "POST", headers: h, body: JSON.stringify({ max_count: 20, ...(cursor ? { cursor } : {}) }),
     });
+    for (const x of v.data?.videos || []) {
+      await upsertPost(acc.id, {
+        externalId: x.id, url: x.share_url, caption: x.title || x.video_description, format: "video", publishedAt: new Date(x.create_time * 1000),
+        views: x.view_count ?? 0, likes: x.like_count ?? 0, comments: x.comment_count ?? 0, shares: x.share_count ?? 0,
+      });
+      n++;
+    }
+    if (!v.data?.has_more || !v.data?.cursor) break;
+    cursor = v.data.cursor;
   }
-  return v.data?.videos?.length ?? 0;
+  return n;
 }
 
 /** Synchronise toutes les plateformes configurées. */

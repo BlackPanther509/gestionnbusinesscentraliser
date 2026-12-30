@@ -125,10 +125,14 @@ export async function runHealthChecks(): Promise<Check[]> {
   });
 
   const tt = await c("TIKTOK_ACCESS_TOKEN");
-  if (tt) await safe("TIKTOK_ACCESS_TOKEN", "TikTok", async () => {
-    const r = await get("https://open.tiktokapis.com/v2/user/info/?fields=display_name", { Authorization: `Bearer ${tt}` });
+  if (tt || (await c("TIKTOK_CLIENT_KEY"))) await safe("TIKTOK_ACCESS_TOKEN", "TikTok (statistiques)", async () => {
+    const fix = "Réglages → Intégrations → TikTok → « Connecter mon compte TikTok ».";
+    if (!(await c("TIKTOK_REFRESH_TOKEN"))) return { ok: false, detail: "Compte TikTok pas encore connecté.", fix };
+    const { tiktokToken } = await import("./integrations/tiktok");
+    const r = await get("https://open.tiktokapis.com/v2/user/info/?fields=display_name,follower_count", { Authorization: `Bearer ${await tiktokToken()}` });
     const err = (r.body?.error as { code?: string; message?: string }) || {};
-    return r.ok && (!err.code || err.code === "ok") ? { ok: true, detail: "Token valide." } : { ok: false, detail: `Refusé : ${err.message || errOf(r.body)}`, fix: "Il faut un vrai access token OAuth TikTok (act.…) obtenu via ton app TikTok for Developers, pas la clé client." };
+    const u = (r.body?.data as { user?: { display_name?: string; follower_count?: number } })?.user;
+    return r.ok && (!err.code || err.code === "ok") ? { ok: true, detail: `${u?.display_name || "Compte"} · ${u?.follower_count ?? "?"} abonnés` } : { ok: false, detail: `Refusé : ${err.message || errOf(r.body)}`, fix };
   });
 
   const uniKey = await c("UNIPILE_API_KEY"), dsn = (await c("UNIPILE_DSN")).replace(/^https?:\/\//, "").replace(/\/$/, "");
