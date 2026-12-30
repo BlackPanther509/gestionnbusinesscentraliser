@@ -183,6 +183,7 @@ function Analyse({ reel, all, duration, detail, setDetail }: { reel: Reel; all: 
   });
   const analyse = () => run(auto && d?.canListen && !d.transcript ? "J'écoute puis j'analyse…" : "J'analyse…", async () => {
     const r = await analyseVideo(reel.id);
+    if (!r.analysis && d && r.transcript) setDetail({ ...d, transcript: r.transcript });
     if (!r.analysis) throw new Error(r.error || "Échec : réessaie.");
     if (d) setDetail({ ...d, analysis: r.analysis, transcript: r.transcript ?? d.transcript });
   });

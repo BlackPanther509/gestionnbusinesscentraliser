@@ -103,7 +103,12 @@ export async function writeVariants(postId: string): Promise<{ variants?: Varian
 /** Écoute la vidéo si c'est possible, puis explique pourquoi elle marche ou non. */
 export async function analyseVideo(postId: string): Promise<{ analysis?: Analysis; transcript?: string | null; error?: string }> {
   await requireSection("marketing");
-  try { return await analyseReel(postId); } catch (e) { return { error: aiError(e) }; }
+  try { return await analyseReel(postId); }
+  catch (e) {
+    // l'écoute a pu réussir avant l'échec de l'analyse : le texte est gardé et affiché
+    const p = await db.post.findUnique({ where: { id: postId }, select: { transcript: true } });
+    return { error: aiError(e), transcript: p?.transcript };
+  }
 }
 
 /** Ce que Teddy dit dans la vidéo, collé à la main. */
