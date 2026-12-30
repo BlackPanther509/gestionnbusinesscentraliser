@@ -87,6 +87,8 @@ export async function runHealthChecks(): Promise<Check[]> {
   });
 
   const dmTok = await c("INSTAGRAM_DM_TOKEN");
+  const dmId0 = await c("INSTAGRAM_DM_ID");
+  if (!dmTok && dmId0) add({ key: "INSTAGRAM_DM_TOKEN", label: "Messages Instagram (direct Meta)", ok: false, detail: "Compte choisi, mais le jeton des messages manque : aucun message n'arrive encore.", fix: "Colle le jeton et la clé secrète dans « Messages Instagram (en direct avec Meta, gratuit) » ci-dessous." });
   const dmId = ((await c("INSTAGRAM_DM_ID")) || ig).trim();
   if (dmTok) await safe("INSTAGRAM_DM_TOKEN", "Messages Instagram (direct Meta)", async () => {
     if (!dmId) return { ok: false, detail: "Jeton présent mais ID du compte Instagram Business manquant." };
@@ -130,7 +132,7 @@ export async function runHealthChecks(): Promise<Check[]> {
   });
 
   const uniKey = await c("UNIPILE_API_KEY"), dsn = (await c("UNIPILE_DSN")).replace(/^https?:\/\//, "").replace(/\/$/, "");
-  if (uniKey && !dmTok) await safe("UNIPILE_API_KEY", "Messagerie (Instagram, Facebook)", async () => {
+  if (uniKey && !dmTok && !dmId0) await safe("UNIPILE_API_KEY", "Messagerie (Instagram, Facebook)", async () => {
     if (!dsn) return { ok: false, detail: "DSN Unipile manquant." };
     const r = await get(`https://${dsn}/api/v1/accounts`, { "X-API-KEY": uniKey });
     if (!r.ok) return { ok: false, detail: `Refusé par Unipile (${r.status}) : ${errOf(r.body)}` };
@@ -162,7 +164,7 @@ export async function runHealthChecks(): Promise<Check[]> {
   });
 
   const msgs = await db.message.count().catch(() => 0);
-  if (uniKey && !dmTok && !msgs) out.push({ key: "UNIPILE_SYNC", label: "Messages importés", ok: false, detail: "Aucun message importé pour l'instant.", fix: "Prospection → Messagerie → « Connecter et importer »." });
+  if (uniKey && !dmTok && !dmId0 && !msgs) out.push({ key: "UNIPILE_SYNC", label: "Messages importés", ok: false, detail: "Aucun message importé pour l'instant.", fix: "Prospection → Messagerie → « Connecter et importer »." });
 
   await setConfig("INTEGRATION_HEALTH", JSON.stringify({ at: new Date().toISOString(), checks: out }));
   return out;

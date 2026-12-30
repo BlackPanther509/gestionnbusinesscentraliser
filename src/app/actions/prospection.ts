@@ -93,7 +93,10 @@ export async function suggestRepliesAction(leadId: string) {
 export async function syncInboxAction() {
   await requireSection("prospection");
   let n = 0;
-  if (await getConfig("INSTAGRAM_DM_TOKEN")) {
+  const { usesMeta, missingForMessages } = await import("@/lib/integrations/instagram");
+  if (await usesMeta()) {
+    const missing = await missingForMessages();
+    if (missing.length) redirect(`/prospection/inbox?error=${encodeURIComponent(`Messages Instagram : il manque ${missing.join(" et ")}. À coller dans Réglages → Intégrations → « Messages Instagram (en direct avec Meta, gratuit) ».`)}`);
     let late = "";
     try {
       const { subscribeInstagram, syncInstagramMessages } = await import("@/lib/integrations/instagram");

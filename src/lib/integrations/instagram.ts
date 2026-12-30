@@ -15,6 +15,17 @@ async function dmToken() {
   return (await getConfig("INSTAGRAM_DM_TOKEN")) || (await requireConfig("META_ACCESS_TOKEN"));
 }
 
+/** Vrai dès qu'un compte est choisi pour les messages : tout passe par Meta, Unipile n'est plus appelé. */
+export const usesMeta = async () => !!((await getConfig("INSTAGRAM_DM_TOKEN")) || (await getConfig("INSTAGRAM_DM_ID")));
+
+/** Ce qu'il manque encore pour recevoir les messages, en clair. */
+export async function missingForMessages() {
+  const m: string[] = [];
+  if (!(await getConfig("INSTAGRAM_DM_TOKEN"))) m.push("le jeton des messages Instagram");
+  if (!(await getConfig("META_APP_SECRET"))) m.push("la clé secrète de l'app Meta");
+  return m;
+}
+
 /** Compte dont on lit les messages : peut être différent du compte suivi pour les statistiques. */
 async function dmAccount() {
   return ((await getConfig("INSTAGRAM_DM_ID")) || (await requireConfig("INSTAGRAM_BUSINESS_ID"))).trim();

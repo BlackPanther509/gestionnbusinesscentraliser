@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { PageHeader, Badge, Empty, Notice, Avatar } from "@/components/ui";
 import { Submit, AutoForm } from "@/components/forms";
 import { syncInboxAction, changeLeadStatus, transferConversationAction, ignoreConversation, restoreConversation, replyConversation } from "@/app/actions/prospection";
+import { usesMeta } from "@/lib/integrations/instagram";
 import { getConfig } from "@/lib/config";
 import { LEAD_STATUS_LABEL, PLATFORM_LABEL, dateTimeFr, cn } from "@/lib/utils";
 import { Composer } from "./composer";
@@ -34,7 +35,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
     vue !== "pipeline" ? db.conversation.findMany({ where: convWhere, orderBy: { lastMessageAt: "desc" }, take: 200 }) : Promise.resolve([]),
     db.conversation.count({ where: { status: "PENDING" } }),
     db.conversation.count({ where: { status: "IGNORED" } }),
-    getConfig("INSTAGRAM_DM_TOKEN").then((v) => v || getConfig("UNIPILE_API_KEY")),
+    usesMeta().then((v) => (v ? "meta" : getConfig("UNIPILE_API_KEY"))),
     db.user.findMany({ where: { active: true, role: { not: "DELIVERY" } }, select: { id: true, name: true } }),
   ]);
   const current = vue === "pipeline" && sp.lead ? await db.lead.findUnique({ where: { id: sp.lead }, include: { messages: { orderBy: { sentAt: "asc" }, include: { author: true } }, setter: true } }) : null;

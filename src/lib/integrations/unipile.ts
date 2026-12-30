@@ -2,6 +2,8 @@ import { db } from "../db";
 import { requireConfig, appUrl, webhookToken, getConfig, setConfig } from "../config";
 import type { Platform } from "@prisma/client";
 
+const EXPIRED = "Cette conversation passait par Unipile, dont l'essai est terminé. Réponds depuis l'app Instagram.";
+
 async function base() {
   const dsn = (await requireConfig("UNIPILE_DSN")).replace(/^https?:\/\//, "").replace(/\/$/, "");
   return { url: `https://${dsn}/api/v1`, key: await requireConfig("UNIPILE_API_KEY") };
@@ -10,7 +12,7 @@ async function base() {
 async function uni(path: string, init: RequestInit = {}) {
   const b = await base();
   const r = await fetch(b.url + path, { ...init, headers: { "X-API-KEY": b.key, accept: "application/json", ...(init.headers || {}) } });
-  if (!r.ok) throw new Error(`Unipile ${r.status}: ${await r.text()}`);
+  if (!r.ok) throw new Error(r.status === 401 ? EXPIRED : `Unipile ${r.status}: ${await r.text()}`);
   return r.json();
 }
 
@@ -96,7 +98,7 @@ export async function sendUnipileMessage(chatId: string, text: string) {
   const fd = new FormData();
   fd.set("text", text);
   const r = await fetch(`${b.url}/chats/${chatId}/messages`, { method: "POST", headers: { "X-API-KEY": b.key }, body: fd });
-  if (!r.ok) throw new Error(`Unipile ${r.status}: ${await r.text()}`);
+  if (!r.ok) throw new Error(r.status === 401 ? EXPIRED : `Unipile ${r.status}: ${await r.text()}`);
   return r.json() as Promise<{ message_id?: string }>;
 }
 
