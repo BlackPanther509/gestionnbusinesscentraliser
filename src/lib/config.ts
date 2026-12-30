@@ -27,6 +27,10 @@ export const INTEGRATIONS = [
     { key: "META_ACCESS_TOKEN", label: "Token d'accès long (Page/Instagram)", secret: true, help: "developers.facebook.com → app Business → instagram_basic, instagram_manage_insights, instagram_content_publish, pages_read_engagement" },
     { key: "INSTAGRAM_BUSINESS_ID", label: "ID du compte Instagram Business", secret: false, help: "Graph API Explorer : me/accounts?fields=instagram_business_account" },
   ]},
+  { group: "Messages Instagram (en direct avec Meta, gratuit)", keys: [
+    { key: "INSTAGRAM_DM_TOKEN", label: "Jeton des messages Instagram", secret: true, help: "developers.facebook.com → ton app → Cas d'utilisation → Instagram → API setup with Unified login → 2. Générez des tokens d'accès" },
+    { key: "META_APP_SECRET", label: "Clé secrète de l'app Meta", secret: true, help: "developers.facebook.com → ton app → Paramètres de l'app → Général → Clé secrète. Webhook : {APP_URL}/api/webhooks/instagram" },
+  ]},
   { group: "Publicité Meta (Ads Manager — Facebook & Instagram Ads)", keys: [
     { key: "META_ADS_ACCOUNT_ID", label: "ID du compte publicitaire (act_…)", secret: false, help: "Gestionnaire de publicités → menu des comptes → numéro du compte. Paramètres d'URL à mettre sur tes pubs : utm_source=facebook&utm_medium=ads&utm_campaign={{campaign.name}}&utm_content={{ad.id}}" },
     { key: "META_ADS_TOKEN", label: "Token avec la permission ads_read", secret: true, help: "Utilisateur système Business Manager (n'expire pas) ou token long. Si vide, le token Instagram ci-dessus est utilisé." },

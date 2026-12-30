@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireSection } from "@/lib/auth";
 import { recordMessage, sendUnipileMessage, syncUnipile } from "@/lib/integrations/unipile";
+import { isMetaChat, sendInstagramMessage } from "@/lib/integrations/instagram";
 import { suggestReplies, runAgent } from "@/lib/agents";
 import { getConfig } from "@/lib/config";
 import { s, so, d, msg } from "./_h";
@@ -57,7 +58,10 @@ export async function deleteLead(id: string) {
   redirect("/prospection/pipeline");
 }
 
-/** Envoi d'un message : via Unipile si la conversation est connectée, sinon simple journalisation. */
+/** Envoi : en direct par Meta pour les conversations Instagram « ig: », sinon par Unipile. */
+const deliver = (chatId: string, text: string) => (isMetaChat(chatId) ? sendInstagramMessage(chatId, text) : sendUnipileMessage(chatId, text));
+
+/** Envoi d'un message : via Meta ou Unipile si la conversation est connectée, sinon simple journalisation. */
 export async function sendMessage(fd: FormData) {
   const me = await requireSection("prospection");
   const lead = await db.lead.findUniqueOrThrow({ where: { id: s(fd, "leadId") } });
@@ -65,8 +69,8 @@ export async function sendMessage(fd: FormData) {
   const direction = s(fd, "direction") || "OUT";
   if (!text) return;
   try {
-    if (direction === "OUT" && lead.externalChatId && (await getConfig("UNIPILE_API_KEY")) && fd.get("logOnly") === null) {
-      const r = await sendUnipileMessage(lead.externalChatId, text);
+    if (direction === "OUT" && lead.externalChatId && (isMetaChat(lead.externalChatId) || (await getConfig("UNIPILE_API_KEY"))) && fd.get("logOnly") === null) {
+      const r = await deliver(lead.externalChatId, text);
       await recordMessage({ chatId: lead.externalChatId, platform: lead.channel, name: lead.name, text, outgoing: true, externalId: r.message_id || null, at: new Date(), authorId: me.id });
     } else {
       const chatId = lead.externalChatId || `manual-${lead.id}`;
@@ -89,6 +93,23 @@ export async function suggestRepliesAction(leadId: string) {
 export async function syncInboxAction() {
   await requireSection("prospection");
   let n = 0;
+  if (await getConfig("INSTAGRAM_DM_TOKEN")) {
+    let late = "";
+    try {
+      const { subscribeInstagram, syncInstagramMessages } = await import("@/lib/integrations/instagram");
+      const { messagesSince } = await import("@/lib/integrations/unipile");
+      const { syncYouTubeComments } = await import("@/lib/conversations");
+      await runAgent("synchro-messagerie", async () => {
+        await messagesSince();
+        await subscribeInstagram();
+        n = await syncInstagramMessages().catch((e) => { late = ` Rattrapage impossible pour l'instant : ${msg(e)}`; return 0; });
+        n += await syncYouTubeComments().catch(() => 0);
+        return `réception Instagram active · ${n} nouveau(x) message(s)${late}`;
+      });
+    } catch (e) { redirect(`/prospection/inbox?error=${encodeURIComponent(msg(e))}`); }
+    revalidatePath("/prospection/inbox");
+    redirect(`/prospection/inbox?vue=trier&notice=${encodeURIComponent(`Réception Instagram active : chaque nouveau message arrive dans « À trier ».${n ? ` ${n} message(s) récupéré(s).` : ""}${late}`)}`);
+  }
   try {
     const { unipileAccounts } = await import("@/lib/integrations/unipile");
     const accs = (await unipileAccounts()).filter((a) => !/LINKEDIN/i.test(a.type || ""));
@@ -137,7 +158,7 @@ export async function replyConversation(fd: FormData) {
   if (!text) redirect(`/prospection/inbox?vue=trier&conv=${conv.id}`);
   if (conv.platform === "YOUTUBE") redirect(`/prospection/inbox?vue=trier&conv=${conv.id}&error=${encodeURIComponent("Les réponses aux commentaires YouTube se font depuis YouTube Studio.")}`);
   try {
-    const r = await sendUnipileMessage(conv.externalChatId, text);
+    const r = await deliver(conv.externalChatId, text);
     const { storeConversationMessage } = await import("@/lib/conversations");
     await storeConversationMessage({ chatId: conv.externalChatId, platform: conv.platform, name: conv.name, text, outgoing: true, externalId: r.message_id || null, at: new Date() });
   } catch (e) { redirect(`/prospection/inbox?vue=trier&conv=${conv.id}&error=${encodeURIComponent(msg(e))}`); }

@@ -98,6 +98,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 text-sm">
               <div><div className="label">Stripe → Développeurs → Webhooks</div><CopyField value={`${base}/api/webhooks/stripe`} /></div>
               <div><div className="label">Fathom → Settings → API → Webhook</div><CopyField value={`${base}/api/webhooks/fathom?token=${token}`} /></div>
+              <div><div className="label">Meta → Instagram → Configurez les webhooks → URL de rappel</div><CopyField value={`${base}/api/webhooks/instagram`} /></div>
+              <div><div className="label">Meta → Instagram → Configurez les webhooks → Vérifier le token</div><CopyField value={token} /></div>
               <div><div className="label">Unipile → Webhooks (messaging)</div><CopyField value={`${base}/api/webhooks/unipile?token=${token}`} /></div>
               <div><div className="label">Leads depuis Zapier / Make / site (POST JSON)</div><CopyField value={`${base}/api/webhooks/lead?token=${token}`} /></div>
               <div><div className="label">Calendly</div><form action={setupCalendlyAction}><Submit className="btn-ghost" pendingText="Création…">Créer le webhook Calendly automatiquement</Submit></form></div>

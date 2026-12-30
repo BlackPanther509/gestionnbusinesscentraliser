@@ -41,6 +41,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ job: str
     if (await getConfig("MERCURY_API_TOKEN")) await step("synchro-mercury", async () => { const { syncMercury } = await import("@/lib/integrations/mercury"); return `${await syncMercury()} opérations Mercury`; });
     if (await getConfig("AIRWALLEX_API_KEY")) await step("synchro-airwallex", async () => { const { syncAirwallex } = await import("@/lib/integrations/airwallex"); return `${await syncAirwallex()} opérations Airwallex`; });
     if (await getConfig("META_ADS_ACCOUNT_ID")) await step("synchro-ads", () => syncMetaAds(3));
+    if (await getConfig("INSTAGRAM_DM_TOKEN")) await step("synchro-instagram-dm", async () => { const { syncInstagramMessages } = await import("@/lib/integrations/instagram"); return `${await syncInstagramMessages()} message(s) Instagram`; });
     if (await getConfig("UNIPILE_API_KEY")) await step("synchro-messagerie", async () => { const { syncUnipile } = await import("@/lib/integrations/unipile"); const { syncYouTubeComments } = await import("@/lib/conversations"); return `${await syncUnipile()} messages, ${await syncYouTubeComments().catch(() => 0)} commentaires YouTube`; });
     // compte rendu bancaire : chaque lundi matin, pour la semaine écoulée (lundi → dimanche)
     if (new Date().getDay() === 1 && (await getConfig("RESEND_API_KEY"))) await step("compte-rendu-banque", async () => { const { sendWeeklyReport } = await import("@/lib/comptable"); return sendWeeklyReport(); });

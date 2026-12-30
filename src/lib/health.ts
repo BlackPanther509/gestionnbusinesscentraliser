@@ -80,6 +80,19 @@ export async function runHealthChecks(): Promise<Check[]> {
     return r.ok ? { ok: true, detail: `@${r.body?.username} · ${r.body?.followers_count ?? "?"} abonnés` } : { ok: false, detail: `Refusé par Meta : ${errOf(r.body)}`, fix: "Token expiré ? Génère un token longue durée (ou un utilisateur système) avec instagram_basic et instagram_manage_insights." };
   });
 
+  const dmTok = await c("INSTAGRAM_DM_TOKEN");
+  if (dmTok) await safe("INSTAGRAM_DM_TOKEN", "Messages Instagram (direct Meta)", async () => {
+    if (!ig) return { ok: false, detail: "Jeton présent mais ID du compte Instagram Business manquant." };
+    if (!(await c("META_APP_SECRET"))) return { ok: false, detail: "Clé secrète de l'app Meta manquante : les messages reçus sont refusés.", fix: "developers.facebook.com → ton app → Paramètres de l'app → Général → Clé secrète." };
+    const h = { Authorization: `Bearer ${dmTok}` };
+    const r = await get(`https://graph.facebook.com/v25.0/${ig}?fields=username`, h);
+    if (!r.ok) return { ok: false, detail: `Refusé par Meta : ${errOf(r.body)}`, fix: "Génère un nouveau jeton dans ton app Meta (Instagram → étape 2)." };
+    const sub = await get(`https://graph.facebook.com/v25.0/${ig}/subscribed_apps`, h);
+    if (!((sub.body?.data as unknown[]) || []).length) return { ok: false, detail: "Jeton valide, réception pas encore activée.", fix: "Prospection → Messagerie → « Activer la réception des messages »." };
+    const last = await c("INSTAGRAM_DM_LAST");
+    return { ok: true, detail: `@${r.body?.username} · ${last ? `dernier message reçu le ${new Date(last).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}` : "réception activée, aucun message reçu pour l'instant"}` };
+  });
+
   const adsTok = (await c("META_ADS_TOKEN")) || metaTok, adsAcc = await c("META_ADS_ACCOUNT_ID");
   if (adsTok && adsAcc) await safe("META_ADS_ACCOUNT_ID", "Ads Manager", async () => {
     const ids = adsAcc.split(/[\s,;]+/).filter(Boolean).map((x) => (x.startsWith("act_") ? x : `act_${x}`));
@@ -110,7 +123,7 @@ export async function runHealthChecks(): Promise<Check[]> {
   });
 
   const uniKey = await c("UNIPILE_API_KEY"), dsn = (await c("UNIPILE_DSN")).replace(/^https?:\/\//, "").replace(/\/$/, "");
-  if (uniKey) await safe("UNIPILE_API_KEY", "Messagerie (Instagram, Facebook)", async () => {
+  if (uniKey && !dmTok) await safe("UNIPILE_API_KEY", "Messagerie (Instagram, Facebook)", async () => {
     if (!dsn) return { ok: false, detail: "DSN Unipile manquant." };
     const r = await get(`https://${dsn}/api/v1/accounts`, { "X-API-KEY": uniKey });
     if (!r.ok) return { ok: false, detail: `Refusé par Unipile (${r.status}) : ${errOf(r.body)}` };
@@ -142,7 +155,7 @@ export async function runHealthChecks(): Promise<Check[]> {
   });
 
   const msgs = await db.message.count().catch(() => 0);
-  if (uniKey && !msgs) out.push({ key: "UNIPILE_SYNC", label: "Messages importés", ok: false, detail: "Aucun message importé pour l'instant.", fix: "Prospection → Messagerie → « Connecter et importer »." });
+  if (uniKey && !dmTok && !msgs) out.push({ key: "UNIPILE_SYNC", label: "Messages importés", ok: false, detail: "Aucun message importé pour l'instant.", fix: "Prospection → Messagerie → « Connecter et importer »." });
 
   await setConfig("INTEGRATION_HEALTH", JSON.stringify({ at: new Date().toISOString(), checks: out }));
   return out;

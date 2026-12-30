@@ -34,7 +34,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
     vue !== "pipeline" ? db.conversation.findMany({ where: convWhere, orderBy: { lastMessageAt: "desc" }, take: 200 }) : Promise.resolve([]),
     db.conversation.count({ where: { status: "PENDING" } }),
     db.conversation.count({ where: { status: "IGNORED" } }),
-    getConfig("UNIPILE_API_KEY"),
+    getConfig("INSTAGRAM_DM_TOKEN").then((v) => v || getConfig("UNIPILE_API_KEY")),
     db.user.findMany({ where: { active: true, role: { not: "DELIVERY" } }, select: { id: true, name: true } }),
   ]);
   const current = vue === "pipeline" && sp.lead ? await db.lead.findUnique({ where: { id: sp.lead }, include: { messages: { orderBy: { sentAt: "asc" }, include: { author: true } }, setter: true } }) : null;
