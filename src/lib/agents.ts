@@ -1,5 +1,6 @@
 import { db } from "./db";
 import { BRIEF, numOf, dayOf, numbered, sheet } from "@/lib/content-plan";
+import { shownAccounts } from "./integrations/social";
 import { ask, parseJson, aiError } from "./ai";
 import { getConfig } from "./config";
 import { EXPENSE_CATEGORIES, eur, daysAgo, dateFr, LEAD_STATUS_LABEL, pct } from "./utils";
@@ -115,7 +116,7 @@ export async function generateContentIdeas(count = 7, auto = false) {
   if (auto && waiting >= 14) return `Rien de nouveau : ${waiting} contenus numérotés attendent encore d'être tournés`;
   const last = seq.length ? numOf(seq[seq.length - 1].title) : 0;
   const day = Math.max(0, ...seq.map((i) => dayOf(i.body))) + 1;
-  const posts = await db.post.findMany({ where: { publishedAt: { gte: daysAgo(90) } }, include: { account: true }, orderBy: { views: "desc" }, take: 15 });
+  const posts = await db.post.findMany({ where: { publishedAt: { gte: daysAgo(90) }, account: await shownAccounts() }, include: { account: true }, orderBy: { views: "desc" }, take: 15 });
   const kb = await knowledge(["Contenu", "Offres"], 15000);
   const txt = await ask(
     `Tu es le stratège contenu de Tenacity Circle. Propose la journée ${day} : ${count} contenus à tourner, dans l'ordre de sortie.
@@ -199,7 +200,7 @@ export async function businessSnapshot() {
     db.payment.findMany({ where: { paidAt: { gte: from }, status: "succeeded" } }),
     db.client.findMany({ where: { status: { in: ["ONBOARDING", "ACTIVE"] } }, include: { offer: true } }),
     db.transaction.findMany({ where: { date: { gte: from } } }),
-    db.post.findMany({ where: { publishedAt: { gte: from } }, include: { account: true }, orderBy: { views: "desc" }, take: 5 }),
+    db.post.findMany({ where: { publishedAt: { gte: from }, account: await shownAccounts() }, include: { account: true }, orderBy: { views: "desc" }, take: 5 }),
   ]);
   const showed = appts.filter((a) => a.status === "SHOWED").length;
   const won = appts.filter((a) => a.outcome === "WON").length;

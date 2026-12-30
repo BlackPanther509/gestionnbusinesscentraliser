@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { shownAccounts } from "@/lib/integrations/social";
 import { db } from "@/lib/db";
 import { PageHeader, Card, Badge, Empty, Stat } from "@/components/ui";
 import { Since } from "@/components/since";
@@ -17,7 +18,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
   if (!lead) notFound();
   const [users, links, posts] = await Promise.all([
     db.user.findMany({ where: { active: true } }), db.trackingLink.findMany(),
-    db.post.findMany({ orderBy: { publishedAt: "desc" }, take: 60, include: { account: { select: { platform: true } } } }),
+    db.post.findMany({ where: { account: await shownAccounts() }, orderBy: { publishedAt: "desc" }, take: 60, include: { account: { select: { platform: true } } } }),
   ]);
   const paid = lead.deals.flatMap((d) => d.payments).filter((p) => p.status === "succeeded").reduce((s, p) => s + p.amount, 0);
   const contracted = lead.deals.reduce((s, d) => s + d.amountContracted, 0);

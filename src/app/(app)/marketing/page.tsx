@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { PageHeader, Card, Stat, Grid, Badge, Empty, RangePicker } from "@/components/ui";
 import { LineC } from "@/components/charts";
 import { Submit } from "@/components/forms";
+import { shownAccounts } from "@/lib/integrations/social";
 import { syncSocialAction, addManualPost, deletePost } from "@/app/actions/marketing";
 import { num, dateFr, rangeFrom, PLATFORM_LABEL, cn } from "@/lib/utils";
 import { dayKeys } from "@/lib/metrics";
@@ -15,9 +16,10 @@ export default async function MarketingPage({ searchParams }: { searchParams: Pr
   const { from, label, days } = rangeFrom(sp.range);
   const platform = PLATFORMS.includes(sp.platform as Platform) ? (sp.platform as Platform) : undefined;
   const sort = (["views", "likes", "comments", "leads", "engagement"].includes(sp.sort || "") ? sp.sort : "views") as string;
+  const shown = await shownAccounts();
   const [accounts, posts] = await Promise.all([
-    db.socialAccount.findMany({ include: { snapshots: { where: { date: { gte: from } }, orderBy: { date: "asc" } } }, orderBy: { platform: "asc" } }),
-    db.post.findMany({ where: { publishedAt: { gte: from }, ...(sp.compte ? { accountId: sp.compte } : platform ? { account: { platform } } : {}) }, include: { account: true, _count: { select: { leads: true } } } }),
+    db.socialAccount.findMany({ where: shown, include: { snapshots: { where: { date: { gte: from } }, orderBy: { date: "asc" } } }, orderBy: { platform: "asc" } }),
+    db.post.findMany({ where: { publishedAt: { gte: from }, ...(sp.compte ? { accountId: sp.compte } : {}), account: { AND: [shown, platform && !sp.compte ? { platform } : {}] } }, include: { account: true, _count: { select: { leads: true } } } }),
   ]);
   const eng = (p: (typeof posts)[number]) => (p.views ? ((p.likes + p.comments + p.shares + p.saves) / p.views) * 100 : 0);
   const sorted = [...posts].sort((a, b) => sort === "leads" ? b._count.leads - a._count.leads : sort === "engagement" ? eng(b) - eng(a) : (b[sort as "views"] as number) - (a[sort as "views"] as number));

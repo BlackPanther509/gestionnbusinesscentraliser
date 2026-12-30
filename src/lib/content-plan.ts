@@ -1,5 +1,5 @@
 /**
- * Plan de tournage Tenacity Circle (@tedd.ummiz).
+ * Plan de tournage Tenacity Circle (@tedd.metaelite).
  * Une seule source pour : les contenus à tourner (PLAN) et le cadre que l'IA doit suivre (BRIEF).
  * Les crochets [..] sont des faits que seul Teddy peut donner : ne jamais les remplacer par une invention.
  */

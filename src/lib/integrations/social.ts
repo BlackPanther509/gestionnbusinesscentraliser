@@ -45,6 +45,12 @@ export async function instagramIds() {
   return [...new Set([main, ...extra.split(/[\s,;]+/)].map((x) => x.trim()).filter(Boolean))];
 }
 
+/** Filtre d'affichage : un compte Instagram retiré des Réglages est masqué partout, son historique reste en base. */
+export async function shownAccounts() {
+  if (!(await getConfig("INSTAGRAM_BUSINESS_ID"))) return {};
+  return { OR: [{ platform: { not: "INSTAGRAM" as Platform } }, { externalId: null }, { externalId: { in: await instagramIds() } }] };
+}
+
 /** Statistiques de tous les comptes suivis. Un compte refusé par Meta ne bloque pas les autres. */
 export async function syncInstagram() {
   let n = 0;
