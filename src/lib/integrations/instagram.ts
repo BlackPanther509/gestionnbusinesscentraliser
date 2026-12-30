@@ -55,11 +55,11 @@ export async function validSignature(raw: string, header: string | null) {
 type Attachment = { type?: string };
 type IgMessaging = {
   sender?: { id?: string }; recipient?: { id?: string }; timestamp?: number;
-  message?: { mid?: string; text?: string; is_echo?: boolean; is_self?: boolean; is_deleted?: boolean; attachments?: Attachment[]; reply_to?: { story?: unknown } };
+  message?: { mid?: string; text?: string; is_echo?: boolean; is_self?: boolean; is_deleted?: boolean; is_unsupported?: boolean; attachments?: Attachment[]; reply_to?: { story?: unknown } };
 };
 
 const KIND: Record<string, string> = { image: "Photo", video: "Vidéo", audio: "Message vocal", file: "Fichier", share: "Publication partagée", ig_post: "Publication partagée", ig_reel: "Reel partagé", reel: "Reel partagé", story_mention: "Mention dans sa story", sticker: "Sticker" };
-const textOf = (text?: string, att?: Attachment[]) => text || (att?.length ? att.map((a) => `[${KIND[a.type || ""] || "Pièce jointe"}]`).join(" ") : "");
+const textOf = (text?: string, att?: Attachment[]) => text || (att?.length ? att.map((a) => `[${KIND[a.type || ""] || "Pièce jointe"}]`).join(" ") : "[Contenu partagé ou non lisible ici : ouvre-le dans Instagram]");
 
 /** Nom et pseudo : lus une seule fois, à la première prise de contact. */
 async function person(id: string) {
@@ -170,8 +170,8 @@ export async function autoSync() {
 export async function seenByMeta() {
   const v = await getConfig("INSTAGRAM_DM_SEEN");
   if (!v) return "";
-  const s = JSON.parse(v) as { conversations: number; last: string | null };
-  return `Meta donne accès à ${s.conversations} conversation(s)${s.last ? `, dernier message le ${new Date(s.last).toLocaleString("fr-FR", { timeZone: "Asia/Jakarta", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })} (Jakarta)` : ""}.`;
+  const s = JSON.parse(v) as { conversations: number; last: string | null; names?: string[] };
+  return `Meta donne accès à ${s.conversations} conversation(s)${s.names?.length ? ` (${s.names.join(", ")})` : ""}${s.last ? `, dernier message le ${new Date(s.last).toLocaleString("fr-FR", { timeZone: "Asia/Jakarta", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })} (Jakarta)` : ""}.`;
 }
 
 type IgConv = { participants?: { data?: { id: string; username?: string }[] }; messages?: { data?: { id: string; created_time: string; message?: string; from?: { id?: string; username?: string }; attachments?: { data?: Attachment[] } }[] } };
@@ -180,10 +180,10 @@ type IgConv = { participants?: { data?: { id: string; username?: string }[] }; m
 export async function syncInstagramMessages() {
   const ig = await dmAccount();
   const me = (await call(`${ig}?fields=username`)) as { username?: string };
-  const r = (await call(`${ig}/conversations?platform=instagram&limit=25&fields=${encodeURIComponent("participants,messages.limit(20){id,created_time,from,message,attachments}")}`)) as { data?: IgConv[] };
+  const r = (await call(`${ig}/conversations?platform=instagram&limit=25&fields=${encodeURIComponent("participants,messages.limit(20){id,created_time,from,message,attachments,is_unsupported}")}`)) as { data?: IgConv[] };
   const since = await messagesSince();
   const all = (r.data || []).flatMap((c) => c.messages?.data || []).map((m) => m.created_time).sort((a, b) => +new Date(b) - +new Date(a));
-  await setConfig("INSTAGRAM_DM_SEEN", JSON.stringify({ conversations: (r.data || []).length, last: all[0] || null }));
+  await setConfig("INSTAGRAM_DM_SEEN", JSON.stringify({ conversations: (r.data || []).length, last: all[0] || null, names: (r.data || []).map((c) => c.participants?.data?.find((p) => p.username !== me.username && p.id !== ig)?.username || "sans pseudo").slice(0, 5) }));
   let n = 0;
   for (const c of r.data || []) {
     const other = c.participants?.data?.find((p) => p.username !== me.username && p.id !== ig);

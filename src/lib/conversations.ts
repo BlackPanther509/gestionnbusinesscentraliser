@@ -23,8 +23,8 @@ export async function storeConversationMessage(m: Incoming) {
     data: {
       ...(newer ? { lastMessageAt: m.at, lastText: `${m.outgoing ? "Toi : " : ""}${m.text}`.slice(0, 200) } : {}),
       ...(m.outgoing ? { unread: 0 } : { unread: { increment: 1 } }),
-      // une conversation ignorée qui reçoit un nouveau message revient à trier
-      ...(!m.outgoing && conv.status === "IGNORED" ? { status: "PENDING" } : {}),
+      // une conversation ignorée revient à trier dès qu'il s'y passe quelque chose, des deux côtés
+      ...(newer && conv.status === "IGNORED" ? { status: "PENDING" } : {}),
     },
   });
 }
