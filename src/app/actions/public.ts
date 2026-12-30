@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { hashPassword, createSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { s } from "./_h";
+import { tooManyByIp } from "@/lib/throttle";
 import type { Platform } from "@prisma/client";
 import { adFromUtm } from "@/lib/integrations/ads";
 
@@ -14,12 +15,13 @@ type Field = { id: string; label: string; type: string; required: boolean };
 export async function submitForm(slug: string, _: unknown, fd: FormData) {
   const form = await db.form.findUnique({ where: { slug } });
   if (!form || !form.active) return { error: "Formulaire indisponible" };
+  if (await tooManyByIp("formulaire", 15)) return { error: "Trop d'envois. Réessaie dans quelques minutes." };
   const fields = form.fields as Field[];
   const data: Record<string, string> = {};
   for (const f of fields) {
     const v = s(fd, f.id) || fd.getAll(f.id).map(String).join(", ");
     if (f.required && !v) return { error: `« ${f.label} » est requis` };
-    data[f.label] = v;
+    data[f.label] = v.slice(0, 5000);
   }
   const email = fields.find((f) => f.type === "email") ? data[fields.find((f) => f.type === "email")!.label] : null;
   const nameField = fields.find((f) => /nom|name|prénom/i.test(f.label));
@@ -37,7 +39,8 @@ export async function submitForm(slug: string, _: unknown, fd: FormData) {
 }
 
 export async function signContract(token: string, _: unknown, fd: FormData) {
-  const c = await db.client.findUnique({ where: { portalToken: token } });
+  if (await tooManyByIp("contrat", 15)) return { error: "Trop d'essais. Réessaie dans quelques minutes." };
+  const c = token ? await db.client.findUnique({ where: { portalToken: token } }) : null;
   if (!c) return { error: "Lien invalide" };
   if (c.contractSignedAt) return { ok: true };
   const name = s(fd, "name");
@@ -53,9 +56,10 @@ export async function signContract(token: string, _: unknown, fd: FormData) {
 }
 
 export async function submitClientRequest(token: string, _: unknown, fd: FormData) {
-  const c = await db.client.findUnique({ where: { portalToken: token } });
+  if (await tooManyByIp("demande", 15)) return { error: "Trop d'envois. Réessaie dans quelques minutes." };
+  const c = token ? await db.client.findUnique({ where: { portalToken: token } }) : null;
   if (!c) return { error: "Lien invalide" };
-  const message = s(fd, "message");
+  const message = s(fd, "message").slice(0, 5000);
   if (!message) return { error: "Message vide" };
   await db.clientRequest.create({ data: { clientId: c.id, message } });
   return { ok: true };
@@ -63,6 +67,7 @@ export async function submitClientRequest(token: string, _: unknown, fd: FormDat
 
 /** Activation d'un compte invité : le membre choisit son mot de passe puis est connecté. */
 export async function acceptInvite(token: string, _: unknown, fd: FormData) {
+  if (await tooManyByIp("invitation", 10)) return { error: "Trop d'essais. Réessaie dans quelques minutes." };
   const u = token ? await db.user.findFirst({ where: { inviteToken: token, active: true } }) : null;
   if (!u || (u.invitedAt && Date.now() - u.invitedAt.getTime() > 14 * 864e5)) return { error: "Ce lien d'invitation n'est plus valide (14 jours max). Demande une nouvelle invitation." };
   const pw = s(fd, "password");

@@ -1,3 +1,4 @@
+import { TwoFactor } from "@/components/mfa";
 import { headers } from "next/headers";
 /* eslint-disable @next/next/no-img-element -- photos de profil en data URL */
 import { db } from "@/lib/db";
@@ -48,9 +49,14 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <AvatarUpload current={me.avatarUrl} name={me.name} />
             <div><label className="label">Nom affiché</label><input name="name" defaultValue={me.name} className="input" /></div>
             <div><label className="label">Email</label><input value={me.email} disabled className="input opacity-70" /></div>
-            <div><label className="label">Nouveau mot de passe (laisser vide pour ne pas changer)</label><input name="password" type="password" minLength={8} className="input" autoComplete="new-password" /></div>
+            <div><label className="label">Nouveau mot de passe, 10 caractères minimum (laisser vide pour ne pas changer)</label><input name="password" type="password" minLength={10} className="input" autoComplete="new-password" /></div>
+            <div><label className="label">Mot de passe actuel (seulement pour changer de mot de passe)</label><input name="current" type="password" className="input" autoComplete="current-password" /></div>
             <div><Submit>Enregistrer mon profil</Submit></div>
           </form>
+          <div className="mt-5 border-t border-zinc-200 pt-4">
+            <div className="mb-2 text-[13px] font-semibold">Double authentification</div>
+            <TwoFactor enabled={!!me.totpEnabledAt} left={me.backupCodes.length} />
+          </div>
           <div className="mt-5 border-t border-zinc-200 pt-4">
             <div className="text-[13px] font-semibold">Sécurité</div>
             <p className="mt-1 text-[12.5px] text-muted">Téléphone perdu ou doute sur un appareil ? Déconnecte ton compte partout. Changer ton mot de passe le fait aussi automatiquement.</p>

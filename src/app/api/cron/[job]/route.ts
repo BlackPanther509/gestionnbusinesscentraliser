@@ -5,6 +5,7 @@ import { syncFathom } from "@/lib/integrations/fathom";
 import { db } from "@/lib/db";
 import { sendStaleLeadAlerts } from "@/lib/alerts";
 import { syncMetaAds } from "@/lib/integrations/ads";
+import { same } from "@/lib/totp";
 import { getConfig } from "@/lib/config";
 
 export const maxDuration = 300;
@@ -13,7 +14,7 @@ async function authorized(req: Request) {
   const secret = process.env.CRON_SECRET || (await getConfig("CRON_SECRET"));
   if (!secret) return false;
   const url = new URL(req.url);
-  return req.headers.get("authorization") === `Bearer ${secret}` || url.searchParams.get("secret") === secret;
+  return same(req.headers.get("authorization") || "", `Bearer ${secret}`) || same(url.searchParams.get("secret") || "", secret);
 }
 
 /** /api/cron/hourly : publications programmées, relances, synchro réseaux

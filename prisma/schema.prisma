@@ -31,6 +31,11 @@ model User {
   inviteToken      String?
   invitedAt        DateTime?
   joinedAt         DateTime?
+  totpSecret       String? // double authentification : clé chiffrée
+  totpEnabledAt    DateTime? // null = pas encore activée
+  totpLastStep     Int      @default(0) // un code ne sert qu'une fois
+  backupCodes      String[] @default([]) // codes de secours, hachés
+  knownDevices     String[] @default([]) // empreintes des appareils déjà vus (alerte de connexion)
   sessionVersion   Int      @default(0) // incrémenté = toutes les sessions de ce membre sont révoquées
   createdAt        DateTime @default(now())
 
@@ -521,7 +526,7 @@ model Client {
   endDate            DateTime?
   hoursIncluded      Float             @default(0)
   objectives         String            @default("")
-  portalToken        String            @unique @default(cuid())
+  portalToken        String            @unique @default(uuid())
   contractBody       String?
   contractSentAt     DateTime?
   contractSignedAt   DateTime?

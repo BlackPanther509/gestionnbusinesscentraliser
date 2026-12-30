@@ -3,7 +3,11 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { randomBytes } from "node:crypto";
-import { requireUser, requireOwner, isOwner, hashPassword, revokeSessions, createSession } from "@/lib/auth";
+import QRCode from "qrcode";
+import { decrypt, encrypt } from "@/lib/crypto";
+import { checkSecondFactor, hashBackup, matchStep, newBackupCodes, newSecret } from "@/lib/totp";
+import { tooMany } from "@/lib/throttle";
+import { requireUser, requireOwner, isOwner, hashPassword, verifyPassword, revokeSessions, createSession } from "@/lib/auth";
 import { sendEmail, emailLayout } from "@/lib/email";
 import { SECTIONS } from "@/lib/permissions";
 import { setConfig, INTEGRATIONS, appUrl } from "@/lib/config";
@@ -70,6 +74,44 @@ export async function saveSettings(fd: FormData) {
   redirect(`/reglages?tab=${tab}&notice=${encodeURIComponent(`${saved} réglage(s) enregistré(s)`)}`);
 }
 
+type Mfa = { error?: string; qr?: string; secret?: string; codes?: string[]; off?: boolean } | null;
+/** Étape 1 : mot de passe, puis QR code à scanner. Rien n'est activé tant qu'un code n'est pas validé. */
+export async function mfaStart(_: unknown, fd: FormData): Promise<Mfa> {
+  const me = await requireUser();
+  if (me.totpEnabledAt) return { error: "La double authentification est déjà activée." };
+  if (await tooMany(`mdp:${me.id}`, 6)) return { error: "Trop d'essais. Réessaie dans 15 minutes." };
+  if (!(await verifyPassword(s(fd, "current").slice(0, 200), me.passwordHash))) return { error: "Mot de passe incorrect" };
+  const secret = newSecret();
+  await db.user.update({ where: { id: me.id }, data: { totpSecret: encrypt(secret), totpLastStep: 0 } });
+  const label = encodeURIComponent(`Tenacity Dashboard:${me.email}`);
+  const qr = await QRCode.toDataURL(`otpauth://totp/${label}?secret=${secret}&issuer=${encodeURIComponent("Tenacity Dashboard")}`, { margin: 1, width: 220 });
+  return { qr, secret };
+}
+
+/** Étape 2 : un premier code prouve que le téléphone est bien relié. Les codes de secours ne sont montrés qu'ici. */
+export async function mfaConfirm(_: unknown, fd: FormData): Promise<Mfa> {
+  const me = await requireUser();
+  if (me.totpEnabledAt || !me.totpSecret) return { error: "Recommence depuis le début." };
+  if (await tooMany(`code:${me.id}`, 6)) return { error: "Trop de codes essayés. Réessaie dans 15 minutes." };
+  const secret = decrypt(me.totpSecret);
+  const step = secret ? matchStep(secret, s(fd, "code").replace(/\s/g, "")) : 0;
+  if (!step) return { error: "Code incorrect : vérifie l'heure de ton téléphone et réessaie." };
+  const codes = newBackupCodes();
+  await db.user.update({ where: { id: me.id }, data: { totpEnabledAt: new Date(), totpLastStep: step, backupCodes: codes.map(hashBackup) } });
+  // les sessions ouvertes sans code ne valent plus rien, sauf celle-ci
+  await revokeSessions(me.id); await createSession(me.id);
+  return { codes };
+}
+
+export async function mfaDisable(_: unknown, fd: FormData): Promise<Mfa> {
+  const me = await requireUser();
+  if (!me.totpEnabledAt) return { off: true };
+  if (await tooMany(`code:${me.id}`, 6)) return { error: "Trop d'essais. Réessaie dans 15 minutes." };
+  if (!(await verifyPassword(s(fd, "current").slice(0, 200), me.passwordHash)) || !(await checkSecondFactor(me, s(fd, "code").slice(0, 40)))) return { error: "Mot de passe ou code incorrect" };
+  await db.user.update({ where: { id: me.id }, data: { totpEnabledAt: null, totpSecret: null, backupCodes: [], totpLastStep: 0 } });
+  return { off: true };
+}
+
 /** Profil de l'utilisateur connecté : photo, nom, mot de passe. Accessible à tous les membres. */
 export async function saveProfile(fd: FormData) {
   const me = await requireUser();
@@ -84,6 +126,8 @@ export async function saveProfile(fd: FormData) {
   const pw = s(fd, "password");
   if (pw) {
     if (pw.length < 10) redirect("/reglages?tab=profil&error=Mot+de+passe+%3A+10+caract%C3%A8res+minimum");
+    if (await tooMany(`mdp:${me.id}`, 6)) redirect(`/reglages?tab=profil&error=${encodeURIComponent("Trop d'essais. Réessaie dans 15 minutes.")}`);
+    if (!(await verifyPassword(s(fd, "current").slice(0, 200), me.passwordHash))) redirect(`/reglages?tab=profil&error=${encodeURIComponent("Mot de passe actuel incorrect : rien n'a été changé.")}`);
     data.passwordHash = await hashPassword(pw);
   }
   await db.user.update({ where: { id: me.id }, data });

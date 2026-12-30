@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { handleInstagramWebhook, validSignature } from "@/lib/integrations/instagram";
+import { same } from "@/lib/totp";
 import { webhookToken } from "@/lib/config";
 
 /** Vérification demandée par Meta au moment d'enregistrer l'URL. */
 export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
-  if (q.get("hub.mode") === "subscribe" && q.get("hub.verify_token") === (await webhookToken())) return new Response(q.get("hub.challenge") || "", { status: 200, headers: { "content-type": "text/plain" } });
+  if (q.get("hub.mode") === "subscribe" && same(q.get("hub.verify_token") || "", await webhookToken())) return new Response(q.get("hub.challenge") || "", { status: 200, headers: { "content-type": "text/plain" } });
   return NextResponse.json({ error: "non autorisé" }, { status: 403 });
 }
 

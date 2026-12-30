@@ -1,3 +1,4 @@
+import { same } from "../totp";
 import crypto from "node:crypto";
 import { db } from "../db";
 import { getConfig, requireConfig } from "../config";
@@ -8,9 +9,10 @@ export async function verifyFathom(raw: string, h: Headers) {
   if (!secret) return false;
   const id = h.get("webhook-id"), ts = h.get("webhook-timestamp"), sig = h.get("webhook-signature");
   if (!id || !ts || !sig) return false;
+  if (Math.abs(Date.now() / 1000 - Number(ts)) > 300) return false; // un ancien message ne peut pas être rejoué
   const key = Buffer.from(secret.replace(/^whsec_/, ""), "base64");
   const expected = crypto.createHmac("sha256", key).update(`${id}.${ts}.${raw}`).digest("base64");
-  return sig.split(" ").some((s) => s.split(",")[1] === expected);
+  return sig.split(" ").some((s) => same(s.split(",")[1] || "", expected));
 }
 
 type FathomMeeting = {

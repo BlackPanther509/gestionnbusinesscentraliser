@@ -10,6 +10,7 @@ export async function POST(req: Request) {
     await handleStripeEvent(event);
     return NextResponse.json({ received: true });
   } catch (e) {
-    return NextResponse.json({ error: (e as Error).message }, { status: 400 });
+    console.warn("stripe webhook :", (e as Error).message);
+    return NextResponse.json({ error: "événement refusé" }, { status: 400 });
   }
 }

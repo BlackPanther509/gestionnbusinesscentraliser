@@ -25,11 +25,31 @@ export async function createSession(userId: string) {
   const token = await new SignJWT({ sub: userId, v: u?.sessionVersion ?? 0 })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime("30d")
+    .setExpirationTime("14d")
     .sign(secret());
   (await cookies()).set(COOKIE, token, {
-    httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 30,
+    httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 14,
   });
+}
+
+/** Mot de passe bon, code à 6 chiffres attendu : preuve valable 5 minutes, sans aucun accès au dashboard. */
+const PENDING = "pilotage_etape2";
+export async function startSecondStep(u: { id: string; sessionVersion: number }) {
+  const token = await new SignJWT({ sub: u.id, v: u.sessionVersion, use: "code" }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("5m").sign(secret());
+  (await cookies()).set(PENDING, token, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/login", maxAge: 300 });
+}
+export async function secondStepUser() {
+  const token = (await cookies()).get(PENDING)?.value;
+  if (!token) return null;
+  try {
+    const { payload } = await jwtVerify(token, secret(), { algorithms: ["HS256"] });
+    if (payload.use !== "code") return null;
+    const u = await db.user.findUnique({ where: { id: payload.sub as string } });
+    return u && u.active && u.sessionVersion === Number(payload.v) ? u : null;
+  } catch { return null; }
+}
+export async function endSecondStep() {
+  (await cookies()).set(PENDING, "", { path: "/login", maxAge: 0 });
 }
 
 export async function destroySession() {
@@ -40,6 +60,7 @@ export async function verifyToken(token?: string) {
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, secret(), { algorithms: ["HS256"] });
+    if (payload.use) return null; // jeton d'étape (code à 6 chiffres) : jamais une session
     return { id: payload.sub as string, v: Number(payload.v ?? 0) };
   } catch {
     return null;

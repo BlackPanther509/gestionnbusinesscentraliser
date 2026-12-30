@@ -7,6 +7,7 @@ import { adFromUtm } from "./ads";
 const API = "https://api.calendly.com";
 
 async function cal(path: string, init: RequestInit = {}) {
+  if (path.startsWith("http") && new URL(path).origin !== API) throw new Error("Calendly : adresse inattendue refusée"); // le jeton ne part que chez Calendly
   const token = await requireConfig("CALENDLY_TOKEN");
   const r = await fetch(path.startsWith("http") ? path : API + path, {
     ...init, headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...(init.headers || {}) },

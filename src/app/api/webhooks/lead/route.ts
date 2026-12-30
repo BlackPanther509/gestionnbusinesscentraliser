@@ -1,3 +1,4 @@
+import { same } from "@/lib/totp";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { webhookToken } from "@/lib/config";
@@ -8,7 +9,7 @@ import { adFromUtm } from "@/lib/integrations/ads";
  *  POST /api/webhooks/lead?token=… { name, email, phone, handle, channel, medium, hook, notes, setterEmail, link } */
 export async function POST(req: Request) {
   const url = new URL(req.url);
-  if (url.searchParams.get("token") !== (await webhookToken())) return NextResponse.json({ error: "non autorisé" }, { status: 401 });
+  if (!same(url.searchParams.get("token") || req.headers.get("x-webhook-token") || "", await webhookToken())) return NextResponse.json({ error: "non autorisé" }, { status: 401 });
   const b = await req.json();
   const channels: Platform[] = ["INSTAGRAM", "LINKEDIN", "YOUTUBE", "TIKTOK", "FACEBOOK", "EMAIL", "WEBSITE", "OTHER"];
   const channel = channels.includes(String(b.channel).toUpperCase() as Platform) ? (String(b.channel).toUpperCase() as Platform) : "OTHER";

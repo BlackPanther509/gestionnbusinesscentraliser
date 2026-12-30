@@ -28,3 +28,13 @@ export async function recordLogin(email: string, ok: boolean) {
   // ménage : on ne garde que 24 h d'historique
   if (Math.random() < 0.05) await db.loginAttempt.deleteMany({ where: { at: { lt: new Date(Date.now() - 864e5) } } });
 }
+
+/** Limite générique : vrai si l'action dépasse `max` essais pour cette clé en 15 minutes. Compte l'essai en cours. */
+export async function tooMany(key: string, max: number) {
+  const k = `x:${key}`.slice(0, 180);
+  const n = await db.loginAttempt.count({ where: { key: k, at: { gte: new Date(Date.now() - WINDOW) } } });
+  if (n >= max) return true;
+  await db.loginAttempt.create({ data: { key: k, ok: false } });
+  return false;
+}
+export const tooManyByIp = async (action: string, max: number) => tooMany(`${action}:${await clientIp()}`, max);
