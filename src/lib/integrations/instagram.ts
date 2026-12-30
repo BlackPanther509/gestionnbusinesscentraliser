@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import { db } from "../db";
-import { getConfig, requireConfig, setConfig } from "../config";
+import { appUrl, getConfig, requireConfig, setConfig, webhookToken } from "../config";
 import { recordMessage, messagesSince } from "./unipile";
 
 /**
@@ -101,9 +101,25 @@ export async function sendInstagramMessage(chatId: string, text: string) {
   return (await call(`${ig}/messages`, { method: "POST", body: JSON.stringify({ recipient: { id: chatId.slice(3) }, message: { text } }) })) as { message_id?: string };
 }
 
-/** Demande à Meta d'envoyer chaque nouveau message au dashboard. */
+/** Appel au nom de l'app Meta elle-même (identifiant + clé secrète enregistrés dans les réglages). */
+async function appCall(init?: { method: string; body: URLSearchParams }) {
+  const id = ((await call("app?fields=id")) as { id: string }).id;
+  const r = await fetch(`${G}/${id}/subscriptions`, { ...init, headers: { Authorization: `Bearer ${id}|${(await requireConfig("META_APP_SECRET")).trim()}` }, signal: AbortSignal.timeout(20_000) });
+  const b = await r.json().catch(() => ({}));
+  if (!r.ok || b?.error) throw new Error(`Branchement Meta : ${b?.error?.error_user_msg || b?.error?.message || `erreur ${r.status}`}`);
+  return b;
+}
+
+/** Vrai si l'app Meta sait où envoyer les messages (adresse enregistrée + champ « messages »). */
+export async function webhookReady() {
+  const b = (await appCall()) as { data?: { object?: string; active?: boolean; callback_url?: string; fields?: { name?: string }[] }[] };
+  return !!b.data?.some((x) => x.object === "instagram" && x.active && x.callback_url?.endsWith("/api/webhooks/instagram") && x.fields?.some((f) => f.name === "messages"));
+}
+
+/** Enregistre l'adresse du dashboard dans l'app Meta, puis demande chaque nouveau message du compte. */
 export async function subscribeInstagram() {
   const ig = await dmAccount();
+  if (!(await webhookReady())) await appCall({ method: "POST", body: new URLSearchParams({ object: "instagram", callback_url: `${appUrl()}/api/webhooks/instagram`, verify_token: await webhookToken(), fields: "messages", include_values: "true" }) });
   await call(`${ig}/subscribed_apps?subscribed_fields=messages`, { method: "POST" });
 }
 
