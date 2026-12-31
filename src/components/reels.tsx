@@ -322,7 +322,7 @@ function Panel({ reel, all, duration, tab, open, saved, save }: { reel: Reel; al
 function Tile({ r, onOpen }: { r: Reel; onOpen: (tab: Tab) => void }) {
   return (
     <article className="card reel">
-      <button type="button" className={cn("reel__cover", r.long && "reel__cover--wide")} onClick={() => onOpen("stats")} aria-label={`Voir ${r.carousel ? "le carrousel" : "la vidéo"} : ${shortOf(r).slice(0, 80)}`}>
+      <button type="button" className={cn("reel__cover", r.long && "reel__cover--wide", r.carousel && "reel__cover--carousel")} onClick={() => onOpen("stats")} aria-label={`Voir ${r.carousel ? "le carrousel" : "la vidéo"} : ${shortOf(r).slice(0, 80)}`}>
         <Cover reel={r} />
         <span className="reel__net">{netOf(r)}</span>
         {r.vsMedian !== null && r.vsMedian >= 3 && <span className="reel__top" title="Par rapport à la médiane de ce compte">×{dec(r.vsMedian)}</span>}

@@ -268,7 +268,10 @@ body:has(.app[data-space="agence"]) {
 .slides__count { position: absolute; top: 16px; right: 16px; padding: 4px 10px; border-radius: 999px; background: rgba(0, 0, 0, .62); color: #fff; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .slides__btn { position: absolute; top: 50%; translate: 0 -50%; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: rgba(0, 0, 0, .6); color: #fff; border: 1px solid rgba(255, 255, 255, .25); }
 .slides__btn--prev { left: 10px; } .slides__btn--next { right: 10px; }
-.reel__play--carousel { padding-left: 0; }
+/* couverture 4:5 entière : le titre d'un carrousel ne doit pas être coupé */
+.reel__cover--carousel img { object-fit: contain; }
+.reel__cover--carousel::after { display: none; }
+.reel__play--carousel { padding-left: 0; inset: auto 10px 8px auto; margin: 0; width: 34px; height: 34px; }
 .reel-info { max-height: var(--phone-h); overflow: auto; padding: 20px; border-radius: 26px; background: var(--bg); color: var(--text); border: 1px solid var(--line-2); }
 .reel-info__bar { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
 .reel-info__bar span { margin-right: auto; }
