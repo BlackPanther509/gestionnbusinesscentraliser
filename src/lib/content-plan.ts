@@ -1,4 +1,5 @@
 import { CYCLE, type CycleItem, type Kind } from "./content-cycle";
+import { CYCLE_2 } from "./content-cycle-2";
 
 /**
  * Plan de tournage Tenacity Circle (@tedd.tenacity).
@@ -40,7 +41,9 @@ LES 5 TYPES :
 - PREUVE : où il en était, ce qu'il croyait, ce qui bloquait, ce qu'on a changé, où il en est, la leçon. Fin : « Fais le quiz, lien en bio ».
 - CONNEXION : un vrai moment, ce qu'il ressent, ce qu'il en tire. Fin : une question ouverte.
 - CONVERSION : la phrase du prospect, la réponse, la preuve, l'action. Fin : « Écris-moi GO en message ».
-FORMATS À VARIER : face cam, tableau blanc, split screen Miro, vue du dessus, comparatif, écran commenté, réponse à un commentaire, réaction, vlog voix off, texte sur image de vie, carrousel, capture commentée, avant / après, jeu de rôle.
+FORMATS À VARIER : face cam, tableau blanc, split screen Miro, vue du dessus, comparatif, écran commenté, réponse à un commentaire, réaction, vlog voix off, texte sur image de vie, carrousel, capture commentée, avant / après, jeu de rôle, vrai ou faux.
+FORMATS D'ATTENTION À ALTERNER : réaction à une vidéo (visage et nom cachés), tier list, « ça ou ça », « laisse-moi deviner ».
+SUJETS DE MARQUE PERSONNELLE À FAIRE TOURNER : pourquoi il s'est lancé, premier client, échecs, leçon chère, désaccords, mission, qui il aide et qui il refuse, méthodes, convictions, histoires de clients, coulisses, mythes, mode de vie.
 PREMIÈRE PHRASE : on comprend le sujet tout de suite, il y a une raison de rester, chaque mot est simple, la phrase est courte et active. Elle utilise la curiosité, une erreur fréquente ou un bénéfice concret (varie les trois), avec une structure de hook déjà éprouvée.
 INTERDIT : conseils génériques (motivation, productivité, « 5 astuces »), sujets sans lien avec l'agence d'acquisition, chiffres ou témoignages inventés.`;
 
@@ -66,7 +69,7 @@ export const dayOf = (body: string) => Number(/^Jour (\d+)/.exec(body)?.[1] || 0
 
 /** Fiche de tournage, au format de la stratégie de contenu. */
 export const sheet = (day: number, theme: string, x: CycleItem) =>
-  `Jour ${day} : ${theme}
+  `Jour ${day} : ${theme}${x.i ? `\nSujet : ${x.i}` : ""}
 Croyance : ${x.c}
 Cible : ${x.p}
 Format : ${x.f}
@@ -82,6 +85,6 @@ DÉCLINAISONS
 ${x.d.map((v) => `- ${v}`).join("\n")}`;
 
 /** Le plan dans l'ordre de sortie, numéroté à partir de 1. */
-export const ORDERED = CYCLE.flatMap((d, di) => d.items.map((item) => ({ item, day: di + 1, theme: d.theme }))).map((x, k) => ({
+export const ORDERED = [...CYCLE, ...CYCLE_2].flatMap((d, di) => d.items.map((item) => ({ item, day: di + 1, theme: d.theme }))).map((x, k) => ({
   title: numbered(k + 1, x.item.k, x.item.t), body: sheet(x.day, x.theme, x.item), hook: x.item.t,
 }));

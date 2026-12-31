@@ -4,7 +4,8 @@
  * h : la mécanique du hook, puis le modèle éprouvé dont il reprend la structure (banque de 404 hooks) ou la vidéo de Teddy qui a déjà marché.
  */
 export type Kind = "ATTENTION" | "EXPERTISE" | "PREUVE" | "CONNEXION" | "CONVERSION";
-export type CycleItem = { k: Kind; t: string; h: string; c: string; p: string; f: string; m: string; s: string; end?: string; d: [string, string, string] };
+/** i : le sujet de départ, quand le contenu vient d'une liste d'idées. */
+export type CycleItem = { k: Kind; i?: string; t: string; h: string; c: string; p: string; f: string; m: string; s: string; end?: string; d: [string, string, string] };
 
 const MECA = "Le mécanisme", MOI = "Teddy", LUI = "Lui-même";
 
