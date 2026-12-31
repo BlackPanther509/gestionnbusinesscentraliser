@@ -11,7 +11,8 @@ import { dailyViews, retentionCurve, youtubeConnected } from "./youtube";
  */
 const GRAPH = "https://graph.facebook.com/v21.0";
 const TTL = 30 * 60_000;
-type Media = { cover?: string; video?: string };
+type Slide = { url: string; video: boolean };
+type Media = { cover?: string; video?: string; slides?: Slide[] };
 const cache = new Map<string, { at: number; media: Promise<Media> }>();
 
 async function j(url: string) {
@@ -46,7 +47,11 @@ function tiktokCovers() {
 
 async function load(platform: string, handle: string, externalId: string): Promise<Media> {
   if (platform === "INSTAGRAM") {
-    const m = await j(`${GRAPH}/${encodeURIComponent(externalId)}?fields=media_url,thumbnail_url&access_token=${await requireConfig("META_ACCESS_TOKEN")}`);
+    const m = await j(`${GRAPH}/${encodeURIComponent(externalId)}?fields=media_type,media_url,thumbnail_url,children{media_type,media_url,thumbnail_url}&access_token=${await requireConfig("META_ACCESS_TOKEN")}`);
+    if (m.media_type === "CAROUSEL_ALBUM") {
+      const kids = (m.children?.data || []) as { media_type?: string; media_url?: string; thumbnail_url?: string }[];
+      return { cover: kids[0]?.thumbnail_url || kids[0]?.media_url || m.media_url, slides: kids.filter((k) => k.media_url).map((k) => ({ url: k.media_url as string, video: k.media_type === "VIDEO" })) };
+    }
     return { cover: m.thumbnail_url, video: m.media_url }; // media_url absent si la musique est protégée
   }
   if (platform === "YOUTUBE") {

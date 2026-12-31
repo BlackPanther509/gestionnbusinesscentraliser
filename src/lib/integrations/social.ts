@@ -116,7 +116,7 @@ async function syncInstagramAccount(ig: string) {
     const sec = (ms?: number) => (ms === undefined ? undefined : ms / 1000);
     await upsertPost(acc.id, {
       reach: metrics.reach, skipRate: metrics.reels_skip_rate, reposts: metrics.reposts, avgWatch: sec(metrics.ig_reels_avg_watch_time), totalWatch: sec(metrics.ig_reels_video_view_total_time),
-      externalId: m.id, url: m.permalink, caption: m.caption, format: (m.media_product_type || m.media_type || "").toLowerCase(),
+      externalId: m.id, url: m.permalink, caption: m.caption, format: m.media_type === "CAROUSEL_ALBUM" ? "carousel" : (m.media_product_type || m.media_type || "").toLowerCase(),
       publishedAt: new Date(m.timestamp), likes: m.like_count ?? 0, comments: m.comments_count ?? 0,
       views: metrics.views ?? metrics.reach ?? 0, saves: metrics.saved ?? 0, shares: metrics.shares ?? 0,
     });

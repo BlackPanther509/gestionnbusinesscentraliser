@@ -18,7 +18,8 @@ const SORTS = { recent: "Plus récents", views: "Vues", likes: "Likes", comments
 type Sort = keyof typeof SORTS;
 const RANGES = [["all", "Tout"], ["7", "7 j"], ["30", "30 j"], ["90", "90 j"]];
 const FILTERS: Record<string, { label: string; ok: (r: Reel) => boolean }> = {
-  instagram: { label: "Instagram", ok: (r) => r.platform === "INSTAGRAM" },
+  instagram: { label: "Reels Instagram", ok: (r) => r.platform === "INSTAGRAM" && !r.carousel },
+  carrousels: { label: "Carrousels", ok: (r) => r.carousel },
   tiktok: { label: "TikTok", ok: (r) => r.platform === "TIKTOK" },
   shorts: { label: "YouTube Shorts", ok: (r) => r.platform === "YOUTUBE" && !r.long },
   youtube: { label: "YouTube", ok: (r) => r.long },
@@ -31,16 +32,16 @@ export default async function ReelsPage({ searchParams }: { searchParams: Promis
   const range = RANGES.some(([v]) => v === sp.range) ? (sp.range as string) : "all";
   const accounts = await db.socialAccount.findMany({ where: { AND: [await shownAccounts(), { platform: { in: ["INSTAGRAM", "TIKTOK", "YOUTUBE"] } }] } });
   const posts = await db.post.findMany({
-    where: { accountId: { in: accounts.map((a) => a.id) }, externalId: { not: null }, OR: [{ account: { platform: { in: ["TIKTOK", "YOUTUBE"] } } }, { format: { in: ["reels", "reel"] } }] },
+    where: { accountId: { in: accounts.map((a) => a.id) }, externalId: { not: null }, OR: [{ account: { platform: { in: ["TIKTOK", "YOUTUBE"] } } }, { format: { in: ["reels", "reel", "carousel"] } }] },
     include: { account: true, _count: { select: { leads: true } } }, orderBy: { publishedAt: "desc" }, take: 400,
   });
   const ytConnected = !!((await getConfig("YOUTUBE_REFRESH_TOKEN")) || (await getConfig("YOUTUBE_API_KEY")));
   const lastSync = accounts.reduce<Date | null>((m, a) => (!a.lastSyncAt ? m : !m || a.lastSyncAt < m ? a.lastSyncAt : m), null);
   after(() => refreshReels(lastSync));
 
-  // Shorts et vidéos longues d'une même chaîne se comparent séparément
+  // Shorts et vidéos longues, Reels et carrousels d'un même compte se comparent séparément
   const isLong = (p: (typeof posts)[number]) => p.account.platform === "YOUTUBE" && p.format !== "short";
-  const groupOf = (p: (typeof posts)[number]) => `${p.accountId}${isLong(p) ? ":long" : ""}`;
+  const groupOf = (p: (typeof posts)[number]) => `${p.accountId}${isLong(p) ? ":long" : p.format === "carousel" ? ":carrousel" : ""}`;
   const eng = (p: (typeof posts)[number]) => (p.views ? ((p.likes + p.comments + p.shares + p.saves) / p.views) * 100 : 0);
   const per = (n: number, p: { views: number }) => (p.views ? (n / p.views) * 1000 : 0);
   const medians = new Map([...new Set(posts.map(groupOf))].map((g) => {
@@ -52,7 +53,7 @@ export default async function ReelsPage({ searchParams }: { searchParams: Promis
     const vsMedian = m.views ? p.views / m.views : null, engagement = eng(p);
     const vs = (a: number, b: number) => (b ? a / b : null);
     return {
-      id: p.id, platform: p.account.platform as Reel["platform"], long: isLong(p), group: groupOf(p), handle: p.account.handle, externalId: p.externalId as string,
+      id: p.id, platform: p.account.platform as Reel["platform"], long: isLong(p), carousel: p.format === "carousel", group: groupOf(p), handle: p.account.handle, externalId: p.externalId as string,
       url: p.url, caption: p.caption || "", date: dateFr(p.publishedAt), at: p.publishedAt.getTime(), views: p.views, likes: p.likes, comments: p.comments,
       shares: p.account.platform === "YOUTUBE" && p.avgWatch === null ? null : p.shares, saves: p.account.platform === "INSTAGRAM" ? p.saves : null,
       reach: p.reach, avgWatch: p.avgWatch, totalWatch: p.totalWatch, duration: p.duration, avgPct: p.avgPct, skipRate: p.skipRate, reposts: p.reposts, subscribers: p.subscribers,
@@ -73,13 +74,13 @@ export default async function ReelsPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader title="Reels et vidéos" subtitle={<>Instagram, TikTok et YouTube{lastSync && <> · chiffres du <LocalTime date={lastSync} /></>}</>}>
+      <PageHeader title="Reels, carrousels et vidéos" subtitle={<>Instagram, TikTok et YouTube{lastSync && <> · chiffres du <LocalTime date={lastSync} /></>}</>}>
         {seg("range", range, RANGES)}
         <form action={async () => { "use server"; await syncSocialAction(); }}><Submit className="btn" pendingText="Actualisation…">Actualiser</Submit></form>
       </PageHeader>
       {accounts.filter((a) => a.syncError).map((a) => <Notice key={a.id} tone="red">{PLATFORM_LABEL[a.platform]} @{a.handle} : {a.syncError}</Notice>)}
       <Grid cols={4}>
-        <Stat highlight label="Vues" value={num(sum("views"))} hint={`${reels.length} vidéo${reels.length > 1 ? "s" : ""}`} />
+        <Stat highlight label="Vues" value={num(sum("views"))} hint={`${reels.length} contenu${reels.length > 1 ? "s" : ""}`} />
         <Stat label="Likes" value={num(sum("likes"))} />
         <Stat label="Commentaires" value={num(sum("comments"))} />
         <Stat label="Partages" value={num(sum("shares"))} />
@@ -90,7 +91,7 @@ export default async function ReelsPage({ searchParams }: { searchParams: Promis
           {seg("tri", tri, Object.entries(SORTS))}
         </div>
       } />
-      {!reels.length && <Empty>{!ytConnected && (filter === "shorts" || filter === "youtube") ? <>YouTube n&apos;est pas encore connecté. Va dans <Link className="underline" href="/reglages?tab=integrations">Réglages → Intégrations</Link>, puis « Connecter ma chaîne YouTube ».</> : accounts.length ? "Aucune vidéo avec ces filtres." : <>Connecte tes réseaux dans <Link className="underline" href="/reglages?tab=integrations">Réglages</Link>, puis clique sur « Actualiser ».</>}</Empty>}
+      {!reels.length && <Empty>{!ytConnected && (filter === "shorts" || filter === "youtube") ? <>YouTube n&apos;est pas encore connecté. Va dans <Link className="underline" href="/reglages?tab=integrations">Réglages → Intégrations</Link>, puis « Connecter ma chaîne YouTube ».</> : accounts.length ? filter === "carrousels" ? "Aucun carrousel pour l'instant. Si tu viens d'en publier un, clique sur « Actualiser »." : "Aucun contenu avec ces filtres." : <>Connecte tes réseaux dans <Link className="underline" href="/reglages?tab=integrations">Réglages</Link>, puis clique sur « Actualiser ».</>}</Empty>}
     </>
   );
 }

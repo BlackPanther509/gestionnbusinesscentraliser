@@ -2,17 +2,17 @@
 /* eslint-disable @next/next/no-img-element -- couvertures servies par /api/reels, déjà à la bonne taille */
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { Bookmark, Check, ChevronLeft, ChevronRight, ExternalLink, Eye, Heart, MessageCircle, Mic, Play, Plus, Send, Sparkles, X } from "lucide-react";
+import { Bookmark, Check, ChevronLeft, ChevronRight, ExternalLink, Eye, Heart, Images, MessageCircle, Mic, Play, Plus, Send, Sparkles, X } from "lucide-react";
 import { addVariant, analyseVideo, saveTranscript, writeVariants } from "@/app/actions/marketing";
 import type { FullDetail } from "@/lib/integrations/reels";
 import type { Variant } from "@/lib/variants-ai";
-import { ADVICE, cluesOf, median, PLAN_VARIANTES, VERDICT_LABEL, type Verdict } from "@/lib/variants";
+import { ADVICE, cluesOf, median, PLAN_CARROUSEL, PLAN_VARIANTES, VERDICT_LABEL, type Verdict } from "@/lib/variants";
 import { cn, num, PLATFORM_LABEL } from "@/lib/utils";
 
 const CurveC = dynamic(() => import("./charts").then((m) => m.CurveC), { ssr: false, loading: () => <div className="reel-chart__wait" /> });
 
 export type Reel = {
-  id: string; platform: "INSTAGRAM" | "TIKTOK" | "YOUTUBE"; long: boolean; group: string; handle: string; externalId: string; url: string | null; caption: string; date: string; at: number;
+  id: string; platform: "INSTAGRAM" | "TIKTOK" | "YOUTUBE"; long: boolean; carousel: boolean; group: string; handle: string; externalId: string; url: string | null; caption: string; date: string; at: number;
   views: number; likes: number; comments: number; shares: number | null; saves: number | null; reach: number | null; avgWatch: number | null; totalWatch: number | null;
   duration: number | null; avgPct: number | null; skipRate: number | null; reposts: number | null; subscribers: number | null; leads: number; engagement: number;
   vsMedian: number | null; verdict: Verdict; versus: Record<string, number | null>;
@@ -29,8 +29,8 @@ const time = (s: number | null) => {
   return `${Math.floor(s / 3600)} h ${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}`;
 };
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-const netOf = (r: Reel) => (r.platform === "YOUTUBE" && !r.long ? "YouTube Short" : PLATFORM_LABEL[r.platform]);
-const shortOf = (r: Reel) => r.caption.split("\n")[0].replace(/#\S+/g, "").trim() || `Vidéo du ${r.date}`;
+const netOf = (r: Reel) => r.carousel ? "Carrousel" : (r.platform === "YOUTUBE" && !r.long ? "YouTube Short" : PLATFORM_LABEL[r.platform]);
+const shortOf = (r: Reel) => r.caption.split("\n")[0].replace(/#\S+/g, "").trim() || `${r.carousel ? "Carrousel" : "Vidéo"} du ${r.date}`;
 
 function Cover({ reel }: { reel: Reel }) {
   const [ok, setOk] = useState(true);
@@ -38,9 +38,37 @@ function Cover({ reel }: { reel: Reel }) {
   return <img src={`/api/reels/${reel.id}/cover`} alt="" loading="lazy" decoding="async" onError={() => setOk(false)} />;
 }
 
+/** Les slides d'un carrousel, à faire défiler au doigt, au clavier ou avec les flèches. */
+function Slides({ reel }: { reel: Reel }) {
+  const [slides, setSlides] = useState<{ video: boolean }[] | "erreur" | null>(null);
+  const [at, setAt] = useState(0);
+  const track = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const stop = new AbortController();
+    fetch(`/api/reels/${reel.id}/slides`, { signal: stop.signal }).then((r) => (r.ok ? r.json() : Promise.reject())).then(setSlides).catch(() => { if (!stop.signal.aborted) setSlides("erreur"); });
+    return () => stop.abort();
+  }, [reel.id]);
+  if (slides === "erreur") return <span className="reel__nocover">Slides indisponibles ici : ouvre le carrousel sur Instagram.</span>;
+  if (!slides) return <span className="reel__nocover">Chargement…</span>;
+  const move = (n: number) => { const t = track.current; if (t) t.scrollTo({ left: n * t.clientWidth, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
+  return (
+    <div className="slides">
+      <div ref={track} className="slides__track" tabIndex={0} role="group" aria-label={`Carrousel, ${slides.length} slides`}
+        onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
+        onKeyDown={(e) => { if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return; e.preventDefault(); e.stopPropagation(); move(Math.max(0, Math.min(slides.length - 1, at + (e.key === "ArrowRight" ? 1 : -1)))); }}>
+        {slides.map((s, i) => <div key={i} className="slides__one">{s.video ? <video src={`/api/reels/${reel.id}/slide?n=${i}`} controls playsInline preload="metadata" /> : <img src={`/api/reels/${reel.id}/slide?n=${i}`} alt={`Slide ${i + 1} sur ${slides.length}`} loading={i < 2 ? "eager" : "lazy"} decoding="async" />}</div>)}
+      </div>
+      <span className="slides__count">{at + 1}/{slides.length}</span>
+      {at > 0 && <button type="button" className="slides__btn slides__btn--prev" onClick={() => move(at - 1)} aria-label="Slide précédente"><ChevronLeft size={18} aria-hidden /></button>}
+      {at < slides.length - 1 && <button type="button" className="slides__btn slides__btn--next" onClick={() => move(at + 1)} aria-label="Slide suivante"><ChevronRight size={18} aria-hidden /></button>}
+    </div>
+  );
+}
+
 /** Instagram : le fichier vidéo quand Meta le donne, sinon le lecteur intégré. TikTok et YouTube : leur lecteur officiel. */
 function Player({ reel, onDuration }: { reel: Reel; onDuration: (s: number) => void }) {
   const [embed, setEmbed] = useState(false);
+  if (reel.carousel) return <Slides reel={reel} />;
   if (reel.platform === "INSTAGRAM" && !embed)
     return <video src={`/api/reels/${reel.id}/video`} poster={`/api/reels/${reel.id}/cover`} controls autoPlay loop playsInline onError={() => setEmbed(true)} onLoadedMetadata={(e) => { if (Number.isFinite(e.currentTarget.duration)) onDuration(e.currentTarget.duration); }} />;
   const id = encodeURIComponent(reel.externalId);
@@ -67,9 +95,9 @@ function Stats({ reel, duration }: { reel: Reel; duration: number | null }) {
         {reel.reposts !== null && <Row label="Republications" value={num(reel.reposts)} />}
         <Row label="Taux d'engagement" value={`${dec(reel.engagement)} %`} />
         {reel.reach !== null && <Row label="Comptes touchés" value={num(reel.reach)} />}
-        <Row label="Visionnage moyen" value={time(reel.avgWatch)} />
-        <Row label="Part regardée en moyenne" value={pct === null ? null : `${dec(pct)} %`} />
-        <Row label="Visionnage total" value={time(reel.totalWatch)} />
+        {!reel.carousel && <Row label="Visionnage moyen" value={time(reel.avgWatch)} />}
+        {!reel.carousel && <Row label="Part regardée en moyenne" value={pct === null ? null : `${dec(pct)} %`} />}
+        {!reel.carousel && <Row label="Visionnage total" value={time(reel.totalWatch)} />}
         {duration !== null && <Row label="Durée de la vidéo" value={time(duration)} />}
         {reel.subscribers !== null && <Row label="Abonnés gagnés" value={num(reel.subscribers)} />}
         <Row label="Leads rattachés" value={num(reel.leads)} />
@@ -104,7 +132,7 @@ function Curves({ reel, all, duration, detail, open }: { reel: Reel; all: Reel[]
   const max = Math.max(1, ...mates.map((r) => r.views));
   return (
     <div className="reel-curves">
-      <section>
+      {!reel.carousel && <section>
         <h3>Rétention</h3>
         {reel.platform === "TIKTOK" ? <p className="reel-note">TikTok ne partage pas la rétention avec les autres applications. Tu la trouves dans <a href="https://www.tiktok.com/tiktokstudio/content" target="_blank" rel="noreferrer">TikTok Studio</a>, dans les statistiques de la vidéo.</p>
           : reel.platform === "INSTAGRAM" ? (
@@ -121,26 +149,26 @@ function Curves({ reel, all, duration, detail, open }: { reel: Reel; all: Reel[]
               {drop && <p className="reel-note">Ta plus grosse chute : <b>{dec(drop.lost)} points</b> entre {label(drop.a)} et {label(drop.b)}. Regarde ce passage : coupe-le ou relance l&apos;attention juste avant.</p>}
             </>
           ) : <p className="reel-note">{d?.note || "Courbe indisponible pour le moment."}</p>}
-      </section>
+      </section>}
       <section>
         <h3>Vues dans le temps</h3>
         {detail === null ? <div className="reel-chart__wait" /> : d && d.days.length > 1 ? <CurveC x="jour" y="vues" data={d.days.map((x) => ({ jour: x.day.slice(5).split("-").reverse().join("/"), vues: x.views }))} />
           : <p className="reel-note">{d ? "Le dashboard relève les vues chaque jour depuis aujourd'hui. La courbe s'affiche à partir de demain." : "Courbe indisponible pour le moment."}</p>}
       </section>
       <section>
-        <h3>Réactions pour 1 000 vues, face à ta vidéo médiane</h3>
+        <h3>Réactions pour 1 000 vues, face à ta médiane</h3>
         {Object.values(reel.versus).some((v) => v !== null) ? Object.entries(reel.versus).map(([k, v]) => v !== null && (
           <div key={k} className="reel-vs"><span>{k}</span><span className="reel-vs__bar"><i className={v >= 1 ? "is-up" : undefined} style={{ width: `${Math.min(100, v * 33.33)}%` }} /></span><b>×{dec(v)}</b></div>
-        )) : <p className="reel-note">Il faut au moins 3 vidéos sur ce compte pour comparer.</p>}
+        )) : <p className="reel-note">Il faut au moins 3 {reel.carousel ? "carrousels" : "vidéos"} sur ce compte pour comparer.</p>}
         {Object.values(reel.versus).some((v) => v !== null) && <p className="reel-note">Le trait marque ta médiane (×1).</p>}
       </section>
       {mates.length > 1 && (
         <section>
-          <h3>Sa place parmi tes vidéos</h3>
+          <h3>Sa place parmi tes {reel.carousel ? "carrousels" : "vidéos"}</h3>
           <div className="reel-rank">
             {mates.map((r) => <button key={r.id} type="button" onClick={() => open(r.id)} className={r.id === reel.id ? "is-on" : undefined} aria-label={`${shortOf(r)} : ${num(r.views)} vues`} title={`${shortOf(r)} · ${num(r.views)} vues`}><i style={{ height: `${Math.max(3, (r.views / max) * 100)}%` }} /></button>)}
           </div>
-          <p className="reel-note">De la plus ancienne à la plus récente. Clique sur une barre pour ouvrir la vidéo.</p>
+          <p className="reel-note">De la plus ancienne à la plus récente. Clique sur une barre pour l&apos;ouvrir.</p>
         </section>
       )}
     </div>
@@ -172,7 +200,7 @@ function Analyse({ reel, all, duration, detail, setDetail }: { reel: Reel; all: 
   const d = detail === "erreur" ? null : detail;
   const pct = reel.avgPct ?? (reel.avgWatch !== null && duration ? (reel.avgWatch / duration) * 100 : null);
   const clues = cluesOf({ ...reel, avgPct: pct, duration, usualDuration: median(all.filter((r) => r.group === reel.group && r.duration).map((r) => r.duration as number)) });
-  const auto = reel.platform === "INSTAGRAM";
+  const auto = reel.platform === "INSTAGRAM" && !reel.carousel;
   const run = async (label: string, job: () => Promise<void>) => { setError(""); setStep(label); try { await job(); } catch (e) { setError(e instanceof Error && e.message ? e.message : "Échec : réessaie."); } setStep(""); };
   const listen = (file: File) => run("J'écoute la vidéo…", async () => {
     const audio = await soundOf(file).catch(() => { throw new Error("Je n'arrive pas à lire le son de ce fichier. Essaie avec un MP4, ou colle ton texte."); });
@@ -194,7 +222,7 @@ function Analyse({ reel, all, duration, detail, setDetail }: { reel: Reel; all: 
         <h3>Ce que disent les chiffres</h3>
         <ul className="reel-clues">{clues.map((c) => <li key={c.title} className={`is-${c.tone}`}><b>{c.title}</b>{c.text}</li>)}</ul>
       </section>
-      <section>
+      {!reel.carousel && <section>
         <h3>Ce que tu dis dans la vidéo</h3>
         {!d ? <p className="reel-note">{detail === "erreur" ? "Chargement impossible : ferme et rouvre la vidéo." : "Chargement…"}</p>
           : d.transcript ? <details className="reel-text"><summary>Vidéo écoutée : voir le texte</summary><p>{d.transcript}</p><button type="button" className="btn-ghost btn-sm" onClick={() => run("Suppression…", async () => { await saveTranscript(reel.id, ""); setText(""); setDetail({ ...d, transcript: null }); })}>Remplacer ce texte</button></details>
@@ -213,7 +241,7 @@ function Analyse({ reel, all, duration, detail, setDetail }: { reel: Reel; all: 
               {text.trim() && <button type="button" className="btn-ghost btn-sm mt-2" disabled={!!step} onClick={() => run("Enregistrement…", async () => { await saveTranscript(reel.id, text); setDetail({ ...d, transcript: text.trim() }); })}>Enregistrer le texte</button>}
             </>
           )}
-      </section>
+      </section>}
       <section>
         <h3>L&apos;avis de Claude</h3>
         <button type="button" className="btn reel-wide" disabled={!!step || !d} onClick={analyse}><Sparkles size={15} aria-hidden />{step || (a ? "Refaire l'analyse" : "Pourquoi ce résultat ?")}</button>
@@ -221,11 +249,11 @@ function Analyse({ reel, all, duration, detail, setDetail }: { reel: Reel; all: 
         {a && (
           <div className="reel-review">
             <p>{a.summary}</p>
-            {!a.heard && <p className="reel-note">Analyse faite sans écouter la vidéo : elle se base sur les chiffres, la description et la couverture.</p>}
+            {!a.heard && !reel.carousel && <p className="reel-note">Analyse faite sans écouter la vidéo : elle se base sur les chiffres, la description et la couverture.</p>}
             <ol>{a.reasons.map((r, i) => <li key={i}><b>{r.title}</b><p>{r.proof}</p><p><em>À faire :</em> {r.fix}</p></li>)}</ol>
-            <h4>Ta première phrase</h4>
+            <h4>{reel.carousel ? "Le titre de ta couverture" : "Ta première phrase"}</h4>
             <p className="reel-note">Aujourd&apos;hui : {a.hook.now}</p>
-            <ul>{a.hook.better.map((h, i) => <li key={i}><b>{h}</b><AddIdea postId={reel.id} title={`Variante · ${h}`} body={`Refaire « ${shortOf(reel)} » avec cette première phrase.\n${reel.url || ""}\n\nÀ couper ou avancer : ${a.cut}`} /></li>)}</ul>
+            <ul>{a.hook.better.map((h, i) => <li key={i}><b>{h}</b><AddIdea postId={reel.id} title={`Variante · ${h}`} body={`Refaire « ${shortOf(reel)} » avec ${reel.carousel ? "ce titre en couverture" : "cette première phrase"}.\n${reel.url || ""}\n\nÀ couper ou avancer : ${a.cut}`} /></li>)}</ul>
             <h4>À couper ou avancer</h4><p>{a.cut}</p>
             <h4>Ta prochaine action</h4><p><b>{a.next}</b></p>
           </div>
@@ -253,7 +281,7 @@ function Variants({ reel, saved, save }: { reel: Reel; saved?: Variant[]; save: 
   return (
     <div className="reel-variants">
       {reel.verdict ? <p className={cn("reel-verdict", `is-${reel.verdict}`)}><b>{VERDICT_LABEL[reel.verdict]}</b>{ADVICE[reel.verdict]}</p>
-        : <p className="reel-verdict"><b>Pas encore de verdict</b>Il faut au moins 3 vidéos sur ce compte pour savoir si celle-ci sort du lot.</p>}
+        : <p className="reel-verdict"><b>Pas encore de verdict</b>Il faut au moins 3 {reel.carousel ? "carrousels" : "vidéos"} sur ce compte pour savoir si {reel.carousel ? "celui-ci" : "celle-ci"} sort du lot.</p>}
       <button type="button" className="btn" disabled={busy} onClick={() => start(async () => { setError(""); try { const r = await writeVariants(reel.id); if (r.variants) save(r.variants); else setError(r.error || "Échec : réessaie."); } catch { setError("La demande a échoué ou a pris trop de temps : réessaie."); } })}>
         <Sparkles size={15} aria-hidden />{busy ? "Claude écrit…" : saved ? "Réécrire 5 variantes" : "Écrire 5 variantes avec Claude"}
       </button>
@@ -266,7 +294,7 @@ function Variants({ reel, saved, save }: { reel: Reel; saved?: Variant[]; save: 
             <p><em>À montrer :</em> {v.show}</p><p><em>Fin :</em> {v.end}</p>
             <AddIdea postId={reel.id} title={`Variante · ${v.hook}`} body={`${source}\nCe qui change : ${v.change}\n\n${v.script}\n\nÀ montrer : ${v.show}\nFin : ${v.end}`} />
           </li>
-        )) : PLAN_VARIANTES.map((v) => (
+        )) : (reel.carousel ? PLAN_CARROUSEL : PLAN_VARIANTES).map((v) => (
           <li key={v.change}>
             <span className="reel-variants__tag">{v.change}</span><p>{v.what}</p>
             <AddIdea postId={reel.id} title={`Variante · ${v.change} · ${name}`} body={`${source}\n\nCe qui change : ${v.change}\n${v.what}\nLe reste ne bouge pas.`} />
@@ -294,11 +322,11 @@ function Panel({ reel, all, duration, tab, open, saved, save }: { reel: Reel; al
 function Tile({ r, onOpen }: { r: Reel; onOpen: (tab: Tab) => void }) {
   return (
     <article className="card reel">
-      <button type="button" className={cn("reel__cover", r.long && "reel__cover--wide")} onClick={() => onOpen("stats")} aria-label={`Voir la vidéo : ${shortOf(r).slice(0, 80)}`}>
+      <button type="button" className={cn("reel__cover", r.long && "reel__cover--wide")} onClick={() => onOpen("stats")} aria-label={`Voir ${r.carousel ? "le carrousel" : "la vidéo"} : ${shortOf(r).slice(0, 80)}`}>
         <Cover reel={r} />
         <span className="reel__net">{netOf(r)}</span>
         {r.vsMedian !== null && r.vsMedian >= 3 && <span className="reel__top" title="Par rapport à la médiane de ce compte">×{dec(r.vsMedian)}</span>}
-        <span className="reel__play"><Play size={20} fill="currentColor" aria-hidden /></span>
+        <span className={cn("reel__play", r.carousel && "reel__play--carousel")}>{r.carousel ? <Images size={20} aria-hidden /> : <Play size={20} fill="currentColor" aria-hidden />}</span>
         <span className="reel__views"><Eye size={15} aria-hidden />{compact.format(r.views)} vues</span>
       </button>
       <div className="reel__body">
@@ -357,7 +385,7 @@ export function Reels({ reels, all, filters, start }: { start?: string; reels: R
                 <div>
                   <p className="reel-best__title">{shortOf(r)}</p>
                   <p className="reel__date">{netOf(r)} · {num(r.views)} vues{r.vsMedian ? ` · ×${dec(r.vsMedian)}` : ""}</p>
-                  <p className="reel-best__why">{r.verdict === "gagnante" ? "Dépasse 3 fois ta vidéo médiane." : `Engage plus que d'habitude (${dec(r.engagement)} %).`}</p>
+                  <p className="reel-best__why">{r.verdict === "gagnante" ? "Dépasse 3 fois ta médiane." : `Engage plus que d'habitude (${dec(r.engagement)} %).`}</p>
                   <button type="button" className="btn btn-sm" onClick={() => open(r.id, "variantes")}>Voir les variantes</button>
                 </div>
               </div>
@@ -369,7 +397,7 @@ export function Reels({ reels, all, filters, start }: { start?: string; reels: R
       {tall.length > 0 && <div className="reels">{tall.map((r) => <Tile key={r.id} r={r} onOpen={(t) => open(r.id, t)} />)}</div>}
       {wide.length > 0 && <><h2 className="reels-title">Vidéos YouTube</h2><div className="reels reels--wide">{wide.map((r) => <Tile key={r.id} r={r} onOpen={(t) => open(r.id, t)} />)}</div></>}
 
-      <dialog ref={dialog} className="reel-dialog" aria-label="Lecture de la vidéo" onClose={closed}
+      <dialog ref={dialog} className="reel-dialog" aria-label="Lecture du contenu" onClose={closed}
         onClick={(e) => { if (e.target === e.currentTarget) setOpenId(null); }}
         onKeyDown={(e) => { if (["VIDEO", "TEXTAREA", "INPUT"].includes((e.target as HTMLElement).tagName)) return; if (e.key === "ArrowRight") go(1); if (e.key === "ArrowLeft") go(-1); }}>
         {reel && (
@@ -379,13 +407,13 @@ export function Reels({ reels, all, filters, start }: { start?: string; reels: R
             <div className="reel-info">
               <div className="reel-info__bar">
                 <span>{index + 1} sur {list.length}</span>
-                <button type="button" className="ibtn" onClick={() => go(-1)} disabled={index <= 0} aria-label="Vidéo précédente"><ChevronLeft size={18} /></button>
-                <button type="button" className="ibtn" onClick={() => go(1)} disabled={index === list.length - 1} aria-label="Vidéo suivante"><ChevronRight size={18} /></button>
+                <button type="button" className="ibtn" onClick={() => go(-1)} disabled={index <= 0} aria-label="Contenu précédent"><ChevronLeft size={18} /></button>
+                <button type="button" className="ibtn" onClick={() => go(1)} disabled={index === list.length - 1} aria-label="Contenu suivant"><ChevronRight size={18} /></button>
                 <button type="button" className="ibtn" onClick={() => setOpenId(null)} aria-label="Fermer"><X size={18} /></button>
               </div>
               <p className="reel-info__views">{num(reel.views)} <small>vues{reel.vsMedian !== null && ` · ×${dec(reel.vsMedian)}`}</small></p>
               <p className="reel__date">{netOf(reel)} · @{reel.handle} · {reel.date}</p>
-              <div className="seg reel-tabs" role="group" aria-label="Détail de la vidéo">
+              <div className="seg reel-tabs" role="group" aria-label="Détail du contenu">
                 {([["stats", "Chiffres"], ["courbes", "Graphiques"], ["analyse", "Analyse"], ["variantes", "Variantes"]] as [Tab, string][]).map(([k, l]) => <button key={k} type="button" className={cn("seg__btn", tab === k && "is-on")} aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>)}
               </div>
               <Panel key={reel.id} reel={reel} all={all} duration={duration} tab={tab} open={setOpenId} saved={written[reel.id]} save={(v) => setWritten((w) => ({ ...w, [reel.id]: v }))} />

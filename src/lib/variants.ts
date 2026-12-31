@@ -16,10 +16,10 @@ export function verdictOf(vsMedian: number | null, engagement: number, medianEng
 }
 
 export const ADVICE: Record<Exclude<Verdict, null>, string> = {
-  gagnante: "Cette vidéo dépasse 3 fois ta vidéo médiane. Garde sa structure et tourne plusieurs variantes, en changeant une seule chose à la fois : tu sauras ce qui fait la différence.",
-  engage: "Ceux qui la voient réagissent plus que d'habitude, mais peu de gens l'ont vue. Le sujet est bon : refais-la avec une autre première phrase.",
-  normale: "Cette vidéo est dans ta moyenne. Décline d'abord celles qui sont marquées « À décliner ».",
-  faible: "Cette vidéo est sous la moitié de ta vidéo médiane. Ne la refais pas telle quelle. Après 5 essais faibles sur le même angle, arrête cet angle.",
+  gagnante: "Ce contenu dépasse 3 fois ta médiane. Garde sa structure et fais plusieurs variantes, en changeant une seule chose à la fois : tu sauras ce qui fait la différence.",
+  engage: "Ceux qui le voient réagissent plus que d'habitude, mais peu de gens l'ont vu. Le sujet est bon : refais-le avec une autre première phrase.",
+  normale: "Ce contenu est dans ta moyenne. Décline d'abord ceux qui sont marqués « À décliner ».",
+  faible: "Ce contenu est sous la moitié de ta médiane. Ne le refais pas tel quel. Après 5 essais faibles sur le même angle, arrête cet angle.",
 };
 
 export type Step = { change: string; what: string };
@@ -32,6 +32,15 @@ export const PLAN_VARIANTES: Step[] = [
   { change: "Suite", what: "Épisode 2 : réponds au commentaire le plus fréquent et relie le sujet à ton agence d'acquisition en une phrase." },
 ];
 
+/** Même plan pour un carrousel : une seule chose change à la fois. */
+export const PLAN_CARROUSEL: Step[] = [
+  { change: "Couverture : erreur fréquente", what: "Remplace le titre de la première slide par l'idée fausse que ton public croit. Le reste ne bouge pas." },
+  { change: "Couverture : question", what: "Mets en titre la question exacte qu'on te pose en commentaire, puis garde les mêmes slides." },
+  { change: "Format", what: "Transforme-le en Reel : une phrase par slide, lue face caméra." },
+  { change: "Profil visé", what: "Même idée, adressée à une seule personne : le salarié, l'entrepreneur ou l'étudiant. Change l'exemple, garde la structure." },
+  { change: "Suite", what: "Partie 2 : développe la slide la plus commentée, et finis sur « Écris-moi GO en DM »." },
+];
+
 export type Clue = { tone: "bad" | "good" | "info"; title: string; text: string };
 type Numbers = { vsMedian: number | null; versus: Record<string, number | null>; skipRate: number | null; avgPct: number | null; duration: number | null; usualDuration: number };
 const n1 = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
@@ -40,7 +49,7 @@ const n1 = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 1 }
 export function cluesOf(r: Numbers): Clue[] {
   const out: Clue[] = [];
   const likes = r.versus.Likes ?? null, comments = r.versus.Commentaires ?? null, shares = r.versus.Partages ?? null;
-  if (r.vsMedian === null) out.push({ tone: "info", title: "Pas assez de vidéos pour comparer", text: "Il en faut au moins 3 sur ce compte." });
+  if (r.vsMedian === null) out.push({ tone: "info", title: "Pas assez de contenus pour comparer", text: "Il en faut au moins 3 sur ce compte." });
   else if (r.vsMedian < 1) {
     if (likes !== null && likes >= 1) out.push({ tone: "bad", title: "Peu montrée, mais appréciée", text: `Elle fait ×${n1(r.vsMedian)} de tes vues habituelles, et pourtant ceux qui la voient aiment autant ou plus que d'habitude. Le sujet tient : travaille la première phrase et la première image.` });
     else if (likes !== null && likes < 0.8) out.push({ tone: "bad", title: "Peu montrée et peu aimée", text: `Elle fait ×${n1(r.vsMedian)} de tes vues habituelles et ×${n1(likes)} de tes likes habituels pour 1 000 vues. Le sujet ou la façon de le dire accroche moins ton public.` });
