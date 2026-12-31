@@ -1,5 +1,6 @@
 import { CYCLE, type CycleItem, type Kind } from "./content-cycle";
 import { CYCLE_2 } from "./content-cycle-2";
+import { CYCLE_3 } from "./content-cycle-3";
 
 /**
  * Plan de tournage Tenacity Circle (@tedd.tenacity).
@@ -85,6 +86,6 @@ DÉCLINAISONS
 ${x.d.map((v) => `- ${v}`).join("\n")}`;
 
 /** Le plan dans l'ordre de sortie, numéroté à partir de 1. */
-export const ORDERED = [...CYCLE, ...CYCLE_2].flatMap((d, di) => d.items.map((item) => ({ item, day: di + 1, theme: d.theme }))).map((x, k) => ({
+export const ORDERED = [...CYCLE, ...CYCLE_2, ...CYCLE_3].flatMap((d, di) => d.items.map((item) => ({ item, day: di + 1, theme: d.theme }))).map((x, k) => ({
   title: numbered(k + 1, x.item.k, x.item.t), body: sheet(x.day, x.theme, x.item), hook: x.item.t,
 }));
