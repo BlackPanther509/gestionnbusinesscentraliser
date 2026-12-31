@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { BRIEF, numOf, dayOf, numbered, sheet } from "@/lib/content-plan";
+import { BRIEF, DAY_MIX, KINDS, numOf, dayOf, numbered, sheet, type Kind } from "@/lib/content-plan";
 import { shownAccounts } from "./integrations/social";
 import { ask, parseJson, aiError } from "./ai";
 import { getConfig } from "./config";
@@ -116,6 +116,7 @@ export async function generateContentIdeas(count = 7, auto = false) {
   if (auto && waiting >= 14) return `Rien de nouveau : ${waiting} contenus numérotés attendent encore d'être tournés`;
   const last = seq.length ? numOf(seq[seq.length - 1].title) : 0;
   const day = Math.max(0, ...seq.map((i) => dayOf(i.body))) + 1;
+  const mix = Array.from({ length: count }, (_, k) => DAY_MIX[(day - 1) % 3][k % 7]);
   const posts = await db.post.findMany({ where: { publishedAt: { gte: daysAgo(90) }, account: await shownAccounts() }, include: { account: true }, orderBy: { views: "desc" }, take: 15 });
   const kb = await knowledge(["Contenu", "Offres"], 15000);
   const txt = await ask(
@@ -128,18 +129,20 @@ NOS MEILLEURS CONTENUS (90 j), pour voir ce qui prend :
 ${posts.map((p) => `- [${p.account.platform}] ${p.views} vues, ${p.likes} likes, ${p.comments} com. : ${(p.caption || "").slice(0, 200)}`).join("\n") || "(aucun)"}
 BASE DE CONNAISSANCES :
 ${kb}
-Choisis UN thème pour la journée (quelques mots), lié à l'agence d'acquisition et à Teddy. Ordonne les contenus : d'abord les TOFU, puis les MOFU, puis un BOFU ; au moins un contenu lifestyle ou personnel.
-Pour chaque contenu : l'étage, l'objection traitée (prise dans la liste du cadre), la réponse en une phrase (celle du cadre), l'angle (un des 7), ce qu'il faut montrer à l'image, et la première phrase.
-Si un fait manque (chiffre, résultat d'élève, prix, détail de la vie de Teddy), écris-le entre crochets au lieu de l'inventer.
-Réponds UNIQUEMENT en JSON : {"theme":"…","ideas":[{"stage":"TOFU","hook":"…","objection":"…","answer":"…","angle":"…","show":"…"}]}`,
-    { effort: "medium" },
+Choisis UN thème pour la journée (quelques mots). Types des contenus, dans cet ordre : ${mix.join(", ")}.
+Pour chaque contenu : le type, la première phrase, la structure de hook utilisée (curiosité, erreur fréquente ou bénéfice concret, puis le modèle), la croyance installée, la cible (Salarié, Entrepreneur ou Étudiant), le format, ce qu'il faut montrer, le script prêt à lire (30 à 60 secondes, une phrase par ligne, il commence par la première phrase), la fin, et 3 déclinaisons.
+Les premières phrases sont toutes différentes, dans leur forme aussi. Les trois croyances et les trois cibles apparaissent dans la journée. Les formats changent.
+Si un fait manque (chiffre, résultat d'élève, prix, émotion ou détail de la vie de Teddy), écris-le entre crochets au lieu de l'inventer.
+Réponds UNIQUEMENT en JSON : {"theme":"…","ideas":[{"type":"ATTENTION","hook":"…","structure":"…","belief":"Le mécanisme|Teddy|Lui-même","target":"Salarié","format":"…","show":"…","script":"…","end":"…","variants":["…","…","…"]}]}`,
+    { effort: "medium", maxTokens: 14000 },
   );
-  const { theme, ideas } = parseJson<{ theme: string; ideas: { stage: string; hook: string; objection: string; answer: string; angle: string; show: string }[] }>(txt);
+  const { theme, ideas } = parseJson<{ theme: string; ideas: { type: string; hook: string; structure: string; belief: string; target: string; format: string; show: string; script: string; end?: string; variants?: string[] }[] }>(txt);
   let n = last;
-  for (const i of ideas.slice(0, count)) {
-    const stage = ["TOFU", "MOFU", "BOFU"].includes(i.stage) ? i.stage : "TOFU";
+  for (const [k, i] of ideas.slice(0, count).entries()) {
+    const kind = KINDS.includes(i.type as Kind) ? (i.type as Kind) : mix[k];
+    const [a = "Même script, autre première phrase", b = "Même idée, autre format", c = "Même idée, autre cible"] = i.variants || [];
     await db.contentIdea.create({
-      data: { title: numbered(++n, stage, i.hook), body: sheet(day, theme || "Suite", { o: i.objection, r: i.answer, a: i.angle, m: i.show, t: i.hook, e: stage }), platforms: [], status: "IDEA", source: "ia" },
+      data: { title: numbered(++n, kind, i.hook), body: sheet(day, theme || "Suite", { k: kind, t: i.hook, h: i.structure, c: i.belief, p: i.target, f: i.format, m: i.show, s: i.script, end: i.end, d: [a, b, c] }), platforms: [], status: "IDEA", source: "ia" },
     });
   }
   return `Jour ${day} : ${n - last} contenus proposés (#${last + 1} à #${n})`;

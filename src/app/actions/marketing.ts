@@ -118,11 +118,13 @@ export async function saveTranscript(postId: string, text: string) {
   return { ok: true };
 }
 
-/** Met le plan de tournage dans le tableau, numéroté dans l'ordre de sortie. Sans doublon : un contenu déjà présent est renuméroté. */
+/** Met le plan de tournage dans le tableau, numéroté dans l'ordre de sortie. L'ancien plan non tourné est remplacé ; les idées manuelles, les variantes et tout ce qui est programmé ou publié restent. */
 export async function loadShootingPlan() {
   await requireSection("marketing");
   const rows: { id: string; title: string; source: string | null }[] = await db.contentIdea.findMany({ select: { id: true, title: true, source: true } });
   const have = new Map(rows.map((i) => [hookOf(i.title), i]));
+  const now = new Set(ORDERED.map((p) => p.hook));
+  await db.contentIdea.deleteMany({ where: { id: { in: rows.filter((i) => i.source === "plan" && !now.has(hookOf(i.title))).map((i) => i.id) }, source: "plan", status: { in: ["IDEA", "DRAFT"] } } });
   for (const p of ORDERED) {
     const old = have.get(p.hook);
     if (!old) await db.contentIdea.create({ data: { title: p.title, body: p.body, platforms: [], status: "IDEA", source: "plan" } });
