@@ -48,11 +48,12 @@ export default async function IdeasPage({ searchParams }: { searchParams: Promis
         </div>
       </PageHeader>
       {sp.error && <Notice tone="red">{sp.error}</Notice>}
-      <Card title={editing ? "Modifier" : "Nouvelle idée"} className="mb-4"><IdeaForm key={editing?.id || "new"} idea={editing} /></Card>
+      {editing ? <Card title="Modifier" className="mb-4"><IdeaForm key={editing.id} idea={editing} /></Card>
+        : <details className="mb-4"><summary className="btn-ghost inline-flex cursor-pointer">Ajouter une idée</summary><Card className="mt-3"><IdeaForm key="new" /></Card></details>}
       <div className="seg mb-4 flex-wrap" role="group" aria-label="Type de contenu">
         {[undefined, ...KINDS].map((k) => <Link key={k || "tous"} href={k ? `?type=${k}` : "?"} scroll={false} className={cn("seg__btn", type === k && "is-on")} aria-current={type === k ? "true" : undefined}>{k ? KIND_LABEL[k] : "Tous"} {count(k)}</Link>)}
       </div>
-      <DragBoard move={setIdeaStatus} className="grid grid-cols-1 gap-4 lg:grid-cols-5">
+      <DragBoard move={setIdeaStatus} className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))]">
         {COLS.map((c) => {
           const list = ideas.filter((i) => i.status === c.s && (!type || kindOf(i.title) === type));
           return (
